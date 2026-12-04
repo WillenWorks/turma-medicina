@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "node build.mjs",
-    "start": "node dist/migrate.js && node dist/server.js",
+    "start": "node dist/migrate.js && node dist/seed.js && node dist/server.js",
     "migrate": "tsx src/db/migrate.ts",
     "seed": "tsx src/db/seed.ts",
     "import:alunos": "tsx src/scripts/import-students.ts",

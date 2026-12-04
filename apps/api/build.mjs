@@ -6,7 +6,7 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 const external = Object.keys(pkg.dependencies).filter((d) => d !== '@turma/shared')
 
 await build({
-  entryPoints: ['src/server.ts', 'src/db/migrate.ts'],
+  entryPoints: ['src/server.ts', 'src/db/migrate.ts', 'src/db/seed.ts'],
   outdir: 'dist',
   entryNames: '[name]',
   bundle: true,
