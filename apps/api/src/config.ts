@@ -1,0 +1,57 @@
+import { resolve } from 'node:path'
+import { config as loadEnv } from 'dotenv'
+import { z } from 'zod'
+
+loadEnv({ path: resolve(import.meta.dirname, '../../../.env'), quiet: true })
+
+const csv = z
+  .string()
+  .default('')
+  .transform((s) => s.split(',').map((x) => x.trim()).filter(Boolean))
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  API_PORT: z.coerce.number().int().default(3333),
+  /** Render e afins informam a porta por PORT. */
+  PORT: z.coerce.number().int().optional(),
+  /** Local: só a própria máquina. Em servidor: 0.0.0.0. */
+  HOST: z.string().default('127.0.0.1'),
+  /** Supabase exige SSL. */
+  DATABASE_SSL: z
+    .string()
+    .default('false')
+    .transform((v) => v === 'true'),
+  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  WEB_ORIGIN: z.string().default('http://localhost:5173'),
+  /** Endereço público da API (usado no link de assinatura da agenda). */
+  PUBLIC_API_URL: z.string().default('http://localhost:3333'),
+  SESSION_SECRET: z.string().min(16, 'SESSION_SECRET precisa de 16+ caracteres'),
+  SESSION_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  ALLOWED_EMAIL_DOMAIN: z.string().default('unifacvest.edu.br'),
+  ADMIN_EMAILS: csv,
+  LIDER_EMAILS: csv,
+  VICE_LIDER_EMAILS: csv,
+  DEV_LOGIN_ENABLED: z
+    .string()
+    .default('false')
+    .transform((v) => v === 'true'),
+  GOOGLE_CLIENT_ID: z.string().default(''),
+  SMTP_HOST: z.string().default('smtp.gmail.com'),
+  SMTP_PORT: z.coerce.number().int().default(465),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASS: z.string().default(''),
+  MAIL_FROM: z.string().default(''),
+})
+
+export type AppConfig = z.infer<typeof schema>
+
+export function loadConfig(): AppConfig {
+  const parsed = schema.safeParse(process.env)
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n')
+    throw new Error(`Configuração inválida no .env:\n${issues}`)
+  }
+  return parsed.data
+}
+
+export const APP_TZ = 'America/Sao_Paulo'

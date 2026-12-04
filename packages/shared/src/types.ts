@@ -1,0 +1,237 @@
+import type { EventType, GroupKind, SessionStatus, SlotKind, Visibility } from './academic'
+import type { Role } from './roles'
+
+export type AuthStatus = 'active' | 'needs_claim' | 'pending_approval'
+
+export interface MeResponse {
+  status: AuthStatus
+  user: {
+    id: string
+    email: string
+    name: string
+    avatarUrl: string | null
+    role: Role
+  }
+  student: {
+    id: string
+    nome: string
+    groups: { id: string; code: string; kind: GroupKind }[]
+  } | null
+}
+
+export interface GroupResponse {
+  id: string
+  parentId: string | null
+  code: string
+  name: string
+  kind: GroupKind
+  members: string[]
+}
+
+export interface DisciplineResponse {
+  id: string
+  code: string
+  name: string
+  shortName: string
+  color: string
+  professors: { name: string; groupCode: string | null }[]
+}
+
+export interface AgendaItem {
+  id: string
+  source: 'slot' | 'event'
+  title: string
+  type: EventType | SlotKind
+  startsAt: string
+  endsAt: string | null
+  allDay: boolean
+  disciplineId: string | null
+  disciplineShortName: string | null
+  color: string | null
+  groupCode: string | null
+  roomName: string | null
+  professorName: string | null
+  visibility: Visibility
+  description: string | null
+  /** Só para aulas da grade: identificam a ocorrência (aula X na data D). */
+  slotId: string | null
+  sessionDate: string | null
+  status: SessionStatus
+}
+
+export interface StudentOption {
+  id: string
+  nome: string
+  subgroupCode: string | null
+  /** Grupo em que o aluno já está nesta aula (null = livre). */
+  workGroupId: string | null
+}
+
+export interface WorkGroupResponse {
+  id: string
+  name: string
+  createdBy: string
+  members: { studentId: string; nome: string; subgroupCode: string | null }[]
+}
+
+export interface SessionDetailResponse {
+  slotId: string
+  sessionDate: string
+  sessionId: string | null
+  disciplineId: string | null
+  title: string
+  kind: SlotKind
+  status: SessionStatus
+  startsAt: string
+  endsAt: string
+  startTime: string
+  endTime: string
+  professorName: string | null
+  roomName: string | null
+  notes: string | null
+  /** Público efetivo (grade ou exceção). */
+  audience: { id: string; code: string; name: string }
+  audienceOverridden: boolean
+  maxGroupSize: number
+  students: StudentOption[]
+  groups: WorkGroupResponse[]
+  myStudentId: string | null
+  myGroupId: string | null
+  canManageSession: boolean
+  canEditGroups: boolean
+  /** Último grupo do usuário nesta disciplina, para recriar na aula atual. */
+  lastGroup: { groupId: string; sessionDate: string; members: { studentId: string; nome: string }[] } | null
+}
+
+export interface ScheduleSlotResponse {
+  id: string
+  weekday: number
+  startTime: string
+  endTime: string
+  kind: SlotKind
+  validFrom: string
+  validUntil: string | null
+  notes: string | null
+  disciplineId: string | null
+  disciplineName: string | null
+  color: string | null
+  groupId: string | null
+  groupCode: string | null
+  professorId: string | null
+  professorName: string | null
+  roomName: string | null
+}
+
+export interface ProfessorResponse {
+  id: string
+  name: string
+}
+
+export type MaterialKind = 'drive_file' | 'drive_folder' | 'link'
+
+export interface MaterialResponse {
+  id: string
+  title: string
+  url: string
+  kind: MaterialKind
+  disciplineId: string | null
+  slotId: string | null
+  sessionDate: string | null
+  taskId: string | null
+  createdAt: string
+}
+
+export interface TaskResponse {
+  id: string
+  title: string
+  description: string | null
+  dueAt: string | null
+  disciplineId: string | null
+  disciplineShortName: string | null
+  color: string | null
+  groupId: string | null
+  groupCode: string | null
+  slotId: string | null
+  sessionDate: string | null
+  done: boolean
+  completedCount: number
+  audienceCount: number
+  commentCount: number
+  materials: MaterialResponse[]
+}
+
+export interface ClassLogResponse {
+  id: string
+  slotId: string | null
+  classDate: string
+  disciplineId: string
+  summary: string
+  updatedByName: string | null
+  updatedAt: string
+}
+
+/** Diário, pendências e materiais de uma aula específica. */
+export interface SessionNotesResponse {
+  log: ClassLogResponse | null
+  tasks: TaskResponse[]
+  materials: MaterialResponse[]
+}
+
+export interface DisciplineDetailResponse extends DisciplineResponse {
+  logs: ClassLogResponse[]
+  tasks: TaskResponse[]
+  materials: MaterialResponse[]
+}
+
+export interface PaginationData<T> {
+  items: T[]
+  total: number
+  offset: number
+  limit: number
+  hasMore: boolean
+}
+
+export interface AccessRequestResponse {
+  id: string
+  createdAt: string
+  reason: 'name_mismatch' | 'already_linked'
+  user: { id: string; name: string; email: string }
+  informedCodigo: string | null
+  /** Aluno do relatório com a matrícula informada (se existir). */
+  student: { id: string; nome: string; linkedToName: string | null } | null
+}
+
+export interface AdminUserResponse {
+  id: string
+  name: string
+  email: string
+  role: Role
+  lastLoginAt: string | null
+  student: { id: string; nome: string; codigo: string } | null
+}
+
+export interface RosterStudentResponse {
+  id: string
+  codigo: string
+  nome: string
+  subgroupCode: string | null
+  situacao: string
+  linkedUser: { id: string; email: string } | null
+}
+
+export const COMMENT_TARGETS = ['task', 'session', 'event'] as const
+export type CommentTarget = (typeof COMMENT_TARGETS)[number]
+
+export interface CommentResponse {
+  id: string
+  body: string
+  author: { id: string; name: string; role: Role }
+  createdAt: string
+  editedAt: string | null
+  mine: boolean
+  canDelete: boolean
+}
+
+export interface CalendarLinkResponse {
+  url: string
+}

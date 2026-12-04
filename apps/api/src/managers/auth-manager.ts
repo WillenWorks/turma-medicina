@@ -1,0 +1,161 @@
+import { STUDENT_STATUS_ACTIVE, type AuthStatus, type Role } from '@turma/shared'
+import { AppError } from '../lib/errors'
+import { findUniqueStudentMatch, namesCompatible } from '../lib/names'
+import type {
+  AccessRequestRepository,
+  SessionRepository,
+  StudentRepository,
+  UserRepository,
+  UserRow,
+} from '../repositories/types'
+
+export interface GoogleIdentity {
+  sub: string
+  email: string
+  emailVerified: boolean
+  /** Claim `hd`: só existe para contas Google Workspace do domínio. */
+  hostedDomain: string | null
+  name: string
+  picture: string | null
+}
+
+export interface AuthRepositories {
+  users: UserRepository
+  students: StudentRepository
+  accessRequests: AccessRequestRepository
+  sessions: SessionRepository
+}
+
+/** Papéis definidos por e-mail no .env (ADMIN_EMAILS, LIDER_EMAILS, VICE_LIDER_EMAILS). */
+export type RoleGrants = Record<Exclude<Role, 'aluno'>, string[]>
+
+const GRANT_PRIORITY = ['admin', 'lider', 'vice_lider'] as const
+
+export interface LoginResult {
+  user: UserRow
+  status: AuthStatus
+  sessionToken: string
+}
+
+export class AuthManager {
+  private readonly repos: AuthRepositories
+  private readonly allowedDomain: string
+  private readonly grants: Map<string, Role>
+
+  constructor(opts: { repos: AuthRepositories; allowedDomain: string; roleGrants: RoleGrants }) {
+    this.repos = opts.repos
+    this.allowedDomain = opts.allowedDomain.toLowerCase()
+    this.grants = new Map()
+    // Ordem inversa: se um e-mail aparece em duas listas, vence o papel mais alto.
+    for (const role of [...GRANT_PRIORITY].reverse()) {
+      for (const email of opts.roleGrants[role]) {
+        const key = email.trim().toLowerCase()
+        if (key) {
+          this.grants.set(key, role)
+        }
+      }
+    }
+  }
+
+  async login(identity: GoogleIdentity, userAgent?: string): Promise<LoginResult> {
+    this.assertInstitutional(identity)
+
+    const granted = this.grants.get(identity.email.toLowerCase())
+    const existing =
+      (await this.repos.users.byGoogleSub(identity.sub)) ?? (await this.repos.users.byEmail(identity.email))
+
+    const user = existing
+      ? await this.repos.users.update(existing.id, {
+          googleSub: identity.sub,
+          name: identity.name,
+          avatarUrl: identity.picture,
+          lastLoginAt: new Date(),
+          ...(granted && granted !== existing.role ? { role: granted } : {}),
+        })
+      : await this.repos.users.insert({
+          email: identity.email.toLowerCase(),
+          googleSub: identity.sub,
+          name: identity.name,
+          avatarUrl: identity.picture,
+          role: granted ?? 'aluno',
+          studentId: null,
+        })
+
+    const linked = user.studentId ? user : await this.tryAutoLink(user)
+    await this.assertStudentActive(linked)
+
+    const sessionToken = await this.repos.sessions.create(linked.id, userAgent)
+    return { user: linked, status: await this.statusOf(linked), sessionToken }
+  }
+
+  async claim(userId: string, codigo: string): Promise<AuthStatus> {
+    const user = await this.repos.users.byId(userId)
+    if (!user) {
+      throw new AppError('UNAUTHENTICATED', 'Sessão inválida. Entre novamente.')
+    }
+    if (user.studentId) {
+      return this.statusOf(user)
+    }
+
+    const student = await this.repos.students.byCodigo(codigo.trim())
+    if (!student) {
+      throw new AppError('STUDENT_NOT_FOUND', 'Matrícula não encontrada no relatório da turma. Confira o número.')
+    }
+    if (student.situacao !== STUDENT_STATUS_ACTIVE) {
+      throw new AppError('STUDENT_INACTIVE', 'Esta matrícula não está com situação "cursando".')
+    }
+    if (student.linkedUserId && student.linkedUserId !== user.id) {
+      await this.repos.accessRequests.create(user.id, codigo, 'already_linked')
+      return 'pending_approval'
+    }
+    if (!namesCompatible(user.name, student.nome)) {
+      await this.repos.accessRequests.create(user.id, codigo, 'name_mismatch')
+      return 'pending_approval'
+    }
+
+    await this.link(user, student.id)
+    return 'active'
+  }
+
+  async statusOf(user: UserRow): Promise<AuthStatus> {
+    if (user.studentId || user.role !== 'aluno') {
+      return 'active'
+    }
+    return (await this.repos.accessRequests.hasPending(user.id)) ? 'pending_approval' : 'needs_claim'
+  }
+
+  private assertInstitutional(identity: GoogleIdentity): void {
+    const domain = identity.email.split('@')[1]?.toLowerCase()
+    // `hd` garante que é conta Workspace do domínio, não um Gmail com e-mail alternativo.
+    if (domain !== this.allowedDomain || identity.hostedDomain?.toLowerCase() !== this.allowedDomain) {
+      throw new AppError('DOMAIN_NOT_ALLOWED', `Use seu e-mail institucional @${this.allowedDomain}.`)
+    }
+    if (!identity.emailVerified) {
+      throw new AppError('EMAIL_NOT_VERIFIED', 'Seu e-mail Google ainda não foi verificado.')
+    }
+  }
+
+  private async tryAutoLink(user: UserRow): Promise<UserRow> {
+    const active = await this.repos.students.listActive()
+    const match = findUniqueStudentMatch(user.name, active)
+    if (!match || match.linkedUserId) {
+      return user
+    }
+    return this.link(user, match.id)
+  }
+
+  private async link(user: UserRow, studentId: string): Promise<UserRow> {
+    await this.repos.students.link(studentId, user.id)
+    return this.repos.users.update(user.id, { studentId })
+  }
+
+  private async assertStudentActive(user: UserRow): Promise<void> {
+    if (!user.studentId || user.role !== 'aluno') {
+      return
+    }
+    const student = await this.repos.students.byId(user.studentId)
+    if (student && student.situacao !== STUDENT_STATUS_ACTIVE) {
+      throw new AppError('STUDENT_INACTIVE', 'Sua matrícula não está com situação "cursando".')
+    }
+  }
+}

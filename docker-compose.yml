@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: turma-medicina-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: turma_medicina
+      POSTGRES_USER: turma
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-turma_dev}
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "127.0.0.1:5460:5432"
+    volumes:
+      - turma_medicina_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U turma -d turma_medicina"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  turma_medicina_pg:

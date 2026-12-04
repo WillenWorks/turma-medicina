@@ -1,0 +1,212 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check, UserX, X } from 'lucide-react'
+import { useState } from 'react'
+import { Navigate, useSearchParams } from 'react-router'
+import { ROLE_LABELS, ROLES, type AccessRequestResponse, type AdminUserResponse, type Role, type RosterStudentResponse } from '@turma/shared'
+import { useMe } from '../auth/useMe'
+import { FormError } from '../components/Dialog'
+import { EmptyState, ErrorState, Skeleton } from '../components/States'
+import { api, ApiError } from '../lib/api'
+import { titleCase } from '../lib/format'
+
+const TABS = [
+  { id: 'pedidos', label: 'Pedidos de acesso' },
+  { id: 'usuarios', label: 'Usuários' },
+  { id: 'alunos', label: 'Alunos' },
+] as const
+
+export function AdminPage() {
+  const { data: me } = useMe()
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('aba') ?? 'pedidos'
+  if (me && me.user.role !== 'admin') return <Navigate to="/" replace />
+
+  return (
+    <div>
+      <h1 className="mb-4 text-3xl md:text-4xl">Painel do admin</h1>
+      <div role="tablist" aria-label="Seções" className="mb-5 flex gap-1 overflow-x-auto rounded-lg bg-parchment p-1 sm:w-fit">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            type="button"
+            aria-selected={tab === t.id}
+            onClick={() => setParams({ aba: t.id })}
+            className={`btn min-h-10 flex-1 text-sm whitespace-nowrap ${tab === t.id ? 'bg-white text-emerald-800 shadow' : 'text-ink-muted'}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'pedidos' && <RequestsTab />}
+      {tab === 'usuarios' && <UsersTab myId={me?.user.id ?? ''} />}
+      {tab === 'alunos' && <RosterTab />}
+    </div>
+  )
+}
+
+function RequestsTab() {
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['admin', 'requests'], queryFn: () => api.get<AccessRequestResponse[]>('/admin/access-requests') })
+  const [needsConfirm, setNeedsConfirm] = useState<string | null>(null)
+  const review = useMutation({
+    mutationFn: (v: { id: string; approve: boolean; reassign?: boolean }) =>
+      api.post('/admin/access-requests/review', { approve: v.approve, reassign: v.reassign ?? false }, { id: v.id }),
+    onSuccess: () => setNeedsConfirm(null),
+    onError: (err, v) => setNeedsConfirm(err instanceof ApiError && err.code === 'CONFLICT' ? v.id : null),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['admin'] }),
+  })
+
+  if (q.isLoading) return <Skeleton />
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+  if (!q.data?.length) return <EmptyState title="Nenhum pedido pendente" icon={<Check size={28} />}>Quem não é reconhecido automaticamente aparece aqui.</EmptyState>
+
+  return (
+    <ul className="grid gap-3 lg:grid-cols-2">
+      {q.data.map((r) => (
+        <li key={r.id} className="card p-4">
+          <p className="font-semibold">{r.user.name}</p>
+          <p className="text-sm break-all text-ink-muted">{r.user.email}</p>
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dt className="text-ink-muted">Matrícula</dt>
+            <dd>{r.informedCodigo ?? '—'}</dd>
+            <dt className="text-ink-muted">No relatório</dt>
+            <dd>{r.student ? titleCase(r.student.nome) : 'não encontrada'}</dd>
+            <dt className="text-ink-muted">Motivo</dt>
+            <dd>{r.reason === 'already_linked' ? `Matrícula já usada por ${r.student?.linkedToName ?? 'outra conta'}` : 'Nome não confere'}</dd>
+          </dl>
+          {needsConfirm === r.id && <FormError error={review.error} />}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {needsConfirm === r.id ? (
+              <button type="button" onClick={() => review.mutate({ id: r.id, approve: true, reassign: true })} className="btn bg-gold-500 text-emerald-950 hover:bg-gold-300">
+                Confirmar troca de conta
+              </button>
+            ) : (
+              <button type="button" disabled={!r.student || review.isPending} onClick={() => review.mutate({ id: r.id, approve: true })} className="btn-primary">
+                <Check size={18} aria-hidden /> Aprovar
+              </button>
+            )}
+            <button type="button" disabled={review.isPending} onClick={() => review.mutate({ id: r.id, approve: false })} className="btn-ghost text-danger">
+              <X size={18} aria-hidden /> Recusar
+            </button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function UsersTab({ myId }: { myId: string }) {
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['admin', 'users'], queryFn: () => api.get<AdminUserResponse[]>('/admin/users') })
+  const action = useMutation({
+    mutationFn: (v: { kind: 'role'; id: string; role: Role } | { kind: 'unlink' | 'revoke-sessions'; id: string }) =>
+      v.kind === 'role' ? api.post('/admin/users/role', { role: v.role }, { id: v.id }) : api.post(`/admin/users/${v.kind}`, undefined, { id: v.id }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['admin'] }),
+  })
+
+  if (q.isLoading) return <Skeleton />
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+
+  return (
+    <div>
+      <p className="mb-3 text-sm text-ink-muted">
+        E-mails em <code>ADMIN_EMAILS</code> / <code>LIDER_EMAILS</code> / <code>VICE_LIDER_EMAILS</code> no .env recebem o papel de novo a cada login.
+      </p>
+      <FormError error={action.error} />
+      <div className="card mt-3 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-line bg-parchment/60 text-xs tracking-wide text-ink-muted uppercase">
+            <tr>
+              <th className="px-3 py-2">Pessoa</th>
+              <th className="px-3 py-2">Matrícula</th>
+              <th className="px-3 py-2">Papel</th>
+              <th className="px-3 py-2">Último acesso</th>
+              <th className="px-3 py-2"><span className="sr-only">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {q.data?.map((u) => (
+              <tr key={u.id}>
+                <td className="px-3 py-2">
+                  <p className="font-semibold">{u.name}</p>
+                  <p className="text-xs break-all text-ink-muted">{u.email}</p>
+                </td>
+                <td className="px-3 py-2">{u.student ? `${titleCase(u.student.nome)} · ${u.student.codigo}` : <span className="text-ink-muted">sem vínculo</span>}</td>
+                <td className="px-3 py-2">
+                  <label className="sr-only" htmlFor={`role-${u.id}`}>Papel de {u.name}</label>
+                  <select
+                    id={`role-${u.id}`}
+                    className="field min-h-10 w-auto"
+                    value={u.role}
+                    disabled={u.id === myId || action.isPending}
+                    onChange={(e) => action.mutate({ kind: 'role', id: u.id, role: e.target.value as Role })}
+                  >
+                    {ROLES.map((r) => (
+                      <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+                    ))}
+                  </select>
+                </td>
+                <td className="px-3 py-2 text-ink-muted">
+                  {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }) : '—'}
+                </td>
+                <td className="px-3 py-2 text-right whitespace-nowrap">
+                  {u.id !== myId && (
+                    <>
+                      {u.student && (
+                        <button
+                          type="button"
+                          onClick={() => window.confirm(`Desvincular a matrícula de ${u.name}? A pessoa sai do sistema e precisa confirmar a matrícula de novo.`) && action.mutate({ kind: 'unlink', id: u.id })}
+                          className="btn-ghost min-h-9 px-2 text-sm"
+                        >
+                          <UserX size={16} aria-hidden /> Desvincular
+                        </button>
+                      )}
+                      <button type="button" onClick={() => action.mutate({ kind: 'revoke-sessions', id: u.id })} className="btn-ghost min-h-9 px-2 text-sm">
+                        Encerrar sessões
+                      </button>
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function RosterTab() {
+  const q = useQuery({ queryKey: ['admin', 'roster'], queryFn: () => api.get<RosterStudentResponse[]>('/admin/roster') })
+  const [onlyMissing, setOnlyMissing] = useState(false)
+  if (q.isLoading) return <Skeleton />
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+  const rows = (q.data ?? []).filter((s) => !onlyMissing || !s.linkedUser)
+  const joined = (q.data ?? []).filter((s) => s.linkedUser).length
+
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <p>
+          <strong className="text-emerald-800">{joined}</strong> de {q.data?.length ?? 0} alunos já entraram.
+        </p>
+        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} className="size-5 accent-emerald-700" />
+          Só quem ainda não entrou
+        </label>
+      </div>
+      <ul className="card divide-y divide-line">
+        {rows.map((s) => (
+          <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
+            <span className={`size-2.5 rounded-full ${s.linkedUser ? 'bg-teal-500' : 'bg-line'}`} aria-hidden />
+            <span className="flex-1 font-semibold">{titleCase(s.nome)}</span>
+            <span className="text-ink-muted tabular-nums">{s.codigo}</span>
+            {s.subgroupCode && <span className="rounded-full bg-teal-100 px-2 text-xs font-semibold leading-5 text-emerald-800">{s.subgroupCode}</span>}
+            <span className="w-full text-xs break-all text-ink-muted sm:w-64 sm:text-right">{s.linkedUser?.email ?? 'ainda não entrou'}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

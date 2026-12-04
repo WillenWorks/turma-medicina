@@ -1,0 +1,58 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { useMe } from './auth/useMe'
+import { AppShell } from './components/AppShell'
+import { Brasao } from './components/Brasao'
+import { ErrorState } from './components/States'
+import { AdminPage } from './pages/AdminPage'
+import { AgendaPage } from './pages/AgendaPage'
+import { DisciplineDetailPage } from './pages/DisciplineDetailPage'
+import { TasksPage } from './pages/TasksPage'
+import { ClaimPage } from './pages/ClaimPage'
+import { DisciplinesPage } from './pages/DisciplinesPage'
+import { GroupsPage } from './pages/GroupsPage'
+import { LoginPage } from './pages/LoginPage'
+import { MorePage } from './pages/MorePage'
+import { SchedulePage } from './pages/SchedulePage'
+import { SessionPage } from './pages/SessionPage'
+import { TodayPage } from './pages/TodayPage'
+
+export function App() {
+  const me = useMe()
+
+  if (me.isLoading) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-emerald-900" aria-busy="true">
+        <Brasao size={96} className="animate-pulse" />
+      </div>
+    )
+  }
+  if (me.isError) {
+    return (
+      <div className="mx-auto max-w-md p-6">
+        <ErrorState error={me.error} onRetry={() => void me.refetch()} />
+      </div>
+    )
+  }
+  if (!me.data) return <LoginPage />
+  if (me.data.status !== 'active') return <ClaimPage />
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<TodayPage />} />
+          <Route path="agenda" element={<AgendaPage />} />
+          <Route path="tarefas" element={<TasksPage />} />
+          <Route path="disciplinas" element={<DisciplinesPage />} />
+          <Route path="disciplina" element={<DisciplineDetailPage />} />
+          <Route path="admin" element={<AdminPage />} />
+          <Route path="turma" element={<GroupsPage />} />
+          <Route path="mais" element={<MorePage />} />
+          <Route path="aula" element={<SessionPage />} />
+          <Route path="grade" element={<SchedulePage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  )
+}

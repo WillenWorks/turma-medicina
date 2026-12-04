@@ -1,0 +1,108 @@
+import type { MaterialKind, MaterialResponse, PaginationData, TaskResponse } from '@turma/shared'
+import type { CreateTaskRequest, ListTasksRequest } from '@turma/shared/schemas'
+import { AppError } from '../lib/errors'
+import type { DefaultCatalogRepository } from '../repositories/catalog-repository'
+import type { DefaultMaterialRepository } from '../repositories/material-repository'
+import type { DefaultTaskRepository, TaskQuery } from '../repositories/task-repository'
+import type { UserRow } from '../repositories/types'
+import { audienceCounts, userScope } from './scope'
+import type { SessionManager } from './session-manager'
+
+type MaterialRow = Awaited<ReturnType<DefaultMaterialRepository['list']>>[number]
+
+export const toMaterialResponse = (m: MaterialRow): MaterialResponse => ({
+  ...m,
+  kind: m.kind as MaterialKind,
+  createdAt: m.createdAt.toISOString(),
+})
+
+export class TaskManager {
+  constructor(
+    private readonly taskRepo: DefaultTaskRepository,
+    private readonly materialRepo: DefaultMaterialRepository,
+    private readonly catalogRepo: DefaultCatalogRepository,
+    private readonly sessionManager: SessionManager,
+  ) {}
+
+  async list(user: UserRow, req: ListTasksRequest): Promise<PaginationData<TaskResponse>> {
+    const scope = await userScope(this.catalogRepo, user)
+    return this.query({ userId: user.id, scope, filter: req.filter, disciplineId: req.disciplineId, offset: req.offset, limit: req.limit })
+  }
+
+  /** Consulta genérica (usada também pela página da aula e da disciplina). */
+  async query(q: TaskQuery): Promise<PaginationData<TaskResponse>> {
+    const [{ rows, total }, counts] = await Promise.all([this.taskRepo.list(q), audienceCounts(this.catalogRepo)])
+    const materials = await this.materialRepo.list({ taskIds: rows.map((r) => r.id) })
+    const items = rows.map((r) => ({
+      ...r,
+      dueAt: r.dueAt?.toISOString() ?? null,
+      audienceCount: r.groupId ? (counts.byGroup.get(r.groupId) ?? 0) : counts.total,
+      materials: materials.filter((m) => m.taskId === r.id).map(toMaterialResponse),
+    }))
+    return { items, total, offset: q.offset, limit: q.limit, hasMore: q.offset + items.length < total }
+  }
+
+  async create(user: UserRow, input: CreateTaskRequest) {
+    const values = await this.values(input)
+    return { id: await this.taskRepo.insert({ ...values, createdBy: user.id }) }
+  }
+
+  async update(id: string, input: CreateTaskRequest) {
+    await this.requireTask(id)
+    await this.taskRepo.update(id, await this.values(input))
+    return { id }
+  }
+
+  async delete(id: string) {
+    await this.requireTask(id)
+    await this.taskRepo.softDelete(id)
+    return { deleted: true }
+  }
+
+  async setDone(user: UserRow, id: string, done: boolean) {
+    const task = await this.requireTask(id)
+    const scope = await userScope(this.catalogRepo, user)
+    if (scope && task.groupId && !scope.includes(task.groupId)) {
+      throw new AppError('FORBIDDEN', 'Esta tarefa não é da sua turma.')
+    }
+    await this.taskRepo.setDone(id, user.id, done)
+    return { done }
+  }
+
+  private async requireTask(id: string) {
+    const task = await this.taskRepo.byId(id)
+    if (!task) {
+      throw new AppError('NOT_FOUND', 'Tarefa não encontrada.')
+    }
+    return task
+  }
+
+  /** Tarefa passada numa aula herda disciplina e turma da aula, se não vierem explícitas. */
+  private async values(input: CreateTaskRequest) {
+    let disciplineId = input.disciplineId ?? null
+    let groupId = input.groupId ?? null
+    if (input.slotId || input.sessionDate) {
+      if (!input.slotId || !input.sessionDate) {
+        throw new AppError('VALIDATION', 'Informe a aula e a data juntas.', [{ field: 'session_date', message: 'obrigatória com slot_id' }])
+      }
+      const slot = await this.sessionManager.requireOccurrence(input.slotId, input.sessionDate)
+      disciplineId ??= slot.disciplineId
+      groupId ??= slot.groupId
+    }
+    if (disciplineId && !(await this.catalogRepo.disciplineExists(disciplineId))) {
+      throw new AppError('VALIDATION', 'Disciplina não encontrada.', [{ field: 'discipline_id', message: 'não existe' }])
+    }
+    if (groupId && !(await this.catalogRepo.groupExists(groupId))) {
+      throw new AppError('VALIDATION', 'Turma não encontrada.', [{ field: 'group_id', message: 'não existe' }])
+    }
+    return {
+      title: input.title,
+      description: input.description ?? null,
+      dueAt: input.dueAt ? new Date(input.dueAt) : null,
+      disciplineId,
+      groupId,
+      slotId: input.slotId ?? null,
+      sessionDate: input.sessionDate ?? null,
+    }
+  }
+}

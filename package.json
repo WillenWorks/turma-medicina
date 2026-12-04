@@ -1,0 +1,24 @@
+{
+  "name": "turma-medicina",
+  "private": true,
+  "description": "Agenda, turmas e materiais da Medicina Unifacvest 2026-2032",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run migrate -w @turma/api",
+    "db:seed": "npm run seed -w @turma/api",
+    "import:alunos": "npm run import:alunos -w @turma/api",
+    "dev:api": "npm run dev -w @turma/api",
+    "dev:web": "npm run dev -w @turma/web",
+    "build": "npm run build -w @turma/api && npm run build -w @turma/web",
+    "test": "npm run test -w @turma/api && npm run test -w @turma/web",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

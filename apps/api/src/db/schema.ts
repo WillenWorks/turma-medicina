@@ -1,0 +1,229 @@
+// Espelha migrations/*.sql — a migração SQL é a fonte de verdade.
+import { boolean, date, integer, pgTable, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
+
+const tz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
+
+const base = {
+  id: uuid('id').primaryKey().defaultRandom(),
+  createdAt: tz('created_at').notNull().defaultNow(),
+  updatedAt: tz('updated_at'),
+  deletedAt: tz('deleted_at'),
+}
+
+export const terms = pgTable('terms', {
+  ...base,
+  label: text('label').notNull(),
+  periodNumber: integer('period_number').notNull(),
+  startsOn: date('starts_on').notNull(),
+  endsOn: date('ends_on'),
+  isCurrent: boolean('is_current').notNull().default(false),
+})
+
+export const classGroups = pgTable('class_groups', {
+  ...base,
+  termId: uuid('term_id').notNull(),
+  parentId: uuid('parent_id'),
+  code: text('code').notNull(),
+  externalCode: text('external_code'),
+  name: text('name').notNull(),
+  kind: text('kind').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+})
+
+export const students = pgTable('students', {
+  ...base,
+  codigo: text('codigo').notNull(),
+  nome: text('nome').notNull(),
+  nomeNormalizado: text('nome_normalizado').notNull(),
+  situacao: text('situacao').notNull().default('CURSANDO'),
+  linkedUserId: uuid('linked_user_id'),
+  linkedAt: tz('linked_at'),
+})
+
+export const studentGroups = pgTable('student_groups', {
+  ...base,
+  studentId: uuid('student_id').notNull(),
+  groupId: uuid('group_id').notNull(),
+})
+
+export const users = pgTable('users', {
+  ...base,
+  email: text('email').notNull(),
+  googleSub: text('google_sub'),
+  name: text('name').notNull(),
+  avatarUrl: text('avatar_url'),
+  role: text('role').notNull().default('aluno'),
+  studentId: uuid('student_id'),
+  lastLoginAt: tz('last_login_at'),
+  calendarTokenHash: text('calendar_token_hash'),
+})
+
+export const sessions = pgTable('sessions', {
+  ...base,
+  userId: uuid('user_id').notNull(),
+  tokenHash: text('token_hash').notNull(),
+  expiresAt: tz('expires_at').notNull(),
+  userAgent: text('user_agent'),
+})
+
+export const accessRequests = pgTable('access_requests', {
+  ...base,
+  userId: uuid('user_id').notNull(),
+  informedCodigo: text('informed_codigo'),
+  reason: text('reason').notNull(),
+  status: text('status').notNull().default('pending'),
+  reviewedBy: uuid('reviewed_by'),
+  reviewedAt: tz('reviewed_at'),
+})
+
+export const professors = pgTable('professors', {
+  ...base,
+  name: text('name').notNull(),
+})
+
+export const rooms = pgTable('rooms', {
+  ...base,
+  name: text('name').notNull(),
+  building: text('building'),
+  notes: text('notes'),
+})
+
+export const disciplines = pgTable('disciplines', {
+  ...base,
+  termId: uuid('term_id').notNull(),
+  code: text('code').notNull(),
+  name: text('name').notNull(),
+  shortName: text('short_name').notNull(),
+  color: text('color').notNull(),
+})
+
+export const disciplineProfessors = pgTable('discipline_professors', {
+  ...base,
+  disciplineId: uuid('discipline_id').notNull(),
+  professorId: uuid('professor_id').notNull(),
+  groupId: uuid('group_id'),
+})
+
+export const scheduleSlots = pgTable('schedule_slots', {
+  ...base,
+  termId: uuid('term_id').notNull(),
+  disciplineId: uuid('discipline_id'),
+  groupId: uuid('group_id'),
+  professorId: uuid('professor_id'),
+  roomId: uuid('room_id'),
+  kind: text('kind').notNull().default('teorica'),
+  weekday: integer('weekday').notNull(),
+  startTime: time('start_time').notNull(),
+  endTime: time('end_time').notNull(),
+  validFrom: date('valid_from').notNull(),
+  validUntil: date('valid_until'),
+  notes: text('notes'),
+  source: text('source'),
+})
+
+export const events = pgTable('events', {
+  ...base,
+  type: text('type').notNull(),
+  title: text('title').notNull(),
+  description: text('description'),
+  startsAt: tz('starts_at').notNull(),
+  endsAt: tz('ends_at'),
+  allDay: boolean('all_day').notNull().default(false),
+  disciplineId: uuid('discipline_id'),
+  groupId: uuid('group_id'),
+  roomId: uuid('room_id'),
+  visibility: text('visibility').notNull().default('turma'),
+  ownerUserId: uuid('owner_user_id'),
+  createdBy: uuid('created_by').notNull(),
+})
+
+export const tasks = pgTable('tasks', {
+  ...base,
+  title: text('title').notNull(),
+  description: text('description'),
+  dueAt: tz('due_at'),
+  disciplineId: uuid('discipline_id'),
+  groupId: uuid('group_id'),
+  createdBy: uuid('created_by').notNull(),
+  slotId: uuid('slot_id'),
+  sessionDate: date('session_date'),
+})
+
+export const taskCompletions = pgTable('task_completions', {
+  ...base,
+  taskId: uuid('task_id').notNull(),
+  userId: uuid('user_id').notNull(),
+  completedAt: tz('completed_at').notNull().defaultNow(),
+})
+
+export const classLogs = pgTable('class_logs', {
+  ...base,
+  disciplineId: uuid('discipline_id').notNull(),
+  groupId: uuid('group_id'),
+  classDate: date('class_date').notNull(),
+  summary: text('summary').notNull(),
+  createdBy: uuid('created_by').notNull(),
+  slotId: uuid('slot_id'),
+  updatedBy: uuid('updated_by'),
+})
+
+export const classSessions = pgTable('class_sessions', {
+  ...base,
+  slotId: uuid('slot_id').notNull(),
+  sessionDate: date('session_date').notNull(),
+  status: text('status').notNull().default('normal'),
+  startTime: time('start_time'),
+  endTime: time('end_time'),
+  audienceGroupId: uuid('audience_group_id'),
+  roomId: uuid('room_id'),
+  notes: text('notes'),
+  maxGroupSize: integer('max_group_size'),
+  updatedBy: uuid('updated_by'),
+})
+
+export const workGroups = pgTable('work_groups', {
+  ...base,
+  sessionId: uuid('session_id').notNull(),
+  name: text('name').notNull(),
+  createdBy: uuid('created_by').notNull(),
+})
+
+export const workGroupMembers = pgTable('work_group_members', {
+  ...base,
+  workGroupId: uuid('work_group_id').notNull(),
+  sessionId: uuid('session_id').notNull(),
+  studentId: uuid('student_id').notNull(),
+  addedBy: uuid('added_by').notNull(),
+})
+
+export const materials = pgTable('materials', {
+  ...base,
+  title: text('title').notNull(),
+  url: text('url').notNull(),
+  kind: text('kind').notNull(),
+  driveFileId: text('drive_file_id'),
+  disciplineId: uuid('discipline_id'),
+  slotId: uuid('slot_id'),
+  sessionDate: date('session_date'),
+  taskId: uuid('task_id'),
+  createdBy: uuid('created_by').notNull(),
+})
+
+export const comments = pgTable('comments', {
+  ...base,
+  targetType: text('target_type').notNull(),
+  targetId: text('target_id').notNull(),
+  userId: uuid('user_id').notNull(),
+  body: text('body').notNull(),
+  editedAt: tz('edited_at'),
+  deletedBy: uuid('deleted_by'),
+})
+
+export const emailLoginCodes = pgTable('email_login_codes', {
+  ...base,
+  email: text('email').notNull(),
+  codeHash: text('code_hash').notNull(),
+  expiresAt: tz('expires_at').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  consumedAt: tz('consumed_at'),
+})

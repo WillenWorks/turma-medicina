@@ -1,0 +1,200 @@
+import { z } from 'zod'
+import { EVENT_TYPES, SESSION_STATUSES, SLOT_KINDS, VISIBILITIES } from './academic'
+import { ROLES } from './roles'
+
+export const googleLoginRequest = z.object({
+  credential: z.string().min(1, 'Credencial do Google ausente'),
+})
+
+export const claimRequest = z.object({
+  codigo: z
+    .string()
+    .trim()
+    .regex(/^\d{3,10}$/, 'Informe só os números da matrícula'),
+})
+
+export const devLoginRequest = z.object({
+  email: z.string().email(),
+  name: z.string().min(1),
+})
+
+export const agendaQuery = z.object({
+  from: z.iso.datetime({ offset: true, message: 'Data/hora inválida' }),
+  to: z.iso.datetime({ offset: true, message: 'Data/hora inválida' }),
+})
+
+export const createEventRequest = z
+  .object({
+    type: z.enum(EVENT_TYPES),
+    title: z.string().trim().min(1, 'Informe o título').max(200, 'Título muito longo'),
+    description: z.string().max(5000).nullish(),
+    startsAt: z.iso.datetime({ offset: true, message: 'Data/hora inválida' }),
+    endsAt: z.iso.datetime({ offset: true, message: 'Data/hora inválida' }).nullish(),
+    allDay: z.boolean().default(false),
+    disciplineId: z.uuid().nullish(),
+    groupId: z.uuid().nullish(),
+    roomId: z.uuid().nullish(),
+    visibility: z.enum(VISIBILITIES).default('turma'),
+  })
+  .refine((e) => !e.endsAt || e.endsAt >= e.startsAt, {
+    message: 'O fim deve ser depois do início',
+    path: ['endsAt'],
+  })
+
+export type GoogleLoginRequest = z.infer<typeof googleLoginRequest>
+export type ClaimRequest = z.infer<typeof claimRequest>
+export type DevLoginRequest = z.infer<typeof devLoginRequest>
+export type AgendaQuery = z.infer<typeof agendaQuery>
+export type CreateEventRequest = z.infer<typeof createEventRequest>
+
+const localDate = z.iso.date({ message: 'Data inválida' })
+const localTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:00)?$/, 'Horário inválido (use HH:MM)')
+
+export const sessionKey = z.object({
+  slotId: z.uuid('slot_id is required'),
+  date: localDate,
+})
+
+export const updateSessionRequest = sessionKey
+  .extend({
+    status: z.enum(SESSION_STATUSES).optional(),
+    startTime: localTime.nullish(),
+    endTime: localTime.nullish(),
+    audienceGroupId: z.uuid().nullish(),
+    roomName: z.string().trim().max(120).nullish(),
+    notes: z.string().max(2000).nullish(),
+    maxGroupSize: z.number().int().min(2).max(60).nullish(),
+  })
+  .refine((s) => !s.startTime || !s.endTime || s.endTime > s.startTime, {
+    message: 'O fim deve ser depois do início',
+    path: ['endTime'],
+  })
+
+export const createWorkGroupRequest = sessionKey.extend({
+  name: z.string().trim().max(60).nullish(),
+  studentIds: z.array(z.uuid()).min(1, 'Escolha pelo menos um aluno').max(60),
+})
+
+export const addWorkGroupMembersRequest = z.object({
+  groupId: z.uuid('group_id is required'),
+  studentIds: z.array(z.uuid()).min(1, 'Escolha pelo menos um aluno').max(60),
+})
+
+export const removeWorkGroupMemberRequest = z.object({
+  groupId: z.uuid('group_id is required'),
+  studentId: z.uuid('student_id is required'),
+})
+
+export const copyWorkGroupRequest = sessionKey.extend({
+  fromGroupId: z.uuid('from_group_id is required'),
+})
+
+const slotFields = {
+  disciplineId: z.uuid().nullish(),
+  groupId: z.uuid().nullish(),
+  professorId: z.uuid().nullish(),
+  roomName: z.string().trim().max(120).nullish(),
+  kind: z.enum(SLOT_KINDS),
+  weekday: z.number().int().min(1).max(7),
+  startTime: localTime,
+  endTime: localTime,
+  notes: z.string().max(2000).nullish(),
+}
+
+export const createSlotRequest = z
+  .object({ ...slotFields, validFrom: localDate })
+  .refine((s) => s.endTime > s.startTime, { message: 'O fim deve ser depois do início', path: ['endTime'] })
+
+export const updateSlotRequest = z
+  .object({ ...slotFields, effectiveFrom: localDate })
+  .refine((s) => s.endTime > s.startTime, { message: 'O fim deve ser depois do início', path: ['endTime'] })
+
+export const removeSlotRequest = z.object({ effectiveFrom: localDate })
+
+export type SessionKey = z.infer<typeof sessionKey>
+export type UpdateSessionRequest = z.infer<typeof updateSessionRequest>
+export type CreateWorkGroupRequest = z.infer<typeof createWorkGroupRequest>
+export type CreateSlotRequest = z.infer<typeof createSlotRequest>
+export type UpdateSlotRequest = z.infer<typeof updateSlotRequest>
+
+const optionalOccurrence = {
+  slotId: z.uuid().nullish(),
+  sessionDate: z.iso.date({ message: 'Data inválida' }).nullish(),
+}
+
+export const createTaskRequest = z.object({
+  title: z.string().trim().min(1, 'Informe o título').max(200, 'Título muito longo'),
+  description: z.string().max(5000).nullish(),
+  dueAt: z.iso.datetime({ offset: true, message: 'Data/hora inválida' }).nullish(),
+  disciplineId: z.uuid().nullish(),
+  groupId: z.uuid().nullish(),
+  ...optionalOccurrence,
+})
+
+export const updateTaskRequest = createTaskRequest
+
+export const TASK_FILTERS = ['pendentes', 'concluidas', 'todas'] as const
+
+export const listTasksRequest = z.object({
+  filter: z.enum(TASK_FILTERS).default('pendentes'),
+  disciplineId: z.uuid().nullish(),
+  offset: z.number().int().min(0).default(0),
+  limit: z.number().int().min(1).max(100).default(50),
+})
+
+export const completeTaskRequest = z.object({ done: z.boolean() })
+
+export const upsertClassLogRequest = sessionKey.extend({
+  summary: z.string().trim().min(1, 'Escreva o que foi feito na aula').max(10000),
+})
+
+export const createMaterialRequest = z.object({
+  title: z.string().trim().min(1, 'Informe o título').max(200),
+  url: z.url({ protocol: /^https?$/, message: 'Link inválido (use http/https)' }),
+  disciplineId: z.uuid().nullish(),
+  taskId: z.uuid().nullish(),
+  ...optionalOccurrence,
+})
+
+export const reviewAccessRequest = z.object({
+  approve: z.boolean(),
+  studentId: z.uuid().nullish(),
+  /** Confirma tirar a matrícula de outra conta que já estava vinculada. */
+  reassign: z.boolean().default(false),
+})
+
+export const setRoleRequest = z.object({ role: z.enum(ROLES) })
+
+export type CreateTaskRequest = z.infer<typeof createTaskRequest>
+export type ListTasksRequest = z.infer<typeof listTasksRequest>
+export type CreateMaterialRequest = z.infer<typeof createMaterialRequest>
+export type ReviewAccessRequest = z.infer<typeof reviewAccessRequest>
+
+export const commentTarget = z.object({
+  targetType: z.enum(['task', 'session', 'event']),
+  targetId: z.string().min(1, 'target_id is required').max(80),
+})
+
+export const createCommentRequest = commentTarget.extend({
+  body: z.string().trim().min(1, 'Escreva o comentário').max(2000, 'Comentário muito longo (máx. 2.000 caracteres)'),
+})
+
+export const updateCommentRequest = z.object({
+  body: z.string().trim().min(1, 'Escreva o comentário').max(2000, 'Comentário muito longo (máx. 2.000 caracteres)'),
+})
+
+export const calendarFeedQuery = z.object({
+  token: z.string().min(20).max(100).optional(),
+  verde: z.enum(['0', '1']).default('0'),
+})
+
+export type CommentTargetInput = z.infer<typeof commentTarget>
+
+const institutionalEmail = z.string().trim().email('E-mail inválido').max(200)
+
+export const emailCodeRequest = z.object({ email: institutionalEmail })
+
+export const emailVerifyRequest = z.object({
+  email: institutionalEmail,
+  code: z.string().trim().regex(/^\d{6}$/, 'O código tem 6 números'),
+})

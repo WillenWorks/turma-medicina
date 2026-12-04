@@ -1,0 +1,64 @@
+import cookie from '@fastify/cookie'
+import cors from '@fastify/cors'
+import helmet from '@fastify/helmet'
+import rateLimit from '@fastify/rate-limit'
+import Fastify from 'fastify'
+import type { Container } from './container'
+import { keysToCamel, keysToSnake } from '@turma/shared'
+import { AppError } from './lib/errors'
+import { registerAuth } from './plugins/auth'
+import { academicRoutes } from './routes/academic'
+import { authRoutes } from './routes/auth'
+import { contentRoutes } from './routes/content'
+import { scheduleRoutes } from './routes/schedule'
+import { socialRoutes } from './routes/social'
+
+const GLOBAL_RATE_LIMIT = { max: 300, timeWindow: '1 minute' }
+
+export async function buildApp(c: Container) {
+  const app = Fastify({
+    logger: { level: c.config.NODE_ENV === 'production' ? 'info' : 'debug', transport: undefined },
+    trustProxy: true,
+  })
+
+  await app.register(helmet)
+  await app.register(cors, { origin: c.config.WEB_ORIGIN, credentials: true })
+  await app.register(cookie, { secret: c.config.SESSION_SECRET })
+  await app.register(rateLimit, GLOBAL_RATE_LIMIT)
+
+  // Borda snake_case ↔ camelCase: o resto do código só conhece camelCase.
+  app.addHook('preValidation', async (request) => {
+    if (request.body && typeof request.body === 'object') {
+      request.body = keysToCamel(request.body)
+    }
+    if (request.query && typeof request.query === 'object') {
+      request.query = keysToCamel(request.query)
+    }
+  })
+  app.addHook('preSerialization', async (_request, _reply, payload) => (typeof payload === 'string' ? payload : keysToSnake(payload)))
+
+  app.setErrorHandler((error, request, reply) => {
+    if (error instanceof AppError) {
+      return reply.status(error.status).send({
+        error: { code: error.code, message: error.message, status: error.status, details: error.details ?? [] },
+      })
+    }
+    const status = (error as { statusCode?: number }).statusCode ?? 500
+    if (status >= 500) {
+      request.log.error(error)
+    }
+    return reply.status(status).send({
+      error: { code: status === 429 ? 'RATE_LIMITED' : 'INTERNAL', message: status === 429 ? 'Muitas tentativas. Aguarde um minuto.' : 'Erro inesperado. Tente novamente.', status },
+    })
+  })
+
+  registerAuth(app, c)
+  app.get('/health', async () => ({ ok: true }))
+  authRoutes(app, c)
+  academicRoutes(app, c)
+  scheduleRoutes(app, c)
+  contentRoutes(app, c)
+  socialRoutes(app, c)
+
+  return app
+}

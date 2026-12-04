@@ -1,0 +1,78 @@
+@import 'tailwindcss';
+@import '@fontsource/cormorant-garamond/600.css';
+@import '@fontsource/cormorant-garamond/700.css';
+@import '@fontsource/source-sans-3/400.css';
+@import '@fontsource/source-sans-3/600.css';
+@import '@fontsource/source-sans-3/700.css';
+
+/* Tokens derivados do brasão Medicina 2026–2032 */
+@theme {
+  --color-emerald-950: #072a22;
+  --color-emerald-900: #0b3b30;
+  --color-emerald-800: #0d4a3c;
+  --color-emerald-700: #0f5a48;
+  --color-emerald-600: #14705a;
+  --color-teal-500: #1f8a74;
+  --color-teal-100: #d7ede6;
+  --color-gold-700: #8a6d12;
+  --color-gold-500: #c9a227;
+  --color-gold-300: #e8cf7a;
+  --color-gold-100: #f7edc8;
+  --color-ivory: #fbf8ef;
+  --color-parchment: #f3eee0;
+  --color-ink: #1c2622;
+  --color-ink-muted: #5a6762;
+  --color-line: #e2dccb;
+  --color-danger: #a8322a;
+
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Source Sans 3', 'Segoe UI', sans-serif;
+
+  --radius-card: 0.875rem;
+  --shadow-card: 0 1px 2px rgb(11 59 48 / 0.06), 0 4px 16px rgb(11 59 48 / 0.06);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-ivory font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-semibold tracking-tight text-emerald-900;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-gold-500);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility card {
+  @apply rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)];
+}
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply btn bg-emerald-700 text-white hover:bg-emerald-800;
+}
+@utility btn-ghost {
+  @apply btn text-emerald-800 hover:bg-teal-100;
+}
+@utility field {
+  @apply min-h-11 w-full rounded-lg border border-line bg-white px-3 text-ink placeholder:text-ink-muted/70 focus:border-teal-500;
+}
+@utility label {
+  @apply mb-1 block text-sm font-semibold text-ink;
+}
