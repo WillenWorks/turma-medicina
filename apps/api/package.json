@@ -12,7 +12,8 @@
     "import:alunos": "tsx src/scripts/import-students.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "students:sql": "tsx src/scripts/students-sql.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
