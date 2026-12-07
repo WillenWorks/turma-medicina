@@ -11,6 +11,7 @@
 
 > Liderança (admin, líder, vice) recebe os avisos de **todas** as turmas/subturmas — decisão de 07/12/2026.
 > Exceções pessoais: "te colocou no grupo" e "prazo amanhã" de tarefa vão só para o público do item.
+
 | Gatilho | Aviso | E-mail? |
 |---|---|---|
 | Líder/vice/admin envia **aviso geral** | título + texto | se marcado "enviar por e-mail" |
