@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CalendarArrowDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import type { AgendaItem, GroupResponse } from '@turma/shared'
+import { canPublish, type AgendaItem, type GroupResponse } from '@turma/shared'
 import { useMe } from '../auth/useMe'
 import { AgendaItemCard } from '../components/AgendaItemCard'
 import { EventFormDialog } from '../components/EventFormDialog'
@@ -11,7 +11,8 @@ import { EmptyState, ErrorState, Skeleton } from '../components/States'
 import { api } from '../lib/api'
 import { addDays, formatDayShort, localDateOf, rangeDays, startOfWeek, todayLocal } from '../lib/dates'
 
-const WEEK_DAYS = 6 // segunda a sábado
+const WEEK_DAYS = 6
+const ALL_GROUPS = 'todas' // segunda a sábado
 
 export function AgendaPage() {
   const { data: me } = useMe()
@@ -20,13 +21,16 @@ export function AgendaPage() {
   const [exportOpen, setExportOpen] = useState(false)
   const today = todayLocal()
   const weekStart = params.get('semana') ?? startOfWeek(today)
-  const groupId = params.get('turma') ?? undefined
+  const turmaParam = params.get('turma') ?? undefined
+  // 'todas' = visão da liderança com todas as turmas/subturmas de uma vez.
+  const allGroups = turmaParam === ALL_GROUPS
+  const groupId = allGroups ? undefined : turmaParam
   const range = rangeDays(weekStart, 7)
 
   const groups = useQuery({ queryKey: ['groups'], queryFn: () => api.get<GroupResponse[]>('/groups') })
   const agenda = useQuery({
-    queryKey: ['agenda', range.from, range.to, groupId],
-    queryFn: () => api.get<AgendaItem[]>('/agenda', { ...range, groupId }),
+    queryKey: ['agenda', range.from, range.to, groupId, allGroups],
+    queryFn: () => api.get<AgendaItem[]>('/agenda', { ...range, groupId, scope: allGroups ? 'all' : undefined }),
     placeholderData: (prev) => prev,
   })
 
@@ -79,10 +83,11 @@ export function AgendaPage() {
         <select
           id="agenda-group"
           className="field w-auto"
-          value={groupId ?? ''}
+          value={turmaParam ?? ''}
           onChange={(e) => setParam('turma', e.target.value || undefined)}
         >
           <option value="">Minha turma</option>
+          {me && canPublish(me.user.role) && <option value={ALL_GROUPS}>Toda a turma (A e B)</option>}
           {groups.data
             ?.filter((g) => g.kind !== 'periodo')
             .map((g) => (

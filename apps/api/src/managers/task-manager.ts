@@ -5,6 +5,7 @@ import type { DefaultCatalogRepository } from '../repositories/catalog-repositor
 import type { DefaultMaterialRepository } from '../repositories/material-repository'
 import type { DefaultTaskRepository, TaskQuery } from '../repositories/task-repository'
 import type { UserRow } from '../repositories/types'
+import { canSeeGroup, effectiveScope } from '../lib/scope-rules'
 import { audienceCounts, userScope } from './scope'
 import { formatWhen, type NotificationManager } from './notification-manager'
 import type { SessionManager } from './session-manager'
@@ -27,7 +28,7 @@ export class TaskManager {
   ) {}
 
   async list(user: UserRow, req: ListTasksRequest): Promise<PaginationData<TaskResponse>> {
-    const scope = await userScope(this.catalogRepo, user)
+    const scope = effectiveScope(user.role, req.scope, await userScope(this.catalogRepo, user))
     return this.query({ userId: user.id, scope, filter: req.filter, disciplineId: req.disciplineId, offset: req.offset, limit: req.limit })
   }
 
@@ -70,8 +71,7 @@ export class TaskManager {
 
   async setDone(user: UserRow, id: string, done: boolean) {
     const task = await this.requireTask(id)
-    const scope = await userScope(this.catalogRepo, user)
-    if (scope && task.groupId && !scope.includes(task.groupId)) {
+    if (!canSeeGroup(user.role, await userScope(this.catalogRepo, user), task.groupId)) {
       throw new AppError('FORBIDDEN', 'Esta tarefa não é da sua turma.')
     }
     await this.taskRepo.setDone(id, user.id, done)

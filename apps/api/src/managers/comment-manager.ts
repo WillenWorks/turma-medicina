@@ -7,6 +7,7 @@ import type { DefaultCommentRepository } from '../repositories/comment-repositor
 import type { DefaultEventRepository } from '../repositories/event-repository'
 import type { DefaultTaskRepository } from '../repositories/task-repository'
 import type { UserRow } from '../repositories/types'
+import { canSeeGroup } from '../lib/scope-rules'
 import { userScope } from './scope'
 import type { SessionManager } from './session-manager'
 
@@ -79,8 +80,7 @@ export class CommentManager {
     }
     const id = target.targetId.toLowerCase()
     const groupId = target.targetType === 'task' ? await this.taskGroup(id) : await this.eventGroup(id)
-    const scope = await userScope(this.catalogRepo, user)
-    if (scope && groupId && !scope.includes(groupId)) {
+    if (!canSeeGroup(user.role, await userScope(this.catalogRepo, user), groupId)) {
       throw new AppError('FORBIDDEN', 'Isto não é da sua turma.')
     }
     return id

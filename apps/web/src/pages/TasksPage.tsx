@@ -23,11 +23,13 @@ export function TasksPage() {
   const disciplineId = params.get('disciplina') ?? undefined
   const [editing, setEditing] = useState<TaskResponse | null | 'new'>(null)
   const publisher = me ? canPublish(me.user.role) : false
+  // Liderança começa vendo a turma toda; pode filtrar só a própria.
+  const scope: 'mine' | 'all' = publisher && params.get('escopo') !== 'minha' ? 'all' : 'mine'
 
   const disciplines = useQuery({ queryKey: ['disciplines'], queryFn: () => api.get<DisciplineResponse[]>('/disciplines') })
   const tasks = useQuery({
-    queryKey: ['tasks', filter, disciplineId],
-    queryFn: () => api.post<PaginationData<TaskResponse>>('/tasks/list', { filter, disciplineId, offset: 0, limit: PAGE_SIZE }),
+    queryKey: ['tasks', filter, disciplineId, scope],
+    queryFn: () => api.post<PaginationData<TaskResponse>>('/tasks/list', { filter, scope, disciplineId, offset: 0, limit: PAGE_SIZE }),
     placeholderData: (prev) => prev,
   })
 
@@ -53,6 +55,25 @@ export function TasksPage() {
       </header>
 
       <div className="mb-5 flex flex-wrap gap-2">
+        {publisher && (
+          <div role="tablist" aria-label="Quais turmas" className="flex rounded-lg bg-parchment p-1">
+            {([
+              ['all', 'Toda a turma'],
+              ['mine', 'Minha turma'],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                role="tab"
+                type="button"
+                aria-selected={scope === value}
+                onClick={() => set('escopo', value === 'mine' ? 'minha' : undefined)}
+                className={`btn min-h-10 text-sm ${scope === value ? 'bg-white text-emerald-800 shadow' : 'text-ink-muted'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <div role="tablist" aria-label="Filtro" className="flex rounded-lg bg-parchment p-1">
           {FILTERS.map((f) => (
             <button

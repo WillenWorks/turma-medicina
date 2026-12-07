@@ -1,6 +1,7 @@
 import type { AgendaItem, EventType, SlotKind, Visibility } from '@turma/shared'
 import { addDays, isoWeekday, localDateInZone, localToUtc, SLOT_KIND_LABELS } from '@turma/shared'
 import { AppError } from '../lib/errors'
+import { effectiveScope, type ScopeChoice } from '../lib/scope-rules'
 import { occurrenceKey, type SlotOverride } from '../lib/occurrence'
 import type { DefaultAgendaRepository } from '../repositories/agenda-repository'
 import type { DefaultCatalogRepository } from '../repositories/catalog-repository'
@@ -96,7 +97,7 @@ export class AgendaManager {
     private readonly timeZone: string,
   ) {}
 
-  async agenda(user: UserRow, from: Date, to: Date, groupId?: string): Promise<AgendaItem[]> {
+  async agenda(user: UserRow, from: Date, to: Date, groupId?: string, choice: ScopeChoice = 'mine'): Promise<AgendaItem[]> {
     if (to <= from || to.getTime() - from.getTime() > MAX_RANGE_DAYS * 86_400_000) {
       throw new AppError('VALIDATION', `Intervalo inválido (máximo ${MAX_RANGE_DAYS} dias).`)
     }
@@ -105,7 +106,8 @@ export class AgendaManager {
       return []
     }
 
-    const scope = await this.resolveScope(user, term.id, groupId)
+    // Liderança pode ver a agenda da turma inteira (todas as subturmas de uma vez).
+    const scope = !groupId && effectiveScope(user.role, choice, []) === null ? null : await this.resolveScope(user, term.id, groupId)
     const fromDate = localDateInZone(from, this.timeZone)
     const toDate = localDateInZone(to, this.timeZone)
 

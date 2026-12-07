@@ -135,8 +135,12 @@ export const updateTaskRequest = createTaskRequest
 
 export const TASK_FILTERS = ['pendentes', 'concluidas', 'todas'] as const
 
+export const SCOPE_CHOICES = ['mine', 'all'] as const
+
 export const listTasksRequest = z.object({
   filter: z.enum(TASK_FILTERS).default('pendentes'),
+  /** 'all' só tem efeito para a liderança (admin, líder, vice). */
+  scope: z.enum(SCOPE_CHOICES).default('mine'),
   disciplineId: z.uuid().nullish(),
   offset: z.number().int().min(0).default(0),
   limit: z.number().int().min(1).max(100).default(50),

@@ -1,12 +1,12 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { agendaQuery, createEventRequest } from '@turma/shared/schemas'
+import { agendaQuery, createEventRequest, SCOPE_CHOICES } from '@turma/shared/schemas'
 import type { Container } from '../container'
 import { parse } from '../lib/validate'
 import { requireActive } from '../plugins/auth'
 
 const idQuery = z.object({ id: z.uuid('id is required') })
-const agendaWithGroup = agendaQuery.extend({ groupId: z.uuid().optional() })
+const agendaWithGroup = agendaQuery.extend({ groupId: z.uuid().optional(), scope: z.enum(SCOPE_CHOICES).default('mine') })
 
 export function academicRoutes(app: FastifyInstance, c: Container) {
   app.get('/groups', async (request) => {
@@ -22,7 +22,7 @@ export function academicRoutes(app: FastifyInstance, c: Container) {
   app.get('/agenda', async (request) => {
     const user = requireActive(request)
     const q = parse(agendaWithGroup, request.query)
-    return c.agendaManager.agenda(user, new Date(q.from), new Date(q.to), q.groupId)
+    return c.agendaManager.agenda(user, new Date(q.from), new Date(q.to), q.groupId, q.scope)
   })
 
   app.post('/events/create', async (request) => {
