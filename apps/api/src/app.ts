@@ -39,6 +39,10 @@ export async function buildApp(c: Container) {
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof AppError) {
+      // Falhas de infraestrutura (ex.: envio de e-mail) ficam no log com a causa real; o usuário vê só a mensagem amigável.
+      if (error.status >= 500) {
+        request.log.error({ err: error, cause: error.cause }, error.message)
+      }
       return reply.status(error.status).send({
         error: { code: error.code, message: error.message, status: error.status, details: error.details ?? [] },
       })

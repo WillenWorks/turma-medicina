@@ -36,6 +36,8 @@ const schema = z.object({
     .default('false')
     .transform((v) => v === 'true'),
   GOOGLE_CLIENT_ID: z.string().default(''),
+  /** Preferido: API HTTPS do Brevo (portas SMTP costumam ser bloqueadas em hospedagem gratuita). */
+  BREVO_API_KEY: z.string().default(''),
   SMTP_HOST: z.string().default('smtp.gmail.com'),
   SMTP_PORT: z.coerce.number().int().default(465),
   SMTP_USER: z.string().default(''),

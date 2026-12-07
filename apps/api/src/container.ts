@@ -10,7 +10,7 @@ import { CalendarManager } from './managers/calendar-manager'
 import { CommentManager } from './managers/comment-manager'
 import { EmailLoginManager } from './managers/email-login-manager'
 import { DefaultEmailCodeRepository } from './repositories/email-code-repository'
-import { ConsoleMailer, DisabledMailer, SmtpMailer } from './services/mailer'
+import { BrevoApiMailer, ConsoleMailer, DisabledMailer, SmtpMailer } from './services/mailer'
 import { DefaultCommentRepository } from './repositories/comment-repository'
 import { NotesManager } from './managers/notes-manager'
 import { ScheduleManager } from './managers/schedule-manager'
@@ -51,8 +51,9 @@ export function createContainer(config: AppConfig) {
   const eventRepo = new DefaultEventRepository(db)
   const agendaManager = new AgendaManager(agendaRepo, catalogRepo, APP_TZ)
 
-  const mailer =
-    config.SMTP_USER && config.SMTP_PASS
+  const mailer = config.BREVO_API_KEY
+    ? new BrevoApiMailer(config.BREVO_API_KEY, config.MAIL_FROM)
+    : config.SMTP_USER && config.SMTP_PASS
       ? new SmtpMailer({ host: config.SMTP_HOST, port: config.SMTP_PORT, user: config.SMTP_USER, pass: config.SMTP_PASS, from: config.MAIL_FROM || config.SMTP_USER })
       : config.NODE_ENV === 'development'
         ? new ConsoleMailer((msg) => console.log(msg))
