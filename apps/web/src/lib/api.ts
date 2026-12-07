@@ -1,6 +1,7 @@
 import { keysToCamel, keysToSnake } from '@turma/shared'
 
-export const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3333'
+// Em produção a API fica atrás do próprio site (/api, repassado pelo Vercel); a variável vira opcional.
+export const API_BASE = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:3333')
 
 /** Aceita base absoluta (dev: http://localhost:3333) ou relativa (produção: /api, repassada pelo Vercel). */
 export function apiUrl(path: string): URL {
