@@ -1,0 +1,206 @@
+# Registro do projeto — Site da Turma Medicina Unifacvest 2026–2032
+
+> Documento de retomada: escopo, arquitetura, decisões (com o porquê), operação, armadilhas e pendências.
+> Última atualização: 07/12/2026 · commit de referência `e368b76` · 107 testes de API + 7 de web passando.
+>
+> **Para retomar:** leia este arquivo, depois `CLAUDE.md` (regras de trabalho) e as specs em `.planning/specs/`.
+
+---
+
+## 1. Contexto e escopo
+
+**Quem:** Willen Leolatto Carneiro (aluno do 1º período, subturma A1) é o admin/TI da turma de Medicina da Unifacvest
+(Lages/SC), ingresso 2026/2, formatura prevista 2032. Líder: Larissa Sartor Dallabrida (A2). Vice-líder: Maria Eduarda
+Farias Garcia (A1).
+
+**Problema:** o Unimestre (sistema oficial) cobre matrícula, notas e frequência, mas não o dia a dia: o que foi dado
+em cada aula, pendências, materiais, provas, qual subturma tem aula com quem. Tudo vivia espalhado em PDFs, planilhas,
+Drive e WhatsApp — e o horário muda.
+
+**Objetivo:** site responsivo (celular primeiro), privado para a turma, usado nos 12 períodos do curso.
+
+**Estrutura da turma (2026/2, 1º período):** 51 alunos. Turma A (25) → A1 (13), A2 (12); Turma B (26) → B1 (13), B2 (13).
+As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de Saberes/PBL (MED09).
+
+**Papéis:**
+
+| Papel | Pode |
+|---|---|
+| `admin` | Tudo: papéis, pedidos de acesso, alunos, grade, moderação |
+| `lider` / `vice_lider` | Mesmos poderes de publicação: agenda da turma, provas, tarefas, diário, materiais, avisos, grade, moderar comentários. Veem e recebem avisos de **toda a turma** |
+| `aluno` | Ver o que é da sua turma/subturma, comentar, marcar tarefas, montar grupos, compromissos pessoais |
+| Professores | Sem acesso (decisão do início do projeto) |
+
+**Fora do escopo:** notas/frequência (Unimestre), acesso de professores, chat em tempo real, app nativo.
+
+---
+
+## 2. Funcionalidades entregues (por spec)
+
+| Spec | Conteúdo |
+|---|---|
+| `0001` MVP | Login institucional + vínculo com o relatório de alunos; agenda semanal por turma/subturma; disciplinas; turma; compromissos pessoais |
+| `0002` | **Grade editável** "desta data em diante" + **exceções por aula** (cancelar, horário, sala, juntar A e B); **grupos de trabalho por aula** com exclusividade e tempo real |
+| `0003` | **Tarefas** (check por aluno + progresso anônimo), **diário de aula**, página da disciplina, **materiais por link** (Drive reconhecido), **painel do admin** |
+| `0004` | **Comentários** (aula, tarefa, evento; moderação) e **exportação da agenda** `.ics` (arquivo + link de assinatura) |
+| `0005` | **Login por código no e-mail** + deploy de teste (Supabase/Render/Vercel) |
+| `0006` | **Central de avisos** (sino, página, toasts), **e-mail** (fila), **lembretes**, botão **WhatsApp**; `/health` toca o banco |
+| (07/12) | Etiquetas de papel com ícones próprios; papel pela matrícula; liderança vê e recebe avisos de toda a turma |
+
+Telas (`apps/web/src/pages`): Login, Confirmar matrícula, Hoje, Agenda, Aula, Tarefas, Disciplinas, Disciplina,
+Turma, Avisos, Grade semanal (liderança), Admin, Mais/Perfil.
+
+---
+
+## 3. Arquitetura
+
+```
+navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
+                 │  /api/*  ← repassado pelo Vercel (rewrite) → mesmo domínio = cookie de sessão first-party
+                 ▼
+            https://turma-medicina-api.onrender.com (Fastify no Render, plano free, Virgínia)
+                 │  pooler de sessão IPv4 (aws-2-us-east-1.pooler.supabase.com:5432), SSL
+                 ▼
+            Supabase Postgres (projeto twlachoufvaxoxrwvbww, us-east-1, free)
+            Brevo (API HTTPS) → e-mails de código e avisos
+```
+
+**Monorepo (npm workspaces):**
+
+| Pasta | O quê |
+|---|---|
+| `apps/web` | React 19 + Vite 8 + TypeScript + Tailwind v4 + TanStack Query + React Router |
+| `apps/api` | Node 24 + Fastify 5 + Drizzle ORM + zod; `migrations/*.sql` (fonte da verdade do schema) |
+| `packages/shared` | Tipos, enums, regras de papel, datas/fuso, conversão snake↔camel; `./schemas` (zod) separado para não inflar o bundle do site |
+| `data/private/` | **Fora do git (LGPD):** `alunos.csv` e `alunos.sql` gerado |
+| `.planning/` | Specs e plano (fluxo Spartan: spec → plano → build) |
+
+**Camadas da API** (padrão Spartan adaptado a TS): `routes/` (HTTP, validação, auth) → `managers/` (regras, permissões)
+→ `repositories/` (SQL via Drizzle) / `services/` (externos: Google, e-mail). Rota nunca acessa banco direto.
+
+**Convenções:**
+- Banco: `snake_case`, `TEXT`, `TIMESTAMPTZ` (UTC), `uuid_generate_v4()`, soft delete (`deleted_at`), **sem FK** (integridade na aplicação), índices parciais `WHERE deleted_at IS NULL`, RLS ligado em todas as tabelas.
+- API: JSON em `snake_case` (conversão na borda; código TS em camelCase). Estilo RPC: `GET` leitura, `POST` mutação (`/x/create`, `/x/update?id=`, `/x/delete?id=`), IDs em query string, listas `POST /x/list` com `offset/limit`.
+- Datas: UTC em banco/API; exibição em `America/Sao_Paulo`.
+- Erros: `AppError` com código e mensagem pronta em português; 5xx vão para o log com a causa.
+- TDD nas regras de negócio (funções puras em `apps/api/src/lib/*` com testes em `apps/api/test/`).
+
+---
+
+## 4. Decisões e porquês (registro cronológico)
+
+| # | Decisão | Por quê / alternativa descartada |
+|---|---|---|
+| 1 | **Node + TypeScript** no backend | Escolha do usuário (opção recomendada). Uma linguagem só, tipos compartilhados com o front. Kotlin/Micronaut (padrão do CLAUDE.md global) seria pesado para uma turma; Python/FastAPI também foi oferecido |
+| 2 | **SPA (Vite) + API separada**, não Next.js | Pedido de front e back desacoplados; site estático hospeda de graça |
+| 3 | Lista de alunos **não é cadastrada antecipadamente**: importa-se o relatório e o acesso é liberado no 1º login por vínculo | Pedido do usuário. Vínculo: nome identifica 1 aluno → automático; senão matrícula (código do Unimestre); senão pedido ao admin |
+| 4 | Relatório e CSV em `data/private/` fora do git | LGPD: nomes + matrículas de terceiros |
+| 5 | Horário vigente = **unificado dos docentes de 23/11** | Decisão do usuário. Divergências com o PDF da Turma B (Embriologia seg; Habilidades qua 18h15 B1×B2) — seguiu-se o unificado |
+| 6 | Grade com `valid_from/valid_until` + **exceções por ocorrência** (`class_sessions`) | Horários mudam; "desta data em diante" preserva histórico; "só esta aula" não mexe na grade. Seed carrega a grade **só uma vez** (reexecutar não apaga edições feitas pelo site) |
+| 7 | **Grupos de trabalho por aula**, qualquer aluno cria incluindo a si; exclusividade por **índice único** `(session_id, student_id)`; tempo real por **SSE** | Pedido do usuário (grupos mudam a cada aula; quem está em grupo não pode ser escolhido). Índice garante mesmo com cliques simultâneos. Máx. 8 por grupo (ajustável por aula) para ninguém "travar" a turma |
+| 8 | **Google Cloud abandonado** | O usuário entrou no fluxo de "free trial" que exige cartão e aporte de R$170. (Observação: OAuth/Drive não exigem o trial — fica registrado caso se queira retomar) |
+| 9 | **Login por código de 6 dígitos no e-mail institucional**; nome derivado do e-mail (`willen.leolatto.aluno` → "Willen Leolatto") | Substitui o Google. Posse da caixa institucional = prova de identidade. Código só como hash, 10 min, 5 tentativas, 5 códigos/15 min |
+| 10 | Login Google **continua no código** (liga se houver `GOOGLE_CLIENT_ID`) | Opção futura sem retrabalho |
+| 11 | **Materiais por link** (Drive reconhecido); upload direto ao Drive adiado | Upload exige credencial do Google Cloud (ver #8) |
+| 12 | Deploy gratuito: **Supabase + Render + Vercel**, GitHub privado | Escolha do usuário para testar antes de servidor real |
+| 13 | API e banco na **mesma região (EUA-Leste)** | Render free não tem servidor no Brasil; várias consultas por tela ficam rápidas perto do banco |
+| 14 | Usuário de banco próprio **`turma_api`** (senha gerada localmente, enviada ao Supabase só como hash SCRAM) | Não depender da senha mestre; a senha nunca passou pelo chat |
+| 15 | Repositório principal em **`WillenWorks/turma-medicina`** | Render e Vercel só tinham acesso à organização WillenWorks. Existe uma cópia antiga parada em `Willen-Leolatto/turma-medicina` (pode ser apagada) |
+| 16 | Vercel repassa `/api/*` ao Render | Cookie de sessão no mesmo domínio do site (sem problemas de cookie de terceiros) |
+| 17 | E-mail pela **API HTTPS do Brevo** (não SMTP) | Render free bloqueou a porta 587 (timeout de 120 s). Remetente: `willen.leolatto.aluno@unifacvest.edu.br` (verificado no Brevo) |
+| 18 | **WhatsApp manual** (botão `wa.me` com texto pronto), sem envio automático | API oficial (Meta Cloud) exige empresa verificada e cobra por mensagem; bibliotecas não oficiais violam os termos e o número é banido |
+| 19 | Avisos com **fila de e-mail** (outbox) a cada minuto e lembretes a cada 15 min, dentro da API | Simples para 1 instância; e-mail nunca bloqueia a ação. Lembretes deduplicados por chave única |
+| 20 | **Papel pela matrícula** (`students.granted_role`) | Permite nomear líder/vice antes de a pessoa entrar. Papéis também podem vir do `.env` (`ADMIN_EMAILS`, `LIDER_EMAILS`, `VICE_LIDER_EMAILS`), reaplicados a cada login |
+| 21 | **Liderança vê e recebe avisos de toda a turma** | Pedido do usuário. Exceções pessoais: "te colocou no grupo" e "prazo amanhã" de tarefa ficam só com o público |
+| 22 | Etiquetas de papel com **ícones próprios** (escudo + bastão de Asclépio; coroa de louros; meio louro) | Pedido do usuário; identidade visual do brasão |
+| 23 | Identidade visual do **brasão**: esmeralda `#0B3B30`/`#0F5A48`, dourado `#C9A227`, marfim `#FBF8EF`; Cormorant Garamond (títulos) + Source Sans 3 | Pedido do usuário |
+
+---
+
+## 5. Infraestrutura e acessos
+
+| Peça | Onde | Identificador |
+|---|---|---|
+| Código | GitHub (privado) | `WillenWorks/turma-medicina` (remote `origin`); cópia antiga `Willen-Leolatto/turma-medicina` (remote `pessoal`) |
+| Banco | Supabase, org WillenWorks (free) | projeto `twlachoufvaxoxrwvbww`, us-east-1, pooler `aws-2-us-east-1.pooler.supabase.com:5432`, usuário `turma_api.twlachoufvaxoxrwvbww` |
+| API | Render, "My Workspace" (free, Virgínia) | serviço `srv-dca3a6avcj2c73daq8b0` → https://turma-medicina-api.onrender.com |
+| Site | Vercel, time "Willen's projects" **na conta do navegador do usuário** (o conector do Claude enxerga outra conta homônima) | https://turma-medicina.vercel.app — **Root Directory = `apps/web`** |
+| E-mail | Brevo (free, 300/dia) | API key em `BREVO_API_KEY` no Render |
+
+**Onde ficam os segredos (nunca no git):**
+- `turma-medicina/.env.supabase` (só no computador do admin): senha do `turma_api`, `DATABASE_URL` e `SESSION_SECRET` de produção.
+- Render → Environment: `DATABASE_URL`, `SESSION_SECRET`, `BREVO_API_KEY`, `SMTP_*` (antigos, podem ser removidos).
+- `.env` local: desenvolvimento.
+
+**Variáveis da API em produção (Render):** `NODE_ENV=production`, `HOST=0.0.0.0`, `DATABASE_URL`, `DATABASE_SSL=true`,
+`SESSION_SECRET`, `ALLOWED_EMAIL_DOMAIN=unifacvest.edu.br`, `ADMIN_EMAILS`, `LIDER_EMAILS`, `VICE_LIDER_EMAILS`,
+`DEV_LOGIN_ENABLED=false`, `WEB_ORIGIN=https://turma-medicina.vercel.app`, `PUBLIC_API_URL=https://turma-medicina.vercel.app/api`,
+`BREVO_API_KEY`, `MAIL_FROM="Medicina 2026-2032 <willen.leolatto.aluno@unifacvest.edu.br>"`.
+No Vercel nenhuma variável é necessária (`VITE_API_URL` cai em `/api` em produção).
+
+**Deploy:** `git push origin main` → Render e Vercel publicam sozinhos. O start do Render roda
+`migrate.js && seed.js && server.js` (migrações e seed idempotentes).
+
+---
+
+## 6. Como operar
+
+**Rodar localmente** (Node 22+, Docker):
+```bash
+npm install
+cp .env.example .env                 # gerar SESSION_SECRET (comando no arquivo)
+npm run db:up && npm run db:migrate && npm run db:seed && npm run import:alunos
+npm run dev:api                      # http://localhost:3333 — código de login aparece no terminal
+npm run dev:web                      # http://localhost:5173 — tem "modo desenvolvimento" (entrar sem e-mail)
+npm test && npm run typecheck && npm run build
+```
+
+**Nova migração:** criar `apps/api/migrations/00NN_descricao.sql` + espelhar em `apps/api/src/db/schema.ts`.
+Em produção roda sozinha no próximo deploy. Se criar tabela nova, ligar RLS nela (como na 0009).
+
+**Importar/atualizar alunos em produção:** a rede do admin bloqueia as portas do Postgres (5432/6543), então:
+`npm run students:sql -w @turma/api` gera `data/private/alunos.sql` → executar no Supabase (SQL editor ou conector
+do Claude, que roda como `postgres` — tem acesso às tabelas desde a migração 0008).
+
+**Papéis:** pelo site (Admin → Alunos: papel por matrícula; Admin → Usuários). Lembrar que e-mails em
+`*_EMAILS` no Render recebem o papel de novo a cada login.
+
+**Horário novo:** pela tela Grade semanal ("vale a partir de"). Não reexecutar o seed para isso.
+
+**Anúncio para a turma:** texto pronto em `docs/anuncio-whatsapp.md`.
+
+---
+
+## 7. Armadilhas conhecidas (aprendidas no caminho)
+
+- **Rede do admin bloqueia 5432/6543**: impossível conectar no Supabase a partir do PC; usar o conector HTTPS/SQL editor.
+- **Render free bloqueia SMTP** (25/465/587): por isso e-mail vai pela API HTTPS do Brevo.
+- **Render free dorme após 15 min** (1º acesso ~50 s) e o **Supabase pausa após 7 dias** sem uso → precisa do monitor no `/health` (pendente, ver §8).
+- **Vercel com Root Directory = `apps/web`**: por isso existem `vercel.json` na raiz **e** em `apps/web` (instala na raiz com `cd ../..`). Ao mudar o endereço da API, atualizar os dois.
+- **Vercel com `NODE_ENV=production`** pulava devDependencies → `npm ci --include=dev`.
+- **Pooler do Supabase:** o host certo é `aws-2-…` (não `aws-0`/`aws-1`); usuário no formato `usuario.projeto`.
+- **SPF do domínio unifacvest não autoriza o Brevo** → códigos/avisos podem cair no spam (resolver só com a TI da faculdade incluindo o Brevo no DNS).
+- **Windows Smart App Control** bloqueia binários nativos do rollup (usar esbuild/rolldown, como já está).
+- **Ferramentas do Claude no Windows:** heredoc/`node -e` às vezes engolem `\\` e crases em código — conferir arquivos com regex ou template strings após editar por shell (preferir a ferramenta de edição).
+- **SSE atrás do repasse do Vercel** pode ser cortado; o site recai em atualização a cada 30–60 s (funciona igual, só mais devagar).
+- **Seed** não recria a grade se ela já existe (proteção para não apagar edições e grupos).
+
+---
+
+## 8. Pendências e próximos passos
+
+**Do usuário (operação):**
+1. Configurar **UptimeRobot** (grátis): monitor HTTP(s) em `https://turma-medicina-api.onrender.com/health`, a cada 5 min.
+2. Postar provas/tarefas reais antes de divulgar; divulgar com `docs/anuncio-whatsapp.md` (avisar sobre o spam).
+3. Higiene: apagar a chave SMTP antiga no Brevo e `SMTP_USER`/`SMTP_PASS` no Render; apagar o repositório
+   `Willen-Leolatto/turma-medicina`; apagar o print `Captura de tela 2026-12-07 140243.png` da pasta do projeto.
+4. Pedir à TI da Unifacvest para incluir o Brevo no SPF/DKIM de `unifacvest.edu.br` (tirar e-mails do spam).
+
+**Técnicos (Fase 4 do plano e melhorias):**
+- PWA instalável (manifesto + ícones 192/512 já existem em `apps/web/public`) e notificação push.
+- Sugestão de revisão espaçada (D+1, D+7, D+30) a partir do diário de aula.
+- Upload direto ao Drive (precisa de credencial Google Cloud — ver decisão #8).
+- Backup periódico do banco (o plano free do Supabase não oferece restauração).
+- Testes de integração da API contra Postgres real (hoje: regras puras + testes manuais de ponta a ponta).
+- Se houver mais de uma instância da API: trocar o emissor em memória (`SessionEvents`) por Postgres LISTEN/NOTIFY.
+- Próximos períodos: novo `terms`, grupos e disciplinas (seed/telas preparados para isso).

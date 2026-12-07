@@ -3,8 +3,9 @@
 Site responsivo (celular primeiro) com a agenda das aulas por turma/subturma, provas, eventos,
 compromissos pessoais de estudo e a organização das turmas. Acesso só com e-mail `@unifacvest.edu.br`.
 
-- Planejamento: [`.planning/specs/0001-turma-medicina-mvp.md`](.planning/specs/0001-turma-medicina-mvp.md)
-  e [`.planning/plans/0001-arquitetura-e-mvp.md`](.planning/plans/0001-arquitetura-e-mvp.md)
+- **No ar:** https://turma-medicina.vercel.app
+- **Retomar o projeto:** [`docs/REGISTRO-DO-PROJETO.md`](docs/REGISTRO-DO-PROJETO.md) — escopo, arquitetura, decisões, operação e pendências
+- Specs: [`.planning/specs/`](.planning/specs/) (0001–0006) · Plano: [`.planning/plans/0001-arquitetura-e-mvp.md`](.planning/plans/0001-arquitetura-e-mvp.md)
 
 ## Estrutura
 
@@ -90,16 +91,16 @@ npm run build
 |---|---|---|
 | Banco | Supabase | `DATABASE_URL` (connection string, porta 5432) + `DATABASE_SSL=true` |
 | API | Render (web service) | build `npm ci --include=dev && npm run build -w @turma/api` · start `npm run start -w @turma/api` (roda as migrações e sobe) |
-| Site | Vercel | `vercel.json` na raiz; `/api/*` é repassado ao Render, então o cookie de sessão fica no domínio do site |
+| Site | Vercel | Root Directory `apps/web` (há `vercel.json` na raiz e em `apps/web`); `/api/*` é repassado ao Render, então o cookie de sessão fica no domínio do site |
 
 Variáveis da API no Render: `NODE_ENV=production`, `HOST=0.0.0.0`, `DATABASE_URL`, `DATABASE_SSL=true`, `SESSION_SECRET`,
 `WEB_ORIGIN` e `PUBLIC_API_URL` (`https://<site>.vercel.app` e `https://<site>.vercel.app/api`), `ADMIN_EMAILS`, `LIDER_EMAILS`,
-`SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`. No Vercel: `VITE_API_URL=/api`.
+`VICE_LIDER_EMAILS`, `BREVO_API_KEY`, `MAIL_FROM`. No Vercel nenhuma variável é necessária.
 
-**Dados dos alunos** (uma vez, do computador do admin, apontando o `.env` para o Supabase):
-`npm run db:seed && npm run import:alunos`. O CSV nunca vai para o GitHub.
+**E-mail:** API HTTPS do Brevo (`BREVO_API_KEY`). O Render gratuito bloqueia portas SMTP, então SMTP só serve localmente.
 
-**Senha de app do Gmail** (para enviar os códigos): conta Google → Segurança → Verificação em duas etapas (ligar) →
-Senhas de app → criar "Turma Medicina" → usar os 16 caracteres em `SMTP_PASS` e o Gmail em `SMTP_USER`.
+**Dados dos alunos em produção:** `npm run students:sql -w @turma/api` gera `data/private/alunos.sql` (fora do git) para
+executar no SQL editor do Supabase. O CSV nunca vai para o GitHub.
 
-Limitações do plano gratuito: a API dorme após 15 min sem uso (o 1º acesso leva ~50 s); o Supabase pausa após 7 dias parado.
+Limitações do plano gratuito: a API dorme após 15 min sem uso (o 1º acesso leva ~50 s) e o Supabase pausa após 7 dias parado —
+um monitor (UptimeRobot) chamando `/health` a cada 5 min evita os dois. Detalhes e armadilhas: `docs/REGISTRO-DO-PROJETO.md`.
