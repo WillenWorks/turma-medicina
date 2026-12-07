@@ -8,6 +8,8 @@ import { EventManager } from './managers/event-manager'
 import { AdminManager } from './managers/admin-manager'
 import { CalendarManager } from './managers/calendar-manager'
 import { CommentManager } from './managers/comment-manager'
+import { NotificationManager } from './managers/notification-manager'
+import { DefaultNotificationRepository } from './repositories/notification-repository'
 import { EmailLoginManager } from './managers/email-login-manager'
 import { DefaultEmailCodeRepository } from './repositories/email-code-repository'
 import { BrevoApiMailer, ConsoleMailer, DisabledMailer, SmtpMailer } from './services/mailer'
@@ -44,13 +46,6 @@ export function createContainer(config: AppConfig) {
   const scheduleRepo = new DefaultScheduleRepository(db)
   const roomRepo = new DefaultRoomRepository(db)
 
-  const sessionManager = new SessionManager(agendaRepo, scheduleRepo, catalogRepo, roomRepo, new DefaultWorkGroupRepository(db), new SessionEvents())
-  const taskRepo = new DefaultTaskRepository(db)
-  const materialRepo = new DefaultMaterialRepository(db)
-  const taskManager = new TaskManager(taskRepo, materialRepo, catalogRepo, sessionManager)
-  const eventRepo = new DefaultEventRepository(db)
-  const agendaManager = new AgendaManager(agendaRepo, catalogRepo, APP_TZ)
-
   const mailer = config.BREVO_API_KEY
     ? new BrevoApiMailer(config.BREVO_API_KEY, config.MAIL_FROM)
     : config.SMTP_USER && config.SMTP_PASS
@@ -58,6 +53,15 @@ export function createContainer(config: AppConfig) {
       : config.NODE_ENV === 'development'
         ? new ConsoleMailer((msg) => console.log(msg))
         : new DisabledMailer()
+
+  const realtime = new SessionEvents()
+  const notificationManager = new NotificationManager(new DefaultNotificationRepository(db), catalogRepo, mailer, realtime, config.WEB_ORIGIN)
+  const sessionManager = new SessionManager(agendaRepo, scheduleRepo, catalogRepo, roomRepo, new DefaultWorkGroupRepository(db), realtime, notificationManager)
+  const taskRepo = new DefaultTaskRepository(db)
+  const materialRepo = new DefaultMaterialRepository(db)
+  const taskManager = new TaskManager(taskRepo, materialRepo, catalogRepo, sessionManager, notificationManager)
+  const eventRepo = new DefaultEventRepository(db)
+  const agendaManager = new AgendaManager(agendaRepo, catalogRepo, APP_TZ)
 
   const authManager = new AuthManager({
     repos: { users, students, sessions, accessRequests: new DefaultAccessRequestRepository(db) },
@@ -87,7 +91,8 @@ export function createContainer(config: AppConfig) {
     taskManager,
     notesManager: new NotesManager(new DefaultClassLogRepository(db), materialRepo, taskRepo, catalogRepo, sessionManager, taskManager),
     adminManager: new AdminManager(new DefaultAdminRepository(db), users, students, catalogRepo),
-    eventManager: new EventManager(eventRepo, catalogRepo),
+    eventManager: new EventManager(eventRepo, catalogRepo, notificationManager),
+    notificationManager,
     commentManager: new CommentManager(new DefaultCommentRepository(db), taskRepo, eventRepo, catalogRepo, sessionManager),
     calendarManager: new CalendarManager(agendaManager, taskManager, catalogRepo, users, config.PUBLIC_API_URL),
   }

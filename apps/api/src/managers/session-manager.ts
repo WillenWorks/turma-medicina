@@ -12,6 +12,7 @@ import {
 } from '@turma/shared'
 import type { CreateWorkGroupRequest, UpdateSessionRequest } from '@turma/shared/schemas'
 import { AppError } from '../lib/errors'
+import { formatWhen, type NotificationManager } from './notification-manager'
 import type { SessionEvents } from '../lib/realtime'
 import { todayLocal } from '../lib/today'
 import {
@@ -57,7 +58,13 @@ export class SessionManager {
     private readonly roomRepo: DefaultRoomRepository,
     private readonly workGroupRepo: DefaultWorkGroupRepository,
     private readonly events: SessionEvents,
+    private readonly notifier?: NotificationManager,
   ) {}
+
+  private occurrenceLabel(ctx: Awaited<ReturnType<SessionManager['context']>>, date: string) {
+    const title = ctx.slot.disciplineName ?? SLOT_KIND_LABELS[ctx.slot.kind as SlotKind] ?? 'Aula'
+    return { title, when: formatWhen(localToUtc(date, ctx.startTime, APP_TIMEZONE)), link: `/aula?slot=${ctx.slot.id}&data=${date}` }
+  }
 
   /** Avisa quem está com a aula aberta (ex.: comentário novo). */
   async notifyOccurrence(slotId: string, date: string): Promise<void> {
@@ -156,6 +163,17 @@ export class SessionManager {
       updatedBy: user.id,
     })
     this.events.notify(sessionId)
+
+    const label = this.occurrenceLabel(await this.context(input.slotId, input.date), input.date)
+    const wasCancelled = ctx.session?.status === 'cancelada'
+    const audience = input.audienceGroupId ?? ctx.audience.id
+    if (input.status === 'cancelada' && !wasCancelled) {
+      await this.notifier?.notifyGroup(audience, user.id, { kind: 'session_changed', title: `Aula cancelada: ${label.title}`, body: label.when, link: label.link, email: true })
+    } else if (input.status === 'normal' && wasCancelled) {
+      await this.notifier?.notifyGroup(audience, user.id, { kind: 'session_changed', title: `Aula mantida: ${label.title}`, body: label.when, link: label.link, email: true })
+    } else if (input.startTime !== undefined || input.endTime !== undefined || input.roomName !== undefined || input.audienceGroupId !== undefined) {
+      await this.notifier?.notifyGroup(audience, user.id, { kind: 'session_changed', title: `Aula alterada: ${label.title}`, body: `${label.when} — confira horário, sala e turma.`, link: label.link })
+    }
     return { sessionId }
   }
 
@@ -187,6 +205,7 @@ export class SessionManager {
     const name = input.name?.trim() || nextGroupName(ctx.groups.map((g) => g.name))
     const groupId = await this.guardConflict(() => this.workGroupRepo.create({ sessionId, name, createdBy: user.id, studentIds: plan.accepted }))
     this.events.notify(sessionId)
+    await this.notifyAdded(user, plan.accepted, name, ctx, input.date)
     return { groupId, rejected: this.rejectedWithNames(plan, ctx.roster) }
   }
 
@@ -204,7 +223,21 @@ export class SessionManager {
     }
     await this.guardConflict(() => this.workGroupRepo.addMembers(groupId, group.sessionId, plan.accepted, user.id))
     this.events.notify(group.sessionId)
+    const session = await this.scheduleRepo.sessionById(group.sessionId)
+    if (session) {
+      await this.notifyAdded(user, plan.accepted, group.name, ctx, session.sessionDate)
+    }
     return { groupId, rejected: this.rejectedWithNames(plan, ctx.roster) }
+  }
+
+  private async notifyAdded(actor: UserRow, studentIds: string[], groupName: string, ctx: Awaited<ReturnType<SessionManager['context']>>, date: string) {
+    const label = this.occurrenceLabel(ctx, date)
+    await this.notifier?.notifyStudents(studentIds, actor.id, {
+      kind: 'group_added',
+      title: `${actor.name.split(' ')[0]} te colocou no ${groupName}`,
+      body: `${label.title} — ${label.when}`,
+      link: label.link,
+    })
   }
 
   async removeMember(user: UserRow, groupId: string, studentId: string) {

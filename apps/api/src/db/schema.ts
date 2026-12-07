@@ -56,6 +56,7 @@ export const users = pgTable('users', {
   studentId: uuid('student_id'),
   lastLoginAt: tz('last_login_at'),
   calendarTokenHash: text('calendar_token_hash'),
+  notifyEmail: boolean('notify_email').notNull().default(true),
 })
 
 export const sessions = pgTable('sessions', {
@@ -226,4 +227,27 @@ export const emailLoginCodes = pgTable('email_login_codes', {
   expiresAt: tz('expires_at').notNull(),
   attempts: integer('attempts').notNull().default(0),
   consumedAt: tz('consumed_at'),
+})
+
+export const notifications = pgTable('notifications', {
+  ...base,
+  userId: uuid('user_id').notNull(),
+  kind: text('kind').notNull(),
+  title: text('title').notNull(),
+  body: text('body'),
+  link: text('link'),
+  dedupeKey: text('dedupe_key'),
+  readAt: tz('read_at'),
+  emailStatus: text('email_status').notNull().default('skipped'),
+  emailAttempts: integer('email_attempts').notNull().default(0),
+  emailSentAt: tz('email_sent_at'),
+})
+
+export const announcements = pgTable('announcements', {
+  ...base,
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  groupId: uuid('group_id'),
+  sendEmail: boolean('send_email').notNull().default(false),
+  createdBy: uuid('created_by').notNull(),
 })

@@ -11,6 +11,7 @@ export interface MeResponse {
     name: string
     avatarUrl: string | null
     role: Role
+    notifyEmail: boolean
   }
   student: {
     id: string
@@ -234,4 +235,17 @@ export interface CommentResponse {
 
 export interface CalendarLinkResponse {
   url: string
+}
+
+export const NOTIFICATION_KINDS = ['announcement', 'event_created', 'task_created', 'session_changed', 'group_added', 'reminder_event', 'reminder_task'] as const
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
+
+export interface NotificationResponse {
+  id: string
+  kind: NotificationKind
+  title: string
+  body: string | null
+  link: string | null
+  read: boolean
+  createdAt: string
 }

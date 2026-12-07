@@ -13,6 +13,7 @@ function toRow(r: typeof users.$inferSelect): UserRow {
     avatarUrl: r.avatarUrl,
     role: r.role as Role,
     studentId: r.studentId,
+    notifyEmail: r.notifyEmail,
   }
 }
 

@@ -198,3 +198,22 @@ export const emailVerifyRequest = z.object({
   email: institutionalEmail,
   code: z.string().trim().regex(/^\d{6}$/, 'O código tem 6 números'),
 })
+
+export const listNotificationsRequest = z.object({
+  offset: z.number().int().min(0).default(0),
+  limit: z.number().int().min(1).max(100).default(30),
+})
+
+/** ids ausente = marcar todos como lidos. */
+export const markNotificationsReadRequest = z.object({ ids: z.array(z.uuid()).max(200).nullish() })
+
+export const createAnnouncementRequest = z.object({
+  title: z.string().trim().min(1, 'Informe o título').max(150),
+  body: z.string().trim().min(1, 'Escreva o aviso').max(3000),
+  groupId: z.uuid().nullish(),
+  sendEmail: z.boolean().default(false),
+})
+
+export const preferencesRequest = z.object({ notifyEmail: z.boolean() })
+
+export type CreateAnnouncementRequest = z.infer<typeof createAnnouncementRequest>

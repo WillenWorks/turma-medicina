@@ -6,6 +6,7 @@ import type { TaskResponse } from '@turma/shared'
 import { api } from '../lib/api'
 import { daysUntil, formatDayShort, formatTime, localDateOf } from '../lib/dates'
 import { CommentThread } from './CommentThread'
+import { WhatsAppButton } from './WhatsAppButton'
 import { MaterialList } from './Materials'
 
 function dueLabel(dueAt: string, done: boolean) {
@@ -86,6 +87,7 @@ export function TaskCard({ task, canManage = false, onEdit }: { task: TaskRespon
               <MessageCircle size={16} aria-hidden />
               {task.commentCount > 0 ? task.commentCount : null} {task.commentCount === 1 ? 'comentário' : 'comentários'}
             </button>
+            <WhatsAppButton compact title={`Tarefa: ${task.title}`} when={due ? due.text : null} body={task.description} path="/tarefas" />
             {task.slotId && task.sessionDate && (
               <Link to={`/aula?slot=${task.slotId}&data=${task.sessionDate}`} className="btn-ghost min-h-9 text-sm">
                 Aula de {task.sessionDate.split('-').reverse().slice(0, 2).join('/')} <ChevronRight size={14} aria-hidden />

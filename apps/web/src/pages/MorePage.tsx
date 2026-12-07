@@ -1,4 +1,5 @@
-import { CalendarCog, LogOut, ShieldCheck, Users } from 'lucide-react'
+import { Bell, CalendarCog, LogOut, ShieldCheck, Users } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { ROLE_LABELS, canPublish } from '@turma/shared'
 import { useMe, useRefreshMe } from '../auth/useMe'
@@ -7,6 +8,17 @@ import { api } from '../lib/api'
 export function MorePage() {
   const { data: me } = useMe()
   const refresh = useRefreshMe()
+  const [savingPref, setSavingPref] = useState(false)
+
+  async function toggleEmail(enabled: boolean) {
+    setSavingPref(true)
+    try {
+      await api.post('/me/preferences', { notifyEmail: enabled })
+      await refresh()
+    } finally {
+      setSavingPref(false)
+    }
+  }
   if (!me) return null
 
   async function logout() {
@@ -29,6 +41,25 @@ export function MorePage() {
           <dt className="text-ink-muted">Turmas</dt>
           <dd>{me.student?.groups.map((g) => g.code).join(' · ') || '—'}</dd>
         </dl>
+      </section>
+
+      <section className="card p-4">
+        <h2 className="flex items-center gap-2 text-xl">
+          <Bell size={20} className="text-gold-700" aria-hidden /> Notificações
+        </h2>
+        <label className="mt-2 flex min-h-11 items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-1 size-5 accent-emerald-700"
+            checked={me.user.notifyEmail}
+            disabled={savingPref}
+            onChange={(e) => void toggleEmail(e.target.checked)}
+          />
+          <span>
+            <span className="font-semibold">Receber avisos importantes por e-mail</span>
+            <span className="block text-sm text-ink-muted">Provas novas, lembretes de prova, aulas canceladas e avisos da liderança. No site você recebe tudo sempre.</span>
+          </span>
+        </label>
       </section>
 
       <Link to="/turma" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-emerald-800">

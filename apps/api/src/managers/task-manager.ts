@@ -6,6 +6,7 @@ import type { DefaultMaterialRepository } from '../repositories/material-reposit
 import type { DefaultTaskRepository, TaskQuery } from '../repositories/task-repository'
 import type { UserRow } from '../repositories/types'
 import { audienceCounts, userScope } from './scope'
+import { formatWhen, type NotificationManager } from './notification-manager'
 import type { SessionManager } from './session-manager'
 
 type MaterialRow = Awaited<ReturnType<DefaultMaterialRepository['list']>>[number]
@@ -22,6 +23,7 @@ export class TaskManager {
     private readonly materialRepo: DefaultMaterialRepository,
     private readonly catalogRepo: DefaultCatalogRepository,
     private readonly sessionManager: SessionManager,
+    private readonly notifier?: NotificationManager,
   ) {}
 
   async list(user: UserRow, req: ListTasksRequest): Promise<PaginationData<TaskResponse>> {
@@ -44,7 +46,14 @@ export class TaskManager {
 
   async create(user: UserRow, input: CreateTaskRequest) {
     const values = await this.values(input)
-    return { id: await this.taskRepo.insert({ ...values, createdBy: user.id }) }
+    const id = await this.taskRepo.insert({ ...values, createdBy: user.id })
+    await this.notifier?.notifyGroup(values.groupId, user.id, {
+      kind: 'task_created',
+      title: `Nova tarefa: ${values.title}`,
+      body: values.dueAt ? `Prazo: ${formatWhen(values.dueAt)}` : null,
+      link: '/tarefas',
+    })
+    return { id }
   }
 
   async update(id: string, input: CreateTaskRequest) {

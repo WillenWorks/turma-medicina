@@ -12,6 +12,8 @@ import { DisciplinesPage } from './pages/DisciplinesPage'
 import { GroupsPage } from './pages/GroupsPage'
 import { LoginPage } from './pages/LoginPage'
 import { MorePage } from './pages/MorePage'
+import { NotificationsPage } from './pages/NotificationsPage'
+import { ToastProvider } from './components/Toasts'
 import { SchedulePage } from './pages/SchedulePage'
 import { SessionPage } from './pages/SessionPage'
 import { TodayPage } from './pages/TodayPage'
@@ -38,6 +40,7 @@ export function App() {
 
   return (
     <BrowserRouter>
+      <ToastProvider>
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<TodayPage />} />
@@ -46,6 +49,7 @@ export function App() {
           <Route path="disciplinas" element={<DisciplinesPage />} />
           <Route path="disciplina" element={<DisciplineDetailPage />} />
           <Route path="admin" element={<AdminPage />} />
+          <Route path="avisos" element={<NotificationsPage />} />
           <Route path="turma" element={<GroupsPage />} />
           <Route path="mais" element={<MorePage />} />
           <Route path="aula" element={<SessionPage />} />
@@ -53,6 +57,7 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
+      </ToastProvider>
     </BrowserRouter>
   )
 }

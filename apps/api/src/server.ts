@@ -6,7 +6,10 @@ const config = loadConfig()
 const container = createContainer(config)
 const app = await buildApp(container)
 
+container.notificationManager.start()
+
 const shutdown = async () => {
+  container.notificationManager.stop()
   await app.close()
   await container.pool.end()
   process.exit(0)

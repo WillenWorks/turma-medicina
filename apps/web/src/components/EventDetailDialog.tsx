@@ -5,6 +5,7 @@ import { useMe } from '../auth/useMe'
 import { api } from '../lib/api'
 import { formatDayLong, formatTime, localDateOf } from '../lib/dates'
 import { CommentThread } from './CommentThread'
+import { WhatsAppButton } from './WhatsAppButton'
 import { Dialog, FormError } from './Dialog'
 
 export function EventDetailDialog({ item, onClose }: { item: AgendaItem; onClose: () => void }) {
@@ -52,6 +53,16 @@ export function EventDetailDialog({ item, onClose }: { item: AgendaItem; onClose
         )}
       </ul>
       {item.description && <p className="mt-3 whitespace-pre-line">{item.description}</p>}
+      {!personal && (
+        <div className="mt-3">
+          <WhatsAppButton
+            title={`${EVENT_TYPE_LABELS[item.type as EventType]}: ${item.title}`}
+            when={`${formatDayLong(localDateOf(item.startsAt))}${item.allDay ? '' : `, ${formatTime(item.startsAt)}`}`}
+            body={item.description}
+            path="/agenda"
+          />
+        </div>
+      )}
 
       {!personal && (
         <div className="mt-4 border-t border-line pt-3">

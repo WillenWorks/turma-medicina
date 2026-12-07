@@ -8,6 +8,7 @@ export interface UserRow {
   avatarUrl: string | null
   role: Role
   studentId: string | null
+  notifyEmail?: boolean
 }
 
 export type NewUser = Omit<UserRow, 'id'>

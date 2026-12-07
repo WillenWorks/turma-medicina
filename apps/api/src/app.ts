@@ -12,6 +12,7 @@ import { authRoutes } from './routes/auth'
 import { contentRoutes } from './routes/content'
 import { scheduleRoutes } from './routes/schedule'
 import { socialRoutes } from './routes/social'
+import { notificationRoutes } from './routes/notifications'
 
 const GLOBAL_RATE_LIMIT = { max: 300, timeWindow: '1 minute' }
 
@@ -57,12 +58,17 @@ export async function buildApp(c: Container) {
   })
 
   registerAuth(app, c)
-  app.get('/health', async () => ({ ok: true }))
+  // Toca o banco: o monitor externo que chama /health mantém a API acordada e o Supabase sem pausar.
+  app.get('/health', async () => {
+    await c.pool.query('select 1')
+    return { ok: true }
+  })
   authRoutes(app, c)
   academicRoutes(app, c)
   scheduleRoutes(app, c)
   contentRoutes(app, c)
   socialRoutes(app, c)
+  notificationRoutes(app, c)
 
   return app
 }

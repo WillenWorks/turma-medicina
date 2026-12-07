@@ -1,4 +1,5 @@
-import { canPublish, PERSONAL_EVENT_TYPES } from '@turma/shared'
+import { canPublish, EVENT_TYPE_LABELS, PERSONAL_EVENT_TYPES } from '@turma/shared'
+import { formatWhen, type NotificationManager } from './notification-manager'
 import type { CreateEventRequest } from '@turma/shared/schemas'
 import { AppError } from '../lib/errors'
 import type { DefaultCatalogRepository } from '../repositories/catalog-repository'
@@ -9,6 +10,7 @@ export class EventManager {
   constructor(
     private readonly eventRepo: DefaultEventRepository,
     private readonly catalogRepo: DefaultCatalogRepository,
+    private readonly notifier?: NotificationManager,
   ) {}
 
   async create(user: UserRow, input: CreateEventRequest) {
@@ -40,6 +42,17 @@ export class EventManager {
       ownerUserId: personal ? user.id : null,
       createdBy: user.id,
     })
+    if (!personal) {
+      const when = formatWhen(new Date(input.startsAt), input.allDay)
+      await this.notifier?.notifyGroup(input.groupId ?? null, user.id, {
+        kind: 'event_created',
+        title: `${EVENT_TYPE_LABELS[input.type]}: ${input.title}`,
+        body: input.description ? `${when}
+${input.description}` : when,
+        link: '/agenda',
+        email: input.type === 'prova' || input.type === 'trabalho',
+      })
+    }
     return { id }
   }
 
