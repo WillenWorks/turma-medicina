@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { whatsappShareUrl, whatsappText } from '@turma/shared'
-import { dueReminders, reminderKey } from '../src/lib/notification-rules'
+import { dueReminders, reminderKey, withLeadership } from '../src/lib/notification-rules'
 
 const NOW = new Date('2026-12-07T12:00:00Z')
 const h = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000)
@@ -33,5 +33,19 @@ describe('WhatsApp', () => {
   })
   it('gera link wa.me com texto codificado', () => {
     expect(whatsappShareUrl('Olá *turma*')).toBe('https://wa.me/?text=Ol%C3%A1%20*turma*')
+  })
+})
+
+describe('withLeadership', () => {
+  const r = (id: string) => ({ id, email: `${id}@x`, notifyEmail: true })
+
+  it('junta a liderança ao público, sem repetir quem já está nele', () => {
+    const out = withLeadership([r('aluno1'), r('lider')], [r('lider'), r('vice'), r('admin')], null)
+    expect(out.map((x) => x.id).sort()).toEqual(['admin', 'aluno1', 'lider', 'vice'])
+  })
+
+  it('nunca avisa quem fez a ação', () => {
+    const out = withLeadership([r('aluno1')], [r('vice'), r('lider')], 'lider')
+    expect(out.map((x) => x.id).sort()).toEqual(['aluno1', 'vice'])
   })
 })

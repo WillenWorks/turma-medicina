@@ -34,6 +34,14 @@ export class DefaultNotificationRepository {
       .where(and(isNull(users.deletedAt), eq(studentGroups.groupId, groupId)))
   }
 
+  /** Admin, líder e vice: recebem os avisos de todas as turmas. */
+  leadership(): Promise<Recipient[]> {
+    return this.db
+      .select({ id: users.id, email: users.email, notifyEmail: users.notifyEmail })
+      .from(users)
+      .where(and(isNull(users.deletedAt), inArray(users.role, ['admin', 'lider', 'vice_lider'])))
+  }
+
   usersByStudentIds(studentIds: string[]): Promise<Recipient[]> {
     if (studentIds.length === 0) return Promise.resolve([])
     return this.db

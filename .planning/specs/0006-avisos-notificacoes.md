@@ -7,7 +7,10 @@
 - Aviso novo aparece como **toast** (canto da tela, some em 6 s, clicável) para quem estiver com o site aberto.
 - Marcar um ou todos como lidos.
 
-## 2. O que gera aviso (para os alunos do público, nunca para quem fez a ação)
+## 2. O que gera aviso (para o público do item + toda a liderança, nunca para quem fez a ação)
+
+> Liderança (admin, líder, vice) recebe os avisos de **todas** as turmas/subturmas — decisão de 07/12/2026.
+> Exceções pessoais: "te colocou no grupo" e "prazo amanhã" de tarefa vão só para o público do item.
 | Gatilho | Aviso | E-mail? |
 |---|---|---|
 | Líder/vice/admin envia **aviso geral** | título + texto | se marcado "enviar por e-mail" |

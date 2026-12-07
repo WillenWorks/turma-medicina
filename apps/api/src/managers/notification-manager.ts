@@ -1,7 +1,7 @@
 import { APP_TIMEZONE, type NotificationKind, type NotificationResponse, type PaginationData } from '@turma/shared'
 import type { CreateAnnouncementRequest } from '@turma/shared/schemas'
 import { AppError } from '../lib/errors'
-import { dueReminders, reminderKey } from '../lib/notification-rules'
+import { dueReminders, reminderKey, withLeadership } from '../lib/notification-rules'
 import type { SessionEvents } from '../lib/realtime'
 import type { DefaultCatalogRepository } from '../repositories/catalog-repository'
 import type { DefaultNotificationRepository, Recipient } from '../repositories/notification-repository'
@@ -51,11 +51,14 @@ export class NotificationManager {
     private readonly log: { error: (obj: unknown, msg: string) => void; info: (msg: string) => void } = console,
   ) {}
 
-  /** Avisa o público de um grupo (nulo = período todo), exceto quem fez a ação. */
+  /**
+   * Avisa o público de um grupo (nulo = período todo) e toda a liderança, que responde pela turma inteira.
+   * Quem fez a ação não recebe.
+   */
   async notifyGroup(groupId: string | null, excludeUserId: string | null, input: NotifyInput): Promise<void> {
     try {
-      const audience = (await this.repo.audience(groupId)).filter((r) => r.id !== excludeUserId)
-      await this.deliver(audience, input)
+      const [audience, leadership] = await Promise.all([this.repo.audience(groupId), this.repo.leadership()])
+      await this.deliver(withLeadership(audience, leadership, excludeUserId), input)
     } catch (err) {
       this.log.error({ err }, `falha ao gerar avisos (${input.kind})`)
     }
