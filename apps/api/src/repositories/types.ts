@@ -19,6 +19,8 @@ export interface StudentRow {
   nome: string
   situacao: string
   linkedUserId: string | null
+  /** Papel definido pelo admin na matrícula; vale quando a pessoa entra. */
+  grantedRole?: Role | null
 }
 
 export interface UserRepository {

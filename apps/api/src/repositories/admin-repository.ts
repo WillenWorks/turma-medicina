@@ -80,6 +80,10 @@ export class DefaultAdminRepository {
       .orderBy(asc(users.name))
   }
 
+  async setStudentGrantedRole(studentId: string, role: string | null) {
+    await this.db.update(students).set({ grantedRole: role }).where(eq(students.id, studentId))
+  }
+
   async adminCount(): Promise<number> {
     const [row] = await this.db
       .select({ n: sql<number>`count(*)::int` })
@@ -113,6 +117,8 @@ export class DefaultAdminRepository {
         subgroupCode: classGroups.code,
         linkedUserId: linkedUser.id,
         linkedEmail: linkedUser.email,
+        linkedRole: linkedUser.role,
+        grantedRole: students.grantedRole,
       })
       .from(students)
       .leftJoin(studentGroups, and(eq(studentGroups.studentId, students.id), isNull(studentGroups.deletedAt)))

@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { STUDENT_STATUS_ACTIVE } from '@turma/shared'
 import type { Db } from '../db/client'
-import { classGroups, disciplineProfessors, disciplines, professors, studentGroups, students, terms } from '../db/schema'
+import { classGroups, disciplineProfessors, disciplines, professors, studentGroups, students, terms, users } from '../db/schema'
 
 export class DefaultCatalogRepository {
   constructor(private readonly db: Db) {}
@@ -27,9 +27,10 @@ export class DefaultCatalogRepository {
       return Promise.resolve([])
     }
     return this.db
-      .select({ groupId: studentGroups.groupId, nome: students.nome })
+      .select({ groupId: studentGroups.groupId, nome: students.nome, userRole: users.role, grantedRole: students.grantedRole })
       .from(studentGroups)
       .innerJoin(students, eq(students.id, studentGroups.studentId))
+      .leftJoin(users, and(eq(users.id, students.linkedUserId), isNull(users.deletedAt)))
       .where(and(inArray(studentGroups.groupId, groupIds), isNull(studentGroups.deletedAt), isNull(students.deletedAt)))
       .orderBy(asc(students.nome))
   }

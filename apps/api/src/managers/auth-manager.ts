@@ -5,6 +5,7 @@ import type {
   AccessRequestRepository,
   SessionRepository,
   StudentRepository,
+  StudentRow,
   UserRepository,
   UserRow,
 } from '../repositories/types'
@@ -113,7 +114,7 @@ export class AuthManager {
       return 'pending_approval'
     }
 
-    await this.link(user, student.id)
+    await this.link(user, student)
     return 'active'
   }
 
@@ -141,12 +142,14 @@ export class AuthManager {
     if (!match || match.linkedUserId) {
       return user
     }
-    return this.link(user, match.id)
+    return this.link(user, match)
   }
 
-  private async link(user: UserRow, studentId: string): Promise<UserRow> {
-    await this.repos.students.link(studentId, user.id)
-    return this.repos.users.update(user.id, { studentId })
+  private async link(user: UserRow, student: StudentRow): Promise<UserRow> {
+    await this.repos.students.link(student.id, user.id)
+    // Papel definido pelo admin na matrícula (ex.: vice-líder) vale assim que a pessoa entra.
+    const role = user.role === 'aluno' && student.grantedRole ? student.grantedRole : undefined
+    return this.repos.users.update(user.id, { studentId: student.id, ...(role ? { role } : {}) })
   }
 
   private async assertStudentActive(user: UserRow): Promise<void> {

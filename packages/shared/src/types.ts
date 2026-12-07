@@ -26,7 +26,7 @@ export interface GroupResponse {
   code: string
   name: string
   kind: GroupKind
-  members: string[]
+  members: { nome: string; role: Role }[]
 }
 
 export interface DisciplineResponse {
@@ -218,6 +218,8 @@ export interface RosterStudentResponse {
   subgroupCode: string | null
   situacao: string
   linkedUser: { id: string; email: string } | null
+  /** Papel efetivo: o da conta, ou o atribuído à matrícula se ainda não entrou. */
+  role: Role
 }
 
 export const COMMENT_TARGETS = ['task', 'session', 'event'] as const

@@ -38,6 +38,7 @@ export const students = pgTable('students', {
   situacao: text('situacao').notNull().default('CURSANDO'),
   linkedUserId: uuid('linked_user_id'),
   linkedAt: tz('linked_at'),
+  grantedRole: text('granted_role'),
 })
 
 export const studentGroups = pgTable('student_groups', {

@@ -112,6 +112,12 @@ export function contentRoutes(app: FastifyInstance, c: Container) {
     return c.adminManager.revokeSessions(admin, id)
   })
 
+  app.post('/admin/students/role', async (request) => {
+    const admin = requireAdmin(request)
+    const { id } = parse(idQuery, request.query)
+    return c.adminManager.setStudentRole(admin, id, parse(setRoleRequest, request.body).role)
+  })
+
   app.get('/admin/roster', async (request) => {
     requireAdmin(request)
     return c.adminManager.roster()

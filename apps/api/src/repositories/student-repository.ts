@@ -2,7 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { students } from '../db/schema'
 import type { StudentRepository, StudentRow } from './types'
-import { STUDENT_STATUS_ACTIVE } from '@turma/shared'
+import { STUDENT_STATUS_ACTIVE, type Role } from '@turma/shared'
 
 const columns = {
   id: students.id,
@@ -10,6 +10,7 @@ const columns = {
   nome: students.nome,
   situacao: students.situacao,
   linkedUserId: students.linkedUserId,
+  grantedRole: students.grantedRole,
 }
 
 export class DefaultStudentRepository implements StudentRepository {
@@ -17,7 +18,7 @@ export class DefaultStudentRepository implements StudentRepository {
 
   async byId(id: string): Promise<StudentRow | null> {
     const [r] = await this.db.select(columns).from(students).where(and(eq(students.id, id), isNull(students.deletedAt)))
-    return r ?? null
+    return r ? { ...r, grantedRole: r.grantedRole as Role | null } : null
   }
 
   async byCodigo(codigo: string): Promise<StudentRow | null> {
@@ -25,14 +26,15 @@ export class DefaultStudentRepository implements StudentRepository {
       .select(columns)
       .from(students)
       .where(and(eq(students.codigo, codigo), isNull(students.deletedAt)))
-    return r ?? null
+    return r ? { ...r, grantedRole: r.grantedRole as Role | null } : null
   }
 
   async listActive(): Promise<StudentRow[]> {
-    return this.db
+    const rows = await this.db
       .select(columns)
       .from(students)
       .where(and(eq(students.situacao, STUDENT_STATUS_ACTIVE), isNull(students.deletedAt)))
+    return rows.map((row) => ({ ...row, grantedRole: row.grantedRole as Role | null }))
   }
 
   async link(studentId: string, userId: string): Promise<void> {

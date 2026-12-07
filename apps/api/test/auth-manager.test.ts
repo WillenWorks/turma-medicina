@@ -10,6 +10,7 @@ function makeRepos() {
     { id: 's2', codigo: '2439288', nome: 'MARIA EDUARDA BUSATO MEDEIROS', situacao: 'CURSANDO', linkedUserId: null },
     { id: 's3', codigo: '2438141', nome: 'MARIA LUIZA PASSOS MEDEIROS', situacao: 'CURSANDO', linkedUserId: null },
     { id: 's4', codigo: '999', nome: 'ALUNO TRANCADO', situacao: 'TRANCADO', linkedUserId: null },
+    { id: 's5', codigo: '2438249', nome: 'MARIA EDUARDA FARIAS GARCIA', situacao: 'CURSANDO', linkedUserId: null, grantedRole: 'vice_lider' },
   ]
   const requests: { userId: string; codigo: string | null; reason: string }[] = []
   const sessions: string[] = []
@@ -104,6 +105,12 @@ describe('AuthManager.login', () => {
     const second = await manager.login(identity({ sub: 'g-7', email: 'lider@unifacvest.edu.br' }))
     expect(second.user.id).toBe(first.user.id)
     expect(second.user.role).toBe('lider')
+  })
+
+  it('aplica o papel atribuído à matrícula quando a pessoa entra', async () => {
+    const result = await manager.login(identity({ sub: 'g-20', email: 'maria.farias.aluno@unifacvest.edu.br', name: 'Maria Farias' }))
+    expect(result.status).toBe('active')
+    expect(result.user.role).toBe('vice_lider')
   })
 
   it('torna admin quem está em ADMIN_EMAILS, mesmo sem vínculo', async () => {

@@ -94,6 +94,19 @@ export class AdminManager {
     return { revoked: true }
   }
 
+  /** Papel pela matrícula: vale já para quem tem conta e fica guardado para quem ainda não entrou. */
+  async setStudentRole(admin: UserRow, studentId: string, role: Role) {
+    const student = await this.students.byId(studentId)
+    if (!student) {
+      throw new AppError('NOT_FOUND', 'Aluno não encontrado.')
+    }
+    if (student.linkedUserId) {
+      await this.setRole(admin, student.linkedUserId, role)
+    }
+    await this.adminRepo.setStudentGrantedRole(studentId, role === 'aluno' ? null : role)
+    return { role }
+  }
+
   async roster(): Promise<RosterStudentResponse[]> {
     const term = await this.catalogRepo.currentTerm()
     if (!term) {
@@ -112,6 +125,7 @@ export class AdminManager {
           situacao: r.situacao,
           subgroupCode: r.subgroupCode,
           linkedUser: r.linkedUserId && r.linkedEmail ? { id: r.linkedUserId, email: r.linkedEmail } : null,
+          role: (r.linkedRole ?? r.grantedRole ?? 'aluno') as Role,
         })
       }
     }

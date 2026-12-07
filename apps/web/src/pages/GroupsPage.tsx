@@ -4,6 +4,7 @@ import { useMe } from '../auth/useMe'
 import { ErrorState, Skeleton } from '../components/States'
 import { api } from '../lib/api'
 import { titleCase } from '../lib/format'
+import { RoleBadge } from '../components/RoleBadge'
 
 
 
@@ -39,7 +40,11 @@ export function GroupsPage() {
                     </summary>
                     <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-sm">
                       {s.members.map((m) => (
-                        <li key={m}>{titleCase(m)}</li>
+                        <li key={m.nome}>
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            {titleCase(m.nome)} <RoleBadge role={m.role} />
+                          </span>
+                        </li>
                       ))}
                     </ol>
                   </details>

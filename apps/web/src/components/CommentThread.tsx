@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Send, Trash2 } from 'lucide-react'
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
-import { ROLE_LABELS, type CommentResponse, type CommentTarget } from '@turma/shared'
+import type { CommentResponse, CommentTarget } from '@turma/shared'
 import { api } from '../lib/api'
 import { FormError } from './Dialog'
+import { RoleBadge } from './RoleBadge'
 
 const MAX_LENGTH = 2000
 
@@ -57,7 +58,7 @@ export function CommentThread({ targetType, targetId, placeholder = 'Escreva um 
           <li key={c.id} className={`rounded-lg px-3 py-2 ${c.mine ? 'bg-teal-100/60' : 'bg-parchment/70'}`}>
             <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
               <span className="font-semibold text-emerald-900">{c.author.name}</span>
-              {c.author.role !== 'aluno' && <span className="text-[11px] font-bold tracking-wide text-gold-700 uppercase">{ROLE_LABELS[c.author.role]}</span>}
+              <RoleBadge role={c.author.role} />
               <span className="text-xs text-ink-muted">
                 {timeAgo(c.createdAt)}
                 {c.editedAt && ' · editado'}

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { ROLE_LABELS, canPublish } from '@turma/shared'
 import { useMe, useRefreshMe } from '../auth/useMe'
+import { RoleBadge } from '../components/RoleBadge'
 import { api } from '../lib/api'
 
 export function MorePage() {
@@ -37,7 +38,9 @@ export function MorePage() {
           <dt className="text-ink-muted">E-mail</dt>
           <dd className="break-all">{me.user.email}</dd>
           <dt className="text-ink-muted">Papel</dt>
-          <dd>{ROLE_LABELS[me.user.role]}</dd>
+          <dd className="flex items-center gap-2">
+            {ROLE_LABELS[me.user.role]} <RoleBadge role={me.user.role} />
+          </dd>
           <dt className="text-ink-muted">Turmas</dt>
           <dd>{me.student?.groups.map((g) => g.code).join(' · ') || '—'}</dd>
         </dl>

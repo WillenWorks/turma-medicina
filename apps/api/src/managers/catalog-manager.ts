@@ -1,4 +1,4 @@
-import type { DisciplineResponse, GroupKind, GroupResponse } from '@turma/shared'
+import type { DisciplineResponse, GroupKind, GroupResponse, Role } from '@turma/shared'
 import type { DefaultCatalogRepository } from '../repositories/catalog-repository'
 
 export class CatalogManager {
@@ -14,7 +14,9 @@ export class CatalogManager {
     return groups.map((g) => ({
       ...g,
       kind: g.kind as GroupKind,
-      members: members.filter((m) => m.groupId === g.id).map((m) => m.nome),
+      members: members
+        .filter((m) => m.groupId === g.id)
+        .map((m) => ({ nome: m.nome, role: (m.userRole ?? m.grantedRole ?? 'aluno') as Role })),
     }))
   }
 

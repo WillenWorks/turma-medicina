@@ -5,6 +5,7 @@ import { Navigate, useSearchParams } from 'react-router'
 import { ROLE_LABELS, ROLES, type AccessRequestResponse, type AdminUserResponse, type Role, type RosterStudentResponse } from '@turma/shared'
 import { useMe } from '../auth/useMe'
 import { FormError } from '../components/Dialog'
+import { RoleBadge } from '../components/RoleBadge'
 import { EmptyState, ErrorState, Skeleton } from '../components/States'
 import { api, ApiError } from '../lib/api'
 import { titleCase } from '../lib/format'
@@ -129,7 +130,9 @@ function UsersTab({ myId }: { myId: string }) {
             {q.data?.map((u) => (
               <tr key={u.id}>
                 <td className="px-3 py-2">
-                  <p className="font-semibold">{u.name}</p>
+                  <p className="flex items-center gap-2 font-semibold">
+                    {u.name} <RoleBadge role={u.role} />
+                  </p>
                   <p className="text-xs break-all text-ink-muted">{u.email}</p>
                 </td>
                 <td className="px-3 py-2">{u.student ? `${titleCase(u.student.nome)} · ${u.student.codigo}` : <span className="text-ink-muted">sem vínculo</span>}</td>
@@ -178,8 +181,13 @@ function UsersTab({ myId }: { myId: string }) {
 }
 
 function RosterTab() {
+  const qc = useQueryClient()
   const q = useQuery({ queryKey: ['admin', 'roster'], queryFn: () => api.get<RosterStudentResponse[]>('/admin/roster') })
   const [onlyMissing, setOnlyMissing] = useState(false)
+  const setRole = useMutation({
+    mutationFn: (v: { id: string; role: Role }) => api.post('/admin/students/role', { role: v.role }, { id: v.id }),
+    onSettled: () => qc.invalidateQueries(),
+  })
   if (q.isLoading) return <Skeleton />
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />
   const rows = (q.data ?? []).filter((s) => !onlyMissing || !s.linkedUser)
@@ -200,13 +208,28 @@ function RosterTab() {
         {rows.map((s) => (
           <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
             <span className={`size-2.5 rounded-full ${s.linkedUser ? 'bg-teal-500' : 'bg-line'}`} aria-hidden />
-            <span className="flex-1 font-semibold">{titleCase(s.nome)}</span>
+            <span className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+              {titleCase(s.nome)} <RoleBadge role={s.role} />
+            </span>
             <span className="text-ink-muted tabular-nums">{s.codigo}</span>
             {s.subgroupCode && <span className="rounded-full bg-teal-100 px-2 text-xs font-semibold leading-5 text-emerald-800">{s.subgroupCode}</span>}
-            <span className="w-full text-xs break-all text-ink-muted sm:w-64 sm:text-right">{s.linkedUser?.email ?? 'ainda não entrou'}</span>
+            <label className="sr-only" htmlFor={`sr-${s.id}`}>Papel de {titleCase(s.nome)}</label>
+            <select
+              id={`sr-${s.id}`}
+              className="field min-h-9 w-auto py-0 text-sm"
+              value={s.role}
+              disabled={setRole.isPending}
+              onChange={(e) => setRole.mutate({ id: s.id, role: e.target.value as Role })}
+            >
+              {ROLES.map((r) => (
+                <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+              ))}
+            </select>
+            <span className="w-full text-xs break-all text-ink-muted sm:w-64 sm:text-right">{s.linkedUser?.email ?? 'ainda não entrou — o papel vale no 1º acesso'}</span>
           </li>
         ))}
       </ul>
+      <FormError error={setRole.error} />
     </div>
   )
 }

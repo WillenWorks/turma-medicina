@@ -1,7 +1,8 @@
 import { Bell, BookOpen, CalendarCog, CalendarDays, Home, ListChecks, Menu, ShieldCheck, Users } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { useNotificationFeed } from '../lib/useNotifications'
-import { canPublish, ROLE_LABELS } from '@turma/shared'
+import { canPublish } from '@turma/shared'
+import { RoleBadge } from './RoleBadge'
 import { useMe } from '../auth/useMe'
 import { Brasao } from './Brasao'
 
@@ -63,9 +64,10 @@ export function AppShell() {
         {me && (
           <div className="border-t border-gold-500/30 p-4 text-sm">
             <p className="truncate font-semibold">{me.user.name}</p>
-            <p className="text-ivory/70">
-              {ROLE_LABELS[me.user.role]}
-              {subgroup ? ` · ${subgroup}` : ''}
+            <p className="mt-1 flex items-center gap-2 text-ivory/70">
+              <RoleBadge role={me.user.role} size="md" />
+              {me.user.role === 'aluno' ? 'Aluno(a)' : null}
+              {subgroup ? <span>· {subgroup}</span> : null}
             </p>
           </div>
         )}
