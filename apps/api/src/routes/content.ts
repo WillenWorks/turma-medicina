@@ -38,9 +38,15 @@ export function contentRoutes(app: FastifyInstance, c: Container) {
   })
 
   app.post('/tasks/delete', async (request) => {
-    requirePublisher(request)
+    const user = requirePublisher(request)
     const { id } = parse(idQuery, request.query)
-    return c.taskManager.delete(id)
+    return c.taskManager.delete(user, id)
+  })
+
+  app.post('/tasks/restore', async (request) => {
+    const user = requirePublisher(request)
+    const { id } = parse(idQuery, request.query)
+    return c.taskManager.restore(user, id)
   })
 
   app.post('/tasks/complete', async (request) => {
@@ -79,15 +85,21 @@ export function contentRoutes(app: FastifyInstance, c: Container) {
   })
 
   app.post('/materials/update', async (request) => {
-    requirePublisher(request)
+    const user = requirePublisher(request)
     const { id } = parse(idQuery, request.query)
-    return c.materialManager.update(id, parse(updateMaterialRequest, request.body))
+    return c.materialManager.update(user, id, parse(updateMaterialRequest, request.body))
   })
 
   app.post('/materials/delete', async (request) => {
-    requirePublisher(request)
+    const user = requirePublisher(request)
     const { id } = parse(idQuery, request.query)
-    return c.materialManager.delete(id)
+    return c.materialManager.delete(user, id)
+  })
+
+  app.post('/materials/restore', async (request) => {
+    const user = requirePublisher(request)
+    const { id } = parse(idQuery, request.query)
+    return c.materialManager.restore(user, id)
   })
 
   /** Arquivo enviado: redireciona para um link assinado de 5 min (bucket privado, só quem está logado abre). */

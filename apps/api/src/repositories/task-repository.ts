@@ -79,6 +79,16 @@ export class DefaultTaskRepository {
     await this.db.update(tasks).set(values).where(eq(tasks.id, id))
   }
 
+  /** Inclui apagadas: o desfazer precisa enxergar a tarefa depois de apagada. */
+  async byIdAny(id: string) {
+    const [row] = await this.db.select().from(tasks).where(eq(tasks.id, id))
+    return row ?? null
+  }
+
+  async restore(id: string): Promise<void> {
+    await this.db.update(tasks).set({ deletedAt: null }).where(eq(tasks.id, id))
+  }
+
   async softDelete(id: string): Promise<void> {
     await this.db.update(tasks).set({ deletedAt: new Date() }).where(eq(tasks.id, id))
   }

@@ -12,6 +12,8 @@ import { NotificationManager } from './managers/notification-manager'
 import { PreferencesManager } from './managers/preferences-manager'
 import { MaterialManager } from './managers/material-manager'
 import { SearchManager } from './managers/search-manager'
+import { HistoryManager } from './managers/history-manager'
+import { DefaultHistoryRepository } from './repositories/history-repository'
 import { DefaultSearchRepository } from './repositories/search-repository'
 import { DisabledFileStorage, LocalDiskStorage, SupabaseFileStorage } from './services/file-storage'
 import { DefaultNotificationRepository } from './repositories/notification-repository'
@@ -65,8 +67,9 @@ export function createContainer(config: AppConfig) {
   const sessionManager = new SessionManager(agendaRepo, scheduleRepo, catalogRepo, roomRepo, new DefaultWorkGroupRepository(db), realtime, notificationManager)
   const taskRepo = new DefaultTaskRepository(db)
   const materialRepo = new DefaultMaterialRepository(db)
-  const taskManager = new TaskManager(taskRepo, materialRepo, catalogRepo, sessionManager, notificationManager)
   const eventRepo = new DefaultEventRepository(db)
+  const historyManager = new HistoryManager(new DefaultHistoryRepository(db), catalogRepo, eventRepo)
+  const taskManager = new TaskManager(taskRepo, materialRepo, catalogRepo, sessionManager, notificationManager, historyManager)
   const fileStorage =
     config.SUPABASE_URL && config.SUPABASE_SERVICE_ROLE_KEY
       ? new SupabaseFileStorage(config.SUPABASE_URL, config.SUPABASE_SERVICE_ROLE_KEY, config.STORAGE_BUCKET)
@@ -103,10 +106,11 @@ export function createContainer(config: AppConfig) {
     taskManager,
     fileStorage,
     searchManager: new SearchManager(new DefaultSearchRepository(db), catalogRepo),
-    materialManager: new MaterialManager(materialRepo, taskRepo, catalogRepo, sessionManager, fileStorage),
+    materialManager: new MaterialManager(materialRepo, taskRepo, catalogRepo, sessionManager, fileStorage, historyManager),
+    historyManager,
     notesManager: new NotesManager(new DefaultClassLogRepository(db), materialRepo, catalogRepo, sessionManager, taskManager),
     adminManager: new AdminManager(new DefaultAdminRepository(db), users, students, catalogRepo),
-    eventManager: new EventManager(eventRepo, catalogRepo, notificationManager),
+    eventManager: new EventManager(eventRepo, catalogRepo, notificationManager, historyManager),
     notificationManager,
     preferencesManager: new PreferencesManager(users, notificationRepo),
     commentManager: new CommentManager(new DefaultCommentRepository(db), taskRepo, eventRepo, catalogRepo, sessionManager),

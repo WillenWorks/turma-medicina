@@ -6,6 +6,7 @@ import { AppError } from '../lib/errors'
 import type { DefaultCatalogRepository } from '../repositories/catalog-repository'
 import type { DefaultEventRepository } from '../repositories/event-repository'
 import type { UserRow } from '../repositories/types'
+import { assertRestorable, type HistoryManager } from './history-manager'
 
 type EventRow = NonNullable<Awaited<ReturnType<DefaultEventRepository['byId']>>>
 
@@ -14,6 +15,7 @@ export class EventManager {
     private readonly eventRepo: DefaultEventRepository,
     private readonly catalogRepo: DefaultCatalogRepository,
     private readonly notifier?: NotificationManager,
+    private readonly history?: HistoryManager,
   ) {}
 
   async create(user: UserRow, input: CreateEventRequest) {
@@ -30,6 +32,7 @@ export class EventManager {
       ownerUserId: personal ? user.id : null,
       createdBy: user.id,
     })
+    await this.history?.record(user, 'event', id, 'created')
     if (!personal && (input.notify ?? true)) {
       const when = formatWhen(new Date(input.startsAt), input.allDay)
       await this.notifier?.notifyGroup(input.groupId ?? null, user.id, {
@@ -57,6 +60,9 @@ export class EventManager {
 
     const after = this.values(input, personal)
     await this.eventRepo.update(id, after)
+    if (this.history) {
+      await this.history.recordUpdate(user, 'event', id, await this.history.describeEvent(before), await this.history.describeEvent(after))
+    }
 
     const fields = changedFields(snapshot(before), snapshot(after))
     if (fields.includes('data')) {
@@ -88,7 +94,22 @@ export class EventManager {
       throw new AppError('FORBIDDEN', 'Você não pode apagar este evento.')
     }
     await this.eventRepo.softDelete(id)
+    await this.history?.record(user, 'event', id, 'deleted')
     return { deleted: true }
+  }
+
+  async restore(user: UserRow, id: string) {
+    const event = await this.eventRepo.byIdAny(id)
+    if (!event) {
+      throw new AppError('NOT_FOUND', 'Evento não encontrado.')
+    }
+    if (!this.canChange(user, event)) {
+      throw new AppError('FORBIDDEN', 'Você não pode restaurar este evento.')
+    }
+    assertRestorable(event.deletedAt)
+    await this.eventRepo.restore(id)
+    await this.history?.record(user, 'event', id, 'restored')
+    return { restored: true }
   }
 
   /** Compromisso pessoal: só o dono. Da turma: quem publica. */

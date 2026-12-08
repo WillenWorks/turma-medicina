@@ -1,6 +1,7 @@
 import type { MaterialCategory, MaterialKind, MaterialResponse, PaginationData, TaskResponse } from '@turma/shared'
 import type { CreateTaskRequest, ListTasksRequest } from '@turma/shared/schemas'
 import { AppError } from '../lib/errors'
+import { assertRestorable, type HistoryManager } from './history-manager'
 import type { DefaultCatalogRepository } from '../repositories/catalog-repository'
 import type { DefaultMaterialRepository } from '../repositories/material-repository'
 import type { DefaultTaskRepository, TaskQuery } from '../repositories/task-repository'
@@ -36,6 +37,7 @@ export class TaskManager {
     private readonly catalogRepo: DefaultCatalogRepository,
     private readonly sessionManager: SessionManager,
     private readonly notifier?: NotificationManager,
+    private readonly history?: HistoryManager,
   ) {}
 
   async list(user: UserRow, req: ListTasksRequest): Promise<PaginationData<TaskResponse>> {
@@ -59,6 +61,7 @@ export class TaskManager {
   async create(user: UserRow, input: CreateTaskRequest) {
     const values = await this.values(input)
     const id = await this.taskRepo.insert({ ...values, createdBy: user.id })
+    await this.history?.record(user, 'task', id, 'created')
     if (input.notify ?? true) {
       await this.notifier?.notifyGroup(values.groupId, user.id, {
         kind: 'task_created',
@@ -75,6 +78,9 @@ export class TaskManager {
     const before = await this.requireTask(id)
     const after = await this.values(input)
     await this.taskRepo.update(id, after)
+    if (this.history) {
+      await this.history.recordUpdate(user, 'task', id, await this.history.describeTask(before), await this.history.describeTask(after))
+    }
 
     const fields = changedFields(snapshot(before), snapshot(after))
     if (fields.includes('data')) {
@@ -97,10 +103,22 @@ export class TaskManager {
     return { id }
   }
 
-  async delete(id: string) {
+  async delete(user: UserRow, id: string) {
     await this.requireTask(id)
     await this.taskRepo.softDelete(id)
+    await this.history?.record(user, 'task', id, 'deleted')
     return { deleted: true }
+  }
+
+  async restore(user: UserRow, id: string) {
+    const task = await this.taskRepo.byIdAny(id)
+    if (!task) {
+      throw new AppError('NOT_FOUND', 'Tarefa não encontrada.')
+    }
+    assertRestorable(task.deletedAt)
+    await this.taskRepo.restore(id)
+    await this.history?.record(user, 'task', id, 'restored')
+    return { restored: true }
   }
 
   async setDone(user: UserRow, id: string, done: boolean) {

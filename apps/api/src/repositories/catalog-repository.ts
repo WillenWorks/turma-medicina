@@ -68,6 +68,13 @@ export class DefaultCatalogRepository {
     return r.length > 0
   }
 
+  /** Nomes para mostrar (histórico de alterações); inclui apagados, para o histórico antigo continuar legível. */
+  async names(ref: { disciplineId: string | null; groupId: string | null }) {
+    const [d] = ref.disciplineId ? await this.db.select({ name: disciplines.shortName }).from(disciplines).where(eq(disciplines.id, ref.disciplineId)) : []
+    const [g] = ref.groupId ? await this.db.select({ name: classGroups.name }).from(classGroups).where(eq(classGroups.id, ref.groupId)) : []
+    return { discipline: d?.name ?? null, group: g?.name ?? null }
+  }
+
   async groupExists(id: string) {
     const r = await this.db.select({ id: classGroups.id }).from(classGroups).where(and(eq(classGroups.id, id), isNull(classGroups.deletedAt)))
     return r.length > 0

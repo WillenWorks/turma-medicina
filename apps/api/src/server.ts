@@ -7,9 +7,15 @@ const container = createContainer(config)
 const app = await buildApp(container)
 
 container.notificationManager.start()
+// Arquivos de materiais apagados saem do Storage depois do prazo de desfazer (spec 0011).
+const PURGE_INTERVAL_MS = 10 * 60_000
+const purgeTimer = setInterval(() => {
+  container.materialManager.purgeDeletedFiles().catch((err: unknown) => app.log.error({ err }, 'limpeza de arquivos apagados falhou'))
+}, PURGE_INTERVAL_MS)
 
 const shutdown = async () => {
   container.notificationManager.stop()
+  clearInterval(purgeTimer)
   await app.close()
   await container.pool.end()
   process.exit(0)

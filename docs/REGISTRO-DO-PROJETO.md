@@ -49,6 +49,7 @@ As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de S
 | `0008` | **Configurações** (Mais → Configurações), **modo claro/escuro/automático**, **tamanho do texto**; preferências em `users.preferences` (JSONB, só o que mudou) |
 | `0009` | **Materiais**: categorias (pastas do Drive primeiro), editar, **upload de arquivos ≤ 10 MB** direto ao Supabase Storage (bucket privado `materiais`, abre por link assinado de 5 min); livros continuam como link do Drive; Admin → Arquivos mostra o espaço (teto 800 MB) e testa o Storage |
 | `0010` | **Agenda** em Lista / Dia / Semana / Mês (`?visao=&data=&disciplina=`), padrão nas Configurações; **filtro por disciplina** (chips); **busca** (`/buscar`, lupa no topo) em provas, tarefas, materiais e disciplinas, sem acentos |
+| `0011` | **Desfazer** ao apagar prova/evento, tarefa ou material (aviso com botão por 8 s; API aceita até 10 min), **histórico de alterações** (`change_log`, `GET /history`) e **duplicar** prova/evento e tarefa |
 | `0007` | **Editar provas/eventos** (antes só apagar); caixas **"Avisar a turma"** e **"Enviar por e-mail"** ao criar/editar eventos e tarefas; aviso de alteração com "nova data (antes: …)"; lembretes voltam a sair quando a data muda |
 
 Telas (`apps/web/src/pages`): Login, Confirmar matrícula, Hoje, Agenda, Aula, Tarefas, Disciplinas, Disciplina,
@@ -122,6 +123,7 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 26 | Modo escuro por **tokens semânticos** (`page`, `surface`, `brand`, `brand-strong`) redefinidos em `html.dark`, não por `dark:` em cada componente | ~300 classes de cor; trocar variáveis mantém um só conjunto de classes. Script no `index.html` aplica o tema salvo antes do React (sem piscar) |
 | 27 | Arquivos **só pequenos** (≤ 10 MB) no Supabase Storage; livros e grandes por **link do Drive** | Plano grátis tem 1 GB; o navegador envia direto ao Storage por link assinado (nada passa por Vercel/Render, que têm limite de corpo e banda). Bucket privado: só abre quem está logado, por link de 5 min. Sem chaves no Render, o upload fica desligado e só links funcionam |
 | 28 | Extensões/funções no Supabase são criadas **pelo admin (conector)** antes do deploy; a migração fica condicional | A API conecta como `turma_api` (dono das tabelas, sem superusuário): `CREATE EXTENSION` ou trocar dono de função falhariam no deploy |
+| 29 | Desfazer por **soft delete + prazo de 10 min**; arquivo do Storage só sai depois do prazo (limpeza periódica) | Restaurar é só zerar `deleted_at`; apagar o arquivo na hora impediria o desfazer de material |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
 ---

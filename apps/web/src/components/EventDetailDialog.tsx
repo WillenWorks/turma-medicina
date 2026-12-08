@@ -1,10 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Clock, MapPin, Pencil, Trash2, Users } from 'lucide-react'
+import { Clock, Copy, MapPin, Pencil, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { canPublish, EVENT_TYPE_LABELS, type AgendaItem, type EventType } from '@turma/shared'
 import { useMe } from '../auth/useMe'
-import { api } from '../lib/api'
+import { useUndoableDelete } from '../lib/useUndoableDelete'
 import { formatDayLong, formatTime, localDateOf } from '../lib/dates'
+import { ChangeHistory } from './ChangeHistory'
 import { CommentThread } from './CommentThread'
 import { WhatsAppButton } from './WhatsAppButton'
 import { Dialog, FormError } from './Dialog'
@@ -12,22 +12,23 @@ import { EventFormDialog } from './EventFormDialog'
 
 export function EventDetailDialog({ item, onClose }: { item: AgendaItem; onClose: () => void }) {
   const { data: me } = useMe()
-  const qc = useQueryClient()
   const personal = item.visibility === 'pessoal'
   // Na agenda, todo compromisso pessoal visível é do próprio usuário; os da turma, só quem publica edita/apaga.
   const canChange = personal || (me ? canPublish(me.user.role) : false)
-  const [editing, setEditing] = useState(false)
+  const [mode, setMode] = useState<'view' | 'edit' | 'duplicate'>('view')
+  const remove = useUndoableDelete('events', onClose)
 
-  const remove = useMutation({
-    mutationFn: () => api.post('/events/delete', undefined, { id: item.id }),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ['agenda'] })
-      onClose()
-    },
-  })
-
-  if (editing && me) {
-    return <EventFormDialog event={item} role={me.user.role} defaultDate={localDateOf(item.startsAt)} onClose={() => setEditing(false)} onSaved={onClose} />
+  if (mode !== 'view' && me) {
+    return (
+      <EventFormDialog
+        event={mode === 'edit' ? item : null}
+        template={mode === 'duplicate' ? item : null}
+        role={me.user.role}
+        defaultDate={localDateOf(item.startsAt)}
+        onClose={() => setMode('view')}
+        onSaved={onClose}
+      />
+    )
   }
 
   return (
@@ -78,15 +79,20 @@ export function EventDetailDialog({ item, onClose }: { item: AgendaItem; onClose
         </div>
       )}
 
+      <ChangeHistory type="event" id={item.id} />
+
       <FormError error={remove.error} />
       {canChange && (
-        <div className="mt-4 flex justify-end gap-2">
-          <button type="button" onClick={() => setEditing(true)} className="btn-ghost">
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button type="button" onClick={() => setMode('duplicate')} className="btn-ghost">
+            <Copy size={16} aria-hidden /> Duplicar
+          </button>
+          <button type="button" onClick={() => setMode('edit')} className="btn-ghost">
             <Pencil size={16} aria-hidden /> Editar
           </button>
           <button
             type="button"
-            onClick={() => window.confirm(`Apagar "${item.title}"?`) && remove.mutate()}
+            onClick={() => window.confirm(`Apagar "${item.title}"?`) && remove.mutate({ id: item.id, label: `Removido da agenda: ${item.title}` })}
             disabled={remove.isPending}
             className="btn-ghost text-danger"
           >

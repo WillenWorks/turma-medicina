@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { materials } from '../db/schema'
 
@@ -48,6 +48,36 @@ export class DefaultMaterialRepository {
       .from(materials)
       .where(and(isNull(materials.deletedAt), eq(materials.kind, 'file')))
     return Number(row?.total ?? 0)
+  }
+
+  /** Inclui apagados: o desfazer precisa enxergar o material depois de apagado. */
+  async byIdAny(id: string) {
+    const [row] = await this.db.select({ ...columns, deletedAt: materials.deletedAt, filePurgedAt: materials.filePurgedAt }).from(materials).where(eq(materials.id, id))
+    return row ?? null
+  }
+
+  async restore(id: string): Promise<void> {
+    await this.db.update(materials).set({ deletedAt: null }).where(eq(materials.id, id))
+  }
+
+  /** Arquivos apagados há mais tempo que o prazo de desfazer e ainda no Storage. */
+  filesToPurge(deletedBefore: Date, limit: number) {
+    return this.db
+      .select({ id: materials.id, storagePath: materials.storagePath })
+      .from(materials)
+      .where(
+        and(
+          eq(materials.kind, 'file'),
+          isNotNull(materials.deletedAt),
+          lt(materials.deletedAt, deletedBefore),
+          isNull(materials.filePurgedAt),
+        ),
+      )
+      .limit(limit)
+  }
+
+  async markPurged(id: string): Promise<void> {
+    await this.db.update(materials).set({ filePurgedAt: new Date() }).where(eq(materials.id, id))
   }
 
   async softDelete(id: string): Promise<void> {

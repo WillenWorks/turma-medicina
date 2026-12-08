@@ -12,6 +12,8 @@ import {
   type MaterialResponse,
 } from '@turma/shared'
 import { api, apiUrl } from '../lib/api'
+import { useUndoableDelete } from '../lib/useUndoableDelete'
+import { ChangeHistory } from './ChangeHistory'
 import { Dialog, FormError } from './Dialog'
 
 const LINK_LABELS = { drive_file: 'Drive', drive_folder: 'Pasta do Drive', link: 'Link' } as const
@@ -37,11 +39,7 @@ function MaterialIcon({ m }: { m: MaterialResponse }) {
 const hrefOf = (m: MaterialResponse) => (m.kind === 'file' ? apiUrl(`materials/open?id=${m.id}`).toString() : (m.url ?? '#'))
 
 function MaterialItem({ m, canManage, onEdit }: { m: MaterialResponse; canManage: boolean; onEdit: () => void }) {
-  const qc = useQueryClient()
-  const remove = useMutation({
-    mutationFn: () => api.post('/materials/delete', undefined, { id: m.id }),
-    onSettled: () => qc.invalidateQueries(),
-  })
+  const remove = useUndoableDelete('materials')
   return (
     <li className="flex items-center gap-1">
       <a
@@ -62,7 +60,7 @@ function MaterialItem({ m, canManage, onEdit }: { m: MaterialResponse; canManage
           </button>
           <button
             type="button"
-            onClick={() => window.confirm(`Remover "${m.title}"?`) && remove.mutate()}
+            onClick={() => window.confirm(`Remover "${m.title}"?`) && remove.mutate({ id: m.id, label: `Material removido: ${m.title}` })}
             disabled={remove.isPending}
             className="btn-ghost min-h-11 px-2 text-danger"
             aria-label={`Remover ${m.title}`}
@@ -261,6 +259,7 @@ function MaterialFormDialog({ target, material, defaultCategory = 'outros', onCl
           </div>
         )}
         <FormError error={save.error} />
+        {material && <ChangeHistory type="material" id={material.id} />}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="btn-ghost">Cancelar</button>
           <button type="submit" disabled={save.isPending || Boolean(fileProblem && mode === 'file')} className="btn-primary">

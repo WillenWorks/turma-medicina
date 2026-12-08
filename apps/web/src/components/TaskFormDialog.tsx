@@ -10,18 +10,21 @@ interface Props {
   task?: TaskResponse | null
   /** Valores fixos quando a tarefa nasce de uma aula ou disciplina. */
   preset?: { slotId?: string; sessionDate?: string; disciplineId?: string }
+  /** Duplicar: começa preenchida com esta tarefa (sem a aula de origem), mas salva como nova. */
+  template?: TaskResponse | null
   onClose: () => void
 }
 
-export function TaskFormDialog({ task, preset, onClose }: Props) {
+export function TaskFormDialog({ task, preset, template, onClose }: Props) {
   const qc = useQueryClient()
   const disciplines = useQuery({ queryKey: ['disciplines'], queryFn: () => api.get<DisciplineResponse[]>('/disciplines') })
   const groups = useQuery({ queryKey: ['groups'], queryFn: () => api.get<GroupResponse[]>('/groups') })
   const fromClass = Boolean(preset?.slotId ?? task?.slotId)
+  const source = task ?? template
 
   const originalDue = {
-    date: task?.dueAt ? localDateInZone(new Date(task.dueAt), APP_TIMEZONE) : '',
-    time: task?.dueAt ? formatTime(task.dueAt) : '23:59',
+    date: source?.dueAt ? localDateInZone(new Date(source.dueAt), APP_TIMEZONE) : '',
+    time: source?.dueAt ? formatTime(source.dueAt) : '23:59',
   }
   const [dueDate, setDueDate] = useState(originalDue.date)
   const [dueTime, setDueTime] = useState(originalDue.time)
@@ -56,11 +59,16 @@ export function TaskFormDialog({ task, preset, onClose }: Props) {
 
 
   return (
-    <Dialog open onClose={onClose} title={task ? 'Editar tarefa' : 'Nova tarefa'}>
+    <Dialog open onClose={onClose} title={task ? 'Editar tarefa' : template ? 'Duplicar tarefa' : 'Nova tarefa'}>
       <form onSubmit={submit} className="grid gap-3">
+        {template && (
+          <p className="rounded-lg bg-gold-100 px-3 py-2 text-sm">
+            Cópia de “{template.title}”. Troque o <strong>prazo</strong> e a <strong>turma</strong> antes de salvar.
+          </p>
+        )}
         <div>
           <label className="label" htmlFor="tk-title">O que fazer</label>
-          <input id="tk-title" name="title" required maxLength={200} defaultValue={task?.title} className="field" placeholder="Ex.: Ler Moore cap. 3 — plexo braquial" />
+          <input id="tk-title" name="title" required maxLength={200} defaultValue={source?.title} className="field" placeholder="Ex.: Ler Moore cap. 3 — plexo braquial" />
         </div>
         <div className="grid grid-cols-[1fr_8rem] gap-3">
           <div>
@@ -74,7 +82,7 @@ export function TaskFormDialog({ task, preset, onClose }: Props) {
         </div>
         <div>
           <label className="label" htmlFor="tk-disc">Disciplina</label>
-          <select key={disciplines.data ? 'ok' : 'loading'} id="tk-disc" name="disciplineId" className="field" defaultValue={task?.disciplineId ?? preset?.disciplineId ?? ''}>
+          <select key={disciplines.data ? 'ok' : 'loading'} id="tk-disc" name="disciplineId" className="field" defaultValue={source?.disciplineId ?? preset?.disciplineId ?? ''}>
             <option value="">{fromClass ? 'A da aula' : '— Geral —'}</option>
             {disciplines.data?.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
@@ -83,7 +91,7 @@ export function TaskFormDialog({ task, preset, onClose }: Props) {
         </div>
         <div>
           <label className="label" htmlFor="tk-group">Para quem</label>
-          <select key={groups.data ? 'ok' : 'loading'} id="tk-group" name="groupId" className="field" defaultValue={task?.groupId ?? ""}>
+          <select key={groups.data ? 'ok' : 'loading'} id="tk-group" name="groupId" className="field" defaultValue={source?.groupId ?? ""}>
             <option value="">{fromClass ? 'Quem participa da aula' : 'Todos (A e B)'}</option>
             {groups.data
               ?.filter((g) => g.kind !== 'periodo')
@@ -94,7 +102,7 @@ export function TaskFormDialog({ task, preset, onClose }: Props) {
         </div>
         <div>
           <label className="label" htmlFor="tk-desc">Detalhes</label>
-          <textarea id="tk-desc" name="description" rows={3} maxLength={5000} defaultValue={task?.description ?? ''} className="field py-2" />
+          <textarea id="tk-desc" name="description" rows={3} maxLength={5000} defaultValue={source?.description ?? ''} className="field py-2" />
         </div>
         <NotifyOptions choice={choice} editing={Boolean(task)} dateChanged={dueChanged} dateLabel="prazo" />
         <FormError error={save.error} />

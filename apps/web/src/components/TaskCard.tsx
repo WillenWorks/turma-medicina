@@ -1,11 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronRight, MessageCircle, Pencil, Trash2 } from 'lucide-react'
+import { Check, ChevronRight, Copy, MessageCircle, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { TaskResponse } from '@turma/shared'
 import { api } from '../lib/api'
 import { daysUntil, formatDayShort, formatTime, localDateOf } from '../lib/dates'
+import { useUndoableDelete } from '../lib/useUndoableDelete'
+import { ChangeHistory } from './ChangeHistory'
 import { CommentThread } from './CommentThread'
+import { TaskFormDialog } from './TaskFormDialog'
 import { WhatsAppButton } from './WhatsAppButton'
 import { MaterialList } from './Materials'
 
@@ -31,10 +34,8 @@ export function TaskCard({ task, canManage = false, onEdit }: { task: TaskRespon
     },
     onSettled: () => qc.invalidateQueries({ predicate: (q) => ['tasks', 'session-notes', 'discipline'].includes(String(q.queryKey[0])) }),
   })
-  const remove = useMutation({
-    mutationFn: () => api.post('/tasks/delete', undefined, { id: task.id }),
-    onSettled: () => qc.invalidateQueries(),
-  })
+  const remove = useUndoableDelete('tasks')
+  const [duplicating, setDuplicating] = useState(false)
 
   const due = task.dueAt ? dueLabel(task.dueAt, task.done) : null
   const pct = task.audienceCount ? Math.round((task.completedCount / task.audienceCount) * 100) : 0
@@ -95,6 +96,9 @@ export function TaskCard({ task, canManage = false, onEdit }: { task: TaskRespon
             )}
             {canManage && (
               <span className="ml-auto flex">
+                <button type="button" onClick={() => setDuplicating(true)} className="btn-ghost min-h-9 px-2" aria-label="Duplicar tarefa" title="Duplicar">
+                  <Copy size={16} />
+                </button>
                 {onEdit && (
                   <button type="button" onClick={onEdit} className="btn-ghost min-h-9 px-2" aria-label="Editar tarefa">
                     <Pencil size={16} />
@@ -102,7 +106,7 @@ export function TaskCard({ task, canManage = false, onEdit }: { task: TaskRespon
                 )}
                 <button
                   type="button"
-                  onClick={() => window.confirm(`Apagar a tarefa "${task.title}"?`) && remove.mutate()}
+                  onClick={() => window.confirm(`Apagar a tarefa "${task.title}"?`) && remove.mutate({ id: task.id, label: `Tarefa apagada: ${task.title}` })}
                   className="btn-ghost min-h-9 px-2 text-danger"
                   aria-label="Apagar tarefa"
                 >
@@ -114,8 +118,10 @@ export function TaskCard({ task, canManage = false, onEdit }: { task: TaskRespon
           {showComments && (
             <div className="mt-2 border-t border-line pt-3">
               <CommentThread targetType="task" targetId={task.id} placeholder="Dúvida sobre esta tarefa?" />
+              <ChangeHistory type="task" id={task.id} />
             </div>
           )}
+          {duplicating && <TaskFormDialog template={task} onClose={() => setDuplicating(false)} />}
         </div>
       </div>
     </article>

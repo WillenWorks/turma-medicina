@@ -3,16 +3,19 @@ import { checkUpload, MAX_UPLOAD_BYTES, storagePathFor, uploadMimeType } from '@
 import type { CreateMaterialRequest, UpdateMaterialRequest, UploadUrlRequest } from '@turma/shared/schemas'
 import { AppError } from '../lib/errors'
 import { parseMaterialUrl } from '../lib/material-url'
+import { purgeCutoff } from '../lib/history-rules'
 import { quotaError, STORAGE_PATH_PATTERN, STORAGE_QUOTA_BYTES } from '../lib/storage-rules'
 import type { DefaultCatalogRepository } from '../repositories/catalog-repository'
 import type { DefaultMaterialRepository } from '../repositories/material-repository'
 import type { DefaultTaskRepository } from '../repositories/task-repository'
 import type { UserRow } from '../repositories/types'
 import { storageSelfTest, type FileStorage } from '../services/file-storage'
+import { assertRestorable, type HistoryManager } from './history-manager'
 import type { SessionManager } from './session-manager'
 
 /** Links assinados de download valem pouco: quem abre já está logado; o link não deve circular. */
 const DOWNLOAD_LINK_SECONDS = 300
+const PURGE_BATCH = 50
 
 /** Materiais: links (Drive ou site) e arquivos pequenos no Storage (spec 0009). */
 export class MaterialManager {
@@ -22,6 +25,7 @@ export class MaterialManager {
     private readonly catalogRepo: DefaultCatalogRepository,
     private readonly sessionManager: SessionManager,
     private readonly storage: FileStorage,
+    private readonly history?: HistoryManager,
     private readonly log: { error: (obj: unknown, msg: string) => void } = console,
   ) {}
 
@@ -81,6 +85,7 @@ export class MaterialManager {
         sizeBytes: input.sizeBytes ?? null,
         mimeType: input.mimeType ?? null,
       })
+      await this.history?.record(user, 'material', id, 'created')
       return { id }
     }
 
@@ -94,29 +99,61 @@ export class MaterialManager {
       driveFileId: parsed.driveFileId,
       category: input.category ?? (parsed.kind === 'drive_folder' ? 'pastas' : 'outros'),
     })
+    await this.history?.record(user, 'material', id, 'created')
     return { id }
   }
 
-  async update(id: string, input: UpdateMaterialRequest) {
+  async update(user: UserRow, id: string, input: UpdateMaterialRequest) {
     const material = await this.require(id)
-    if (material.kind === 'file') {
-      await this.materialRepo.update(id, { title: input.title, category: input.category, url: null, kind: 'file', driveFileId: null })
-      return { id }
-    }
-    const url = input.url ?? material.url ?? ''
-    const parsed = parseMaterialUrl(url)
+    const isFile = material.kind === 'file'
+    const url = isFile ? null : (input.url ?? material.url ?? '')
+    const parsed = url ? parseMaterialUrl(url) : { kind: 'file', driveFileId: null }
     await this.materialRepo.update(id, { title: input.title, category: input.category, url, kind: parsed.kind, driveFileId: parsed.driveFileId })
+    if (this.history) {
+      const before = this.history.describeMaterial(material)
+      await this.history.recordUpdate(user, 'material', id, before, this.history.describeMaterial({ ...material, title: input.title, category: input.category, url }))
+    }
     return { id }
   }
 
-  async delete(id: string) {
-    const material = await this.require(id)
+  /** O arquivo continua no Storage até passar o prazo de desfazer; `purgeDeletedFiles` remove depois. */
+  async delete(user: UserRow, id: string) {
+    await this.require(id)
     await this.materialRepo.softDelete(id)
-    if (material.storagePath) {
-      // Libera espaço; se falhar, o material já sumiu do site e o arquivo fica órfão (sem acesso: bucket privado).
-      await this.storage.remove(material.storagePath).catch((err: unknown) => this.log.error({ err }, 'falha ao remover arquivo do Storage'))
-    }
+    await this.history?.record(user, 'material', id, 'deleted')
     return { deleted: true }
+  }
+
+  async restore(user: UserRow, id: string) {
+    const material = await this.materialRepo.byIdAny(id)
+    if (!material) {
+      throw new AppError('NOT_FOUND', 'Material não encontrado.')
+    }
+    assertRestorable(material.deletedAt)
+    if (material.filePurgedAt) {
+      throw new AppError('VALIDATION', 'O arquivo já foi removido. Envie de novo.')
+    }
+    await this.materialRepo.restore(id)
+    await this.history?.record(user, 'material', id, 'restored')
+    return { restored: true }
+  }
+
+  /** Processo periódico: tira do Storage os arquivos apagados há mais de 10 min (não dá mais para desfazer). */
+  async purgeDeletedFiles(now = new Date()): Promise<number> {
+    if (!this.storage.enabled) return 0
+    const rows = await this.materialRepo.filesToPurge(purgeCutoff(now), PURGE_BATCH)
+    let purged = 0
+    for (const row of rows) {
+      try {
+        if (row.storagePath) await this.storage.remove(row.storagePath)
+        await this.materialRepo.markPurged(row.id)
+        purged++
+      } catch (err) {
+        // Fica para a próxima rodada; um arquivo com problema não trava os outros.
+        this.log.error({ err, materialId: row.id }, 'falha ao remover arquivo apagado do Storage')
+      }
+    }
+    return purged
   }
 
   /** Link assinado de curta duração para abrir o arquivo (o bucket é privado). */

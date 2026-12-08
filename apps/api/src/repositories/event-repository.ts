@@ -32,6 +32,21 @@ export class DefaultEventRepository {
     return row ?? null
   }
 
+  /** Inclui apagados: desfazer e histórico precisam enxergar o item depois de apagado. */
+  async byIdAny(id: string) {
+    const [row] = await this.db.select().from(events).where(eq(events.id, id))
+    return row ?? null
+  }
+
+  async ownershipAny(id: string) {
+    const [row] = await this.db.select({ visibility: events.visibility, ownerUserId: events.ownerUserId }).from(events).where(eq(events.id, id))
+    return row ?? null
+  }
+
+  async restore(id: string): Promise<void> {
+    await this.db.update(events).set({ deletedAt: null }).where(eq(events.id, id))
+  }
+
   async softDelete(id: string): Promise<void> {
     await this.db.update(events).set({ deletedAt: new Date() }).where(and(eq(events.id, id), isNull(events.deletedAt)))
   }

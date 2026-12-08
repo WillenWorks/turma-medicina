@@ -279,3 +279,16 @@ export interface SearchResponse {
   }[]
   disciplines: { id: string; name: string; shortName: string; code: string; color: string }[]
 }
+
+export const HISTORY_ENTITY_TYPES = ['event', 'task', 'material'] as const
+export type HistoryEntityType = (typeof HISTORY_ENTITY_TYPES)[number]
+export type HistoryAction = 'created' | 'updated' | 'deleted' | 'restored'
+
+/** GET /history (spec 0011): quem mudou o quê, do mais recente ao mais antigo. */
+export interface HistoryEntry {
+  id: string
+  action: HistoryAction
+  userName: string
+  createdAt: string
+  changes: { field: string; before: string | null; after: string | null }[]
+}

@@ -215,6 +215,7 @@ export const materials = pgTable('materials', {
   fileName: text('file_name'),
   sizeBytes: bigint('size_bytes', { mode: 'number' }),
   mimeType: text('mime_type'),
+  filePurgedAt: tz('file_purged_at'),
 })
 
 export const comments = pgTable('comments', {
@@ -257,4 +258,13 @@ export const announcements = pgTable('announcements', {
   groupId: uuid('group_id'),
   sendEmail: boolean('send_email').notNull().default(false),
   createdBy: uuid('created_by').notNull(),
+})
+
+export const changeLog = pgTable('change_log', {
+  ...base,
+  entityType: text('entity_type').notNull(),
+  entityId: uuid('entity_id').notNull(),
+  userId: uuid('user_id').notNull(),
+  action: text('action').notNull(),
+  changes: jsonb('changes').$type<{ field: string; before: string | null; after: string | null }[]>().notNull().default([]),
 })

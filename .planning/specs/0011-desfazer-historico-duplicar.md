@@ -1,6 +1,6 @@
 # Spec 0011 — Edição segura: desfazer, histórico de alterações e duplicar
 
-> Status: aprovado em 08/12/2026 · Épico 0001 · Depende de: 0007
+> Status: implementado em 08/12/2026 · Épico 0001 · Depende de: 0007
 
 ## 1. Desfazer ao apagar
 - Ao apagar prova/evento, tarefa ou material: toast "Prova apagada — **Desfazer**" por 8 s.
@@ -27,3 +27,12 @@
 ## Testes
 - Janela de restauração (dentro/fora dos 10 min, nunca apagado).
 - Diferença legível para o histórico (reaproveita `changedFields` da 0007).
+
+## Notas da implementação
+- O histórico é gravado **logo depois** da mudança, não na mesma transação: os repositórios abrem as próprias
+  transações e não há transação entre repositórios no projeto. Falha ao gravar o histórico vai para o log e
+  não desfaz a mudança (o histórico é secundário).
+- Edição sem mudança real não gera linha. Criar/apagar/desfazer geram linhas sem detalhes.
+- Tarefa: o histórico aparece ao abrir os comentários do cartão; material: no diálogo de edição.
+- Duplicar tarefa não leva a aula de origem (a cópia costuma ser para a outra turma, em outra aula).
+- Limpeza dos arquivos apagados: a cada 10 min (`purgeDeletedFiles`), coluna `materials.file_purged_at`.

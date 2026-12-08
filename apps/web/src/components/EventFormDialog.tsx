@@ -26,25 +26,29 @@ interface Props {
   defaultDate: string
   /** Evento a editar; ausente = criar. */
   event?: AgendaItem | null
+  /** Duplicar: começa preenchido com este evento, mas salva como novo. */
+  template?: AgendaItem | null
   onSaved?: () => void
 }
 
 const DEFAULT_START = '19:00'
 
-export function EventFormDialog({ onClose, role, defaultDate, event, onSaved }: Props) {
+export function EventFormDialog({ onClose, role, defaultDate, event, template, onSaved }: Props) {
   const qc = useQueryClient()
   const editing = Boolean(event)
+  // Valores iniciais: do evento em edição ou do modelo (duplicar).
+  const source = event ?? template
   const publisher = canPublish(role)
-  const [visibility, setVisibility] = useState<Visibility>(event?.visibility ?? (publisher ? 'turma' : 'pessoal'))
+  const [visibility, setVisibility] = useState<Visibility>(source?.visibility ?? (publisher ? 'turma' : 'pessoal'))
   const types: readonly EventType[] = visibility === 'turma' ? EVENT_TYPES : PERSONAL_EVENT_TYPES
 
   // Valores originais (edição) para saber se a data mudou e sugerir o aviso.
   const original = {
-    date: event ? localDateOf(event.startsAt) : defaultDate,
-    start: event && !event.allDay ? formatTime(event.startsAt) : DEFAULT_START,
-    allDay: event?.allDay ?? false,
+    date: source ? localDateOf(source.startsAt) : defaultDate,
+    start: source && !source.allDay ? formatTime(source.startsAt) : DEFAULT_START,
+    allDay: source?.allDay ?? false,
   }
-  const [type, setType] = useState<EventType>((event?.type as EventType | undefined) ?? types[0] ?? 'evento')
+  const [type, setType] = useState<EventType>((source?.type as EventType | undefined) ?? types[0] ?? 'evento')
   const [date, setDate] = useState(original.date)
   const [start, setStart] = useState(original.start)
   const [allDay, setAllDay] = useState(original.allDay)
@@ -94,11 +98,20 @@ export function EventFormDialog({ onClose, role, defaultDate, event, onSaved }: 
   const fieldError = (field: string) => (save.error instanceof ApiError ? save.error.details.find((d) => d.field === field)?.message : undefined)
 
   // key nos selects abaixo: o valor inicial só "pega" depois que as opções carregam.
-  const title = event ? `Editar ${EVENT_TYPE_LABELS[event.type as EventType].toLowerCase()}` : visibility === 'turma' ? 'Publicar na agenda' : 'Novo compromisso pessoal'
+  const title = event
+    ? `Editar ${EVENT_TYPE_LABELS[event.type as EventType].toLowerCase()}`
+    : template
+      ? `Duplicar ${EVENT_TYPE_LABELS[template.type as EventType].toLowerCase()}`
+      : visibility === 'turma' ? 'Publicar na agenda' : 'Novo compromisso pessoal'
 
   return (
     <Dialog open onClose={onClose} title={title}>
       <form onSubmit={submit}>
+        {template && (
+          <p className="mb-3 rounded-lg bg-gold-100 px-3 py-2 text-sm">
+            Cópia de “{template.title}”. Troque a <strong>data</strong> e a <strong>turma</strong> antes de salvar.
+          </p>
+        )}
         {publisher && !editing && (
           <fieldset className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-parchment p-1">
             <legend className="sr-only">Para quem</legend>
@@ -122,7 +135,7 @@ export function EventFormDialog({ onClose, role, defaultDate, event, onSaved }: 
           </div>
           <div>
             <label className="label" htmlFor="ev-title">Título</label>
-            <input id="ev-title" name="title" required maxLength={200} defaultValue={event?.title} className="field" placeholder="Ex.: Revisar membro superior" />
+            <input id="ev-title" name="title" required maxLength={200} defaultValue={source?.title} className="field" placeholder="Ex.: Revisar membro superior" />
             {fieldError('title') && <p className="mt-1 text-sm text-danger">{fieldError('title')}</p>}
           </div>
           <div className="grid grid-cols-[1fr_auto] items-end gap-3">
@@ -143,14 +156,14 @@ export function EventFormDialog({ onClose, role, defaultDate, event, onSaved }: 
               </div>
               <div>
                 <label className="label" htmlFor="ev-end">Fim (opcional)</label>
-                <input id="ev-end" name="end" type="time" defaultValue={event?.endsAt && !event.allDay ? formatTime(event.endsAt) : ''} className="field" />
+                <input id="ev-end" name="end" type="time" defaultValue={source?.endsAt && !source.allDay ? formatTime(source.endsAt) : ''} className="field" />
                 {fieldError('ends_at') && <p className="mt-1 text-sm text-danger">{fieldError('ends_at')}</p>}
               </div>
             </div>
           )}
           <div>
             <label className="label" htmlFor="ev-discipline">Disciplina</label>
-            <select key={disciplines.data ? 'ok' : 'loading'} id="ev-discipline" name="disciplineId" className="field" defaultValue={event?.disciplineId ?? ''}>
+            <select key={disciplines.data ? 'ok' : 'loading'} id="ev-discipline" name="disciplineId" className="field" defaultValue={source?.disciplineId ?? ''}>
               <option value="">— Nenhuma —</option>
               {disciplines.data?.map((d) => (
                 <option key={d.id} value={d.id}>{d.name}</option>
@@ -160,7 +173,7 @@ export function EventFormDialog({ onClose, role, defaultDate, event, onSaved }: 
           {visibility === 'turma' && (
             <div>
               <label className="label" htmlFor="ev-group">Turma</label>
-              <select key={groups.data ? 'ok' : 'loading'} id="ev-group" name="groupId" className="field" defaultValue={event?.groupId ?? ''}>
+              <select key={groups.data ? 'ok' : 'loading'} id="ev-group" name="groupId" className="field" defaultValue={source?.groupId ?? ''}>
                 <option value="">Todo o período</option>
                 {groups.data
                   ?.filter((g) => g.kind !== 'periodo')
@@ -172,7 +185,7 @@ export function EventFormDialog({ onClose, role, defaultDate, event, onSaved }: 
           )}
           <div>
             <label className="label" htmlFor="ev-desc">Detalhes</label>
-            <textarea id="ev-desc" name="description" rows={3} maxLength={5000} defaultValue={event?.description ?? ''} className="field py-2" placeholder="Conteúdo, capítulos, links…" />
+            <textarea id="ev-desc" name="description" rows={3} maxLength={5000} defaultValue={source?.description ?? ''} className="field py-2" placeholder="Conteúdo, capítulos, links…" />
           </div>
           {visibility === 'turma' && <NotifyOptions choice={choice} editing={editing} dateChanged={dateChanged} />}
         </div>

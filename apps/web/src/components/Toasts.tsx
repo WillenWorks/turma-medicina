@@ -8,6 +8,9 @@ export interface Toast {
   body?: string | null
   link?: string | null
   tone?: 'info' | 'success' | 'error'
+  /** Botão no aviso (ex.: "Desfazer"). */
+  action?: { label: string; onClick: () => void }
+  durationMs?: number
 }
 
 const TOAST_MS = 6000
@@ -30,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (toast: Omit<Toast, 'id'> & { id?: string }) => {
       const id = toast.id ?? crypto.randomUUID()
       setToasts((list) => (list.some((t) => t.id === id) ? list : [...list, { ...toast, id }].slice(-MAX_VISIBLE)))
-      timers.current.set(id, setTimeout(() => dismiss(id), TOAST_MS))
+      timers.current.set(id, setTimeout(() => dismiss(id), toast.durationMs ?? TOAST_MS))
     },
     [dismiss],
   )
@@ -74,6 +77,18 @@ function ToastViewport({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id:
             <p className="font-semibold">{t.title}</p>
             {t.body && <p className={`mt-0.5 line-clamp-2 text-sm ${t.tone === 'error' ? 'text-ink-muted' : 'text-ivory/80'}`}>{t.body}</p>}
           </button>
+          {t.action && (
+            <button
+              type="button"
+              onClick={() => {
+                t.action?.onClick()
+                onDismiss(t.id)
+              }}
+              className={`-my-1 min-h-10 shrink-0 rounded-lg px-3 text-sm font-bold underline-offset-2 hover:underline ${t.tone === 'error' ? 'text-brand' : 'text-gold-300'}`}
+            >
+              {t.action.label}
+            </button>
+          )}
           <button type="button" onClick={() => onDismiss(t.id)} className="-mr-1 shrink-0 rounded p-1 opacity-70 hover:opacity-100" aria-label="Fechar aviso">
             <X size={16} />
           </button>
