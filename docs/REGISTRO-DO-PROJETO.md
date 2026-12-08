@@ -217,16 +217,20 @@ do Claude, que roda como `postgres` — tem acesso às tabelas desde a migraçã
 ## 8. Pendências e próximos passos
 
 **Do usuário (operação):**
-1. Configurar **UptimeRobot** (grátis): monitor HTTP(s) em `https://turma-medicina-api.onrender.com/health`, a cada 5 min — passo a passo em `docs/uptimerobot.md`.
-2. Postar provas/tarefas reais antes de divulgar; divulgar com `docs/anuncio-whatsapp.md` (avisar sobre o spam).
-3. Higiene: apagar a chave SMTP antiga no Brevo e `SMTP_USER`/`SMTP_PASS` no Render; apagar o repositório
-   `Willen-Leolatto/turma-medicina`; apagar o print `Captura de tela 2026-12-07 140243.png` da pasta do projeto.
-4. Colocar no Render as chaves do push (`VAPID_*`, ver §5) e as do Storage (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
+1. **UptimeRobot**: monitor corrigido em 08/12 para a URL da API (`https://turma-medicina-api.onrender.com/health`,
+   5 min) — conferir nos logs do Render que chegam chamadas a cada 5 min.
+2. **Push**: chaves no Render ✅; falta ativar e testar num celular de verdade (nenhum aparelho inscrito em 08/12).
+3. Postar provas/tarefas reais antes de divulgar; divulgar com `docs/anuncio-whatsapp.md` (avisar sobre o spam).
+   Pedir à liderança para preencher o **diário de aula** (ele aparece no "Revisar hoje").
+4. Higiene: apagar `SMTP_USER`/`SMTP_PASS` no Render e a chave SMTP antiga no Brevo; apagar o repositório
+   duplicado `Willen-Leolatto/turma-medicina` (só tem os 3 primeiros commits); guardar a senha dos backups num
+   gerenciador e apagar `senha-dos-backups.txt` e `chaves-push-render.txt` da Área de Trabalho.
 5. Pedir à TI da Unifacvest para incluir o Brevo no SPF/DKIM de `unifacvest.edu.br` (tirar e-mails do spam).
 
-**Em andamento:** épico `.planning/epics/0001-qualidade-de-vida.md` (specs 0008–0013) — **concluído em 08/12/2026**.
+**Concluído em 08/12/2026:** épico de qualidade de vida (0008–0013), backup (0014), testes/CI (0015),
+revisão espaçada (0016) — com isso as Fases 1–4 do plano estão entregues.
 
-**Técnicos (Fase 4 do plano e melhorias):**
+**Técnicos (quando o uso pedir):**
 - Upload direto ao Drive (precisa de credencial Google Cloud — ver decisão #8).
 - Se houver mais de uma instância da API: trocar o emissor em memória (`SessionEvents`) por Postgres LISTEN/NOTIFY.
 - Próximos períodos: novo `terms`, grupos e disciplinas (seed/telas preparados para isso).

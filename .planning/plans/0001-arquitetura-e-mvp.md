@@ -127,9 +127,9 @@ Navegação: barra inferior no celular (Hoje · Agenda · Disciplinas · Turma �
 | 7c | Grupos de trabalho por aula: exclusividade no banco, tempo real (SSE), recriar último grupo — spec 0002 | 1 ✅ |
 | 9 | Painel admin: pedidos de acesso, papéis, desvincular, sessões, quem já entrou — spec 0003 | 1 ✅ |
 | 10 | Comentários (aula, tarefa, evento; moderação; ao vivo na aula) + exportar agenda `.ics` (arquivo e link de assinatura) — spec 0004 | 2 ✅ |
-| 11 | Integração Drive (OAuth admin, upload, proxy de download) | 3 |
-| 12 | PWA, notificações, revisão espaçada | 4 |
-| 13 | Deploy (front estático + API + Postgres gerenciado) | após MVP |
+| 11 | Integração Drive (OAuth admin, upload, proxy de download) — adiada: upload pequeno vai ao Supabase Storage (0009), livros por link do Drive | 3 (adiada) |
+| 12 | PWA, notificações, revisão espaçada — specs 0012, 0013, 0016 | 4 ✅ |
+| 13 | Deploy (front estático + API + Postgres gerenciado) — spec 0005; backup diário e CI — specs 0014, 0015 | ✅ |
 
 ## 8. Riscos
 
