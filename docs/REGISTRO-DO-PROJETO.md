@@ -193,11 +193,13 @@ do Claude, que roda como `postgres` — tem acesso às tabelas desde a migraçã
 ## 8. Pendências e próximos passos
 
 **Do usuário (operação):**
-1. Configurar **UptimeRobot** (grátis): monitor HTTP(s) em `https://turma-medicina-api.onrender.com/health`, a cada 5 min.
+1. Configurar **UptimeRobot** (grátis): monitor HTTP(s) em `https://turma-medicina-api.onrender.com/health`, a cada 5 min — passo a passo em `docs/uptimerobot.md`.
 2. Postar provas/tarefas reais antes de divulgar; divulgar com `docs/anuncio-whatsapp.md` (avisar sobre o spam).
 3. Higiene: apagar a chave SMTP antiga no Brevo e `SMTP_USER`/`SMTP_PASS` no Render; apagar o repositório
    `Willen-Leolatto/turma-medicina`; apagar o print `Captura de tela 2026-12-07 140243.png` da pasta do projeto.
 4. Pedir à TI da Unifacvest para incluir o Brevo no SPF/DKIM de `unifacvest.edu.br` (tirar e-mails do spam).
+
+**Em andamento:** épico `.planning/epics/0001-qualidade-de-vida.md` (specs 0008–0013: configurações e tema, materiais com upload, visões da agenda, desfazer/histórico, PWA, push).
 
 **Técnicos (Fase 4 do plano e melhorias):**
 - PWA instalável (manifesto + ícones 192/512 já existem em `apps/web/public`) e notificação push.
