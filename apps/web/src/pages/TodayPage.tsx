@@ -5,6 +5,7 @@ import type { AgendaItem, PaginationData, TaskResponse } from '@turma/shared'
 import { useMe } from '../auth/useMe'
 import { AgendaItemCard } from '../components/AgendaItemCard'
 import { EmptyState, ErrorState, Skeleton } from '../components/States'
+import { InstallApp } from '../components/InstallApp'
 import { TaskCard } from '../components/TaskCard'
 import { api } from '../lib/api'
 import { formatDayLong, localDateOf, rangeDays, relativeDay, todayLocal } from '../lib/dates'
@@ -42,6 +43,8 @@ export function TodayPage() {
           {greeting()}, {me?.user.name.split(' ')[0]}
         </h1>
       </header>
+
+      <InstallApp dismissible />
 
       {agenda.isLoading && <Skeleton />}
       {agenda.isError && <ErrorState error={agenda.error} onRetry={() => void agenda.refetch()} />}

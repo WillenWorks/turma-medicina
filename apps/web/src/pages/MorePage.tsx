@@ -1,17 +1,23 @@
 import { CalendarCog, LogOut, Settings, ShieldCheck, Users } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ROLE_LABELS, canPublish } from '@turma/shared'
 import { useMe, useRefreshMe } from '../auth/useMe'
 import { RoleBadge } from '../components/RoleBadge'
+import { InstallApp } from '../components/InstallApp'
 import { api } from '../lib/api'
+import { clearOfflineData } from '../lib/offline-cache'
 
 export function MorePage() {
   const { data: me } = useMe()
   const refresh = useRefreshMe()
+  const qc = useQueryClient()
   if (!me) return null
 
   async function logout() {
     await api.post('/auth/logout')
+    // Os dados guardados para uso sem internet saem junto com a conta.
+    clearOfflineData(qc)
     await refresh()
   }
 
@@ -33,6 +39,8 @@ export function MorePage() {
           <dd>{me.student?.groups.map((g) => g.code).join(' · ') || '—'}</dd>
         </dl>
       </section>
+
+      <InstallApp />
 
       <Link to="/configuracoes" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-brand">
         <Settings size={20} aria-hidden /> Configurações

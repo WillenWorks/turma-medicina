@@ -29,6 +29,10 @@ async function request<T>(method: 'GET' | 'POST', path: string, opts: { query?: 
       url.searchParams.set(k, v)
     }
   }
+  // Sem internet o site mostra a cópia guardada; mudar algo precisa do servidor.
+  if (method === 'POST' && !navigator.onLine) {
+    throw new ApiError('Sem conexão. Tente de novo quando a internet voltar.', 0, 'OFFLINE')
+  }
   let res: Response
   try {
     res = await fetch(url, {

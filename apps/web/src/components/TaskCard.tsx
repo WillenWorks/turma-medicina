@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import type { TaskResponse } from '@turma/shared'
 import { api } from '../lib/api'
 import { daysUntil, formatDayShort, formatTime, localDateOf } from '../lib/dates'
+import { useOnline } from '../lib/offline-cache'
 import { useUndoableDelete } from '../lib/useUndoableDelete'
 import { ChangeHistory } from './ChangeHistory'
 import { CommentThread } from './CommentThread'
@@ -26,6 +27,7 @@ function dueLabel(dueAt: string, done: boolean) {
 export function TaskCard({ task, canManage = false, onEdit }: { task: TaskResponse; canManage?: boolean; onEdit?: () => void }) {
   const qc = useQueryClient()
   const [showComments, setShowComments] = useState(false)
+  const online = useOnline()
   // Atualização otimista: o check muda na hora; se a API falhar, os dados voltam no refetch.
   const toggle = useMutation({
     mutationFn: (done: boolean) => api.post('/tasks/complete', { done }, { id: task.id }),
@@ -51,7 +53,9 @@ export function TaskCard({ task, canManage = false, onEdit }: { task: TaskRespon
           aria-checked={task.done}
           aria-label={task.done ? `Desmarcar "${task.title}"` : `Marcar "${task.title}" como feita`}
           onClick={() => toggle.mutate(!task.done)}
-          className={`mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+          disabled={!online}
+          title={online ? undefined : 'Sem conexão'}
+          className={`mt-0.5 flex size-11 disabled:cursor-not-allowed disabled:opacity-60 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
             task.done ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-line bg-surface text-transparent hover:border-teal-500'
           }`}
         >

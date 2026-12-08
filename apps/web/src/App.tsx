@@ -32,7 +32,8 @@ export function App() {
       </div>
     )
   }
-  if (me.isError) {
+  // Com a cópia guardada (sem internet / servidor acordando), segue mostrando o site.
+  if (me.isError && me.data === undefined) {
     return (
       <div className="mx-auto max-w-md p-6">
         <ErrorState error={me.error} onRetry={() => void me.refetch()} />

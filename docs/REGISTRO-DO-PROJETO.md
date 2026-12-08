@@ -50,6 +50,7 @@ As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de S
 | `0009` | **Materiais**: categorias (pastas do Drive primeiro), editar, **upload de arquivos ≤ 10 MB** direto ao Supabase Storage (bucket privado `materiais`, abre por link assinado de 5 min); livros continuam como link do Drive; Admin → Arquivos mostra o espaço (teto 800 MB) e testa o Storage |
 | `0010` | **Agenda** em Lista / Dia / Semana / Mês (`?visao=&data=&disciplina=`), padrão nas Configurações; **filtro por disciplina** (chips); **busca** (`/buscar`, lupa no topo) em provas, tarefas, materiais e disciplinas, sem acentos |
 | `0011` | **Desfazer** ao apagar prova/evento, tarefa ou material (aviso com botão por 8 s; API aceita até 10 min), **histórico de alterações** (`change_log`, `GET /history`) e **duplicar** prova/evento e tarefa |
+| `0012` | **App instalável** (manifesto, ícones, cartão "Instalar" em Hoje/Mais, passo a passo do iPhone), **service worker** (`/sw.js`, aviso "Nova versão — Atualizar"), **uso sem internet** (cópia dos dados no aparelho por 7 dias, faixa "Sem conexão") e **contador de não lidos no ícone** |
 | `0007` | **Editar provas/eventos** (antes só apagar); caixas **"Avisar a turma"** e **"Enviar por e-mail"** ao criar/editar eventos e tarefas; aviso de alteração com "nova data (antes: …)"; lembretes voltam a sair quando a data muda |
 
 Telas (`apps/web/src/pages`): Login, Confirmar matrícula, Hoje, Agenda, Aula, Tarefas, Disciplinas, Disciplina,
@@ -124,6 +125,7 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 27 | Arquivos **só pequenos** (≤ 10 MB) no Supabase Storage; livros e grandes por **link do Drive** | Plano grátis tem 1 GB; o navegador envia direto ao Storage por link assinado (nada passa por Vercel/Render, que têm limite de corpo e banda). Bucket privado: só abre quem está logado, por link de 5 min. Sem chaves no Render, o upload fica desligado e só links funcionam |
 | 28 | Extensões/funções no Supabase são criadas **pelo admin (conector)** antes do deploy; a migração fica condicional | A API conecta como `turma_api` (dono das tabelas, sem superusuário): `CREATE EXTENSION` ou trocar dono de função falhariam no deploy |
 | 29 | Desfazer por **soft delete + prazo de 10 min**; arquivo do Storage só sai depois do prazo (limpeza periódica) | Restaurar é só zerar `deleted_at`; apagar o arquivo na hora impediria o desfazer de material |
+| 30 | Service worker e cópia offline **escritos à mão**; o service worker **nunca** guarda `/api` | Controle total do que fica no aparelho (LGPD) e nada de dependência nova; a cópia de dados é a do próprio usuário, apagada ao sair |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
 ---
@@ -195,6 +197,11 @@ do Claude, que roda como `postgres` — tem acesso às tabelas desde a migraçã
 - **Ferramentas do Claude no Windows:** heredoc/`node -e` às vezes engolem `\\` e crases em código — conferir arquivos com regex ou template strings após editar por shell (preferir a ferramenta de edição).
 - **SSE atrás do repasse do Vercel** pode ser cortado; o site recai em atualização a cada 30–60 s (funciona igual, só mais devagar).
 - **Seed** não recria a grade se ela já existe (proteção para não apagar edições e grupos).
+- **`.env` local tem `NODE_ENV=development`** e o Vite lê o `.env` da raiz: build local sai em modo dev (sem
+  service worker). Para testar o PWA, buildar com `NODE_ENV=production VITE_API_URL=/api` (no Git Bash, com
+  `MSYS_NO_PATHCONV=1`, senão `/api` vira `C:/Program Files/Git/api`).
+- **Service worker em cache:** se um bug de cache aparecer em produção, publicar de novo resolve (o `sw.js`
+  muda a cada deploy e o site oferece "Atualizar"); o `sw.js` nunca guarda `/api`.
 
 ---
 
@@ -210,7 +217,7 @@ do Claude, que roda como `postgres` — tem acesso às tabelas desde a migraçã
 **Em andamento:** épico `.planning/epics/0001-qualidade-de-vida.md` (specs 0008–0013: configurações e tema, materiais com upload, visões da agenda, desfazer/histórico, PWA, push).
 
 **Técnicos (Fase 4 do plano e melhorias):**
-- PWA instalável (manifesto + ícones 192/512 já existem em `apps/web/public`) e notificação push.
+- Notificação push (spec 0013; o PWA da 0012 já está no ar).
 - Sugestão de revisão espaçada (D+1, D+7, D+30) a partir do diário de aula.
 - Upload direto ao Drive (precisa de credencial Google Cloud — ver decisão #8).
 - Backup periódico do banco (o plano free do Supabase não oferece restauração).

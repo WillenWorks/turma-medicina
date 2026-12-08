@@ -10,7 +10,7 @@
 | 2 | `0009` | **Materiais por disciplina**: categorias, editar, **upload de arquivos pequenos** (≤ 10 MB, Supabase Storage); livros e arquivos grandes continuam por link do Drive | — | ✅ publicado 08/12 (upload liga com as chaves no Render) |
 | 3 | `0010` | **Agenda**: visões Lista / Dia / Semana / Mês, **filtro por disciplina**, **busca** (provas, tarefas, materiais) | 0008 (visão padrão) | ✅ publicado 08/12 |
 | 4 | `0011` | **Edição segura**: **desfazer** ao apagar, **histórico de alterações**, **duplicar** prova/evento/tarefa | 0007 | ✅ publicado 08/12 |
-| 5 | `0012` | **App instalável (PWA)**: manifesto, instalar, **funciona sem internet** (consulta), aviso de nova versão, **contador no ícone** | — | a fazer |
+| 5 | `0012` | **App instalável (PWA)**: manifesto, instalar, **funciona sem internet** (consulta), aviso de nova versão, **contador no ícone** | — | ✅ publicado 08/12 |
 | 6 | `0013` | **Push** + **canais por tipo de aviso** (site/e-mail/push), **silêncio noturno**, **lembretes à escolha**, **resumo diário** | 0008, 0012 | a fazer |
 
 Pré-requisito de operação (do usuário): **UptimeRobot** no `/health` — sem ele a API do Render dorme e lembretes,

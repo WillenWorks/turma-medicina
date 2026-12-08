@@ -5,6 +5,7 @@ import { canPublish } from '@turma/shared'
 import { RoleBadge } from './RoleBadge'
 import { useMe } from '../auth/useMe'
 import { Brasao } from './Brasao'
+import { OfflineBanner, UpdatePrompt, useAppBadge } from './AppStatus'
 
 const NAV = [
   { to: '/', label: 'Hoje', icon: Home, end: true },
@@ -18,6 +19,7 @@ export function AppShell() {
   const { data: me } = useMe()
   const subgroup = me?.student?.groups.find((g) => g.kind === 'subturma')?.code
   const unread = useNotificationFeed()
+  useAppBadge(unread)
   const badge = unread > 99 ? '99+' : String(unread)
   // No desktop há espaço: a barra lateral mostra também as telas que no celular ficam em Mais.
   const sideNav = [
@@ -90,6 +92,8 @@ export function AppShell() {
           </Link>
         </header>
 
+        <OfflineBanner />
+        <UpdatePrompt />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-28 md:px-8 md:pt-8 md:pb-10">
           <Outlet />
         </main>
