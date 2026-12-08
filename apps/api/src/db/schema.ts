@@ -284,3 +284,12 @@ export const changeLog = pgTable('change_log', {
   action: text('action').notNull(),
   changes: jsonb('changes').$type<{ field: string; before: string | null; after: string | null }[]>().notNull().default([]),
 })
+
+/** Revisão espaçada (spec 0016): marcas "revisado" por pessoa, disciplina, data da aula e etapa. */
+export const reviewMarks = pgTable('review_marks', {
+  ...base,
+  userId: uuid('user_id').notNull(),
+  disciplineId: uuid('discipline_id').notNull(),
+  classDate: date('class_date').notNull(),
+  step: text('step').notNull(),
+})

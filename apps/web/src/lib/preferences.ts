@@ -43,8 +43,10 @@ export function usePreferences() {
     onError: (_err, _patch, ctx) => {
       if (ctx?.previous) qc.setQueryData(ME_KEY, ctx.previous)
     },
-    onSuccess: (res) => {
+    onSuccess: (res, patch) => {
       qc.setQueryData<MeResponse | null>(ME_KEY, (old) => (old ? { ...old, user: { ...old.user, preferences: res.preferences } } : old))
+      // Revisões sugeridas dependem das etapas escolhidas (spec 0016).
+      if (patch.study) void qc.invalidateQueries({ queryKey: ['reviews'] })
     },
   })
 

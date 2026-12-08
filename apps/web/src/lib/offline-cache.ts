@@ -8,7 +8,7 @@ export const OFFLINE_MAX_AGE_MS = 7 * 24 * 60 * 60_000
 const SAVE_DELAY_MS = 1000
 
 /** Consultas da própria pessoa que valem a pena ter sem rede. Admin, busca, histórico e comentários ficam de fora. */
-const PERSISTED = new Set(['me', 'agenda', 'agenda-lista', 'tasks', 'disciplines', 'discipline', 'groups', 'notifications', 'session'])
+const PERSISTED = new Set(['me', 'agenda', 'agenda-lista', 'tasks', 'disciplines', 'discipline', 'groups', 'notifications', 'session', 'reviews'])
 
 export function shouldPersistQuery(key: QueryKey): boolean {
   return typeof key[0] === 'string' && PERSISTED.has(key[0])

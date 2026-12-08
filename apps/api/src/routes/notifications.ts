@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { createAnnouncementRequest, listNotificationsRequest, markNotificationsReadRequest, preferencesRequest, pushSubscribeRequest } from '@turma/shared/schemas'
+import { createAnnouncementRequest, listNotificationsRequest, markNotificationsReadRequest, markReviewRequest, preferencesRequest, pushSubscribeRequest } from '@turma/shared/schemas'
 import type { Container } from '../container'
 import { parse } from '../lib/validate'
 import { requireActive, requirePublisher } from '../plugins/auth'
@@ -34,6 +34,17 @@ export function notificationRoutes(app: FastifyInstance, c: Container) {
   app.post('/me/preferences', async (request) => {
     const user = requireActive(request)
     return c.preferencesManager.update(user, parse(preferencesRequest, request.body))
+  })
+
+  // ---- Revisão espaçada (spec 0016) ----
+  app.get('/reviews/today', async (request) => {
+    const user = requireActive(request)
+    return c.reviewManager.today(user)
+  })
+
+  app.post('/reviews/mark', async (request) => {
+    const user = requireActive(request)
+    return c.reviewManager.mark(user, parse(markReviewRequest, request.body))
   })
 
   // ---- Push (spec 0013) ----

@@ -15,6 +15,8 @@ import { SearchManager } from './managers/search-manager'
 import { HistoryManager } from './managers/history-manager'
 import { DigestManager } from './managers/digest-manager'
 import { PushManager } from './managers/push-manager'
+import { ReviewManager } from './managers/review-manager'
+import { DefaultReviewRepository } from './repositories/review-repository'
 import { DefaultPushRepository } from './repositories/push-repository'
 import { DisabledPushSender, WebPushSender } from './services/push-sender'
 import { vapidSubject } from './lib/channel-rules'
@@ -126,6 +128,7 @@ export function createContainer(config: AppConfig) {
     pushManager,
     digestManager: new DigestManager(notificationRepo, users, agendaManager, taskManager, mailer, pushManager, config.WEB_ORIGIN),
     preferencesManager: new PreferencesManager(users),
+    reviewManager: new ReviewManager(new DefaultReviewRepository(db), agendaManager),
     commentManager: new CommentManager(new DefaultCommentRepository(db), taskRepo, eventRepo, catalogRepo, sessionManager),
     calendarManager: new CalendarManager(agendaManager, taskManager, catalogRepo, users, config.PUBLIC_API_URL),
   }

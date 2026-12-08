@@ -1,6 +1,6 @@
-import { Bell, CalendarDays, Check, Monitor, Moon, Palette, Sun, Type } from 'lucide-react'
+import { Bell, BookOpenCheck, CalendarDays, Check, Monitor, Moon, Palette, Sun, Type } from 'lucide-react'
 import { Link } from 'react-router'
-import { AGENDA_VIEW_LABELS, AGENDA_VIEWS, TEXT_SIZE_LABELS, TEXT_SIZES, THEME_LABELS, THEMES, type Preferences, type Theme } from '@turma/shared'
+import { AGENDA_VIEW_LABELS, AGENDA_VIEWS, REVIEW_STEP_LABELS, REVIEW_STEPS, TEXT_SIZE_LABELS, TEXT_SIZES, THEME_LABELS, THEMES, type Preferences, type Theme } from '@turma/shared'
 import { useMe } from '../auth/useMe'
 import { FormError } from '../components/Dialog'
 import { NotificationSettings } from '../components/NotificationSettings'
@@ -77,6 +77,40 @@ export function SettingsPage() {
           render={(v) => AGENDA_VIEW_LABELS[v]}
         />
         <p className="-mt-2 text-xs text-ink-muted">É a visão que abre ao entrar na Agenda. Lá você ainda pode trocar a qualquer momento.</p>
+      </section>
+
+      <section className="card p-4">
+        <h2 className="flex items-center gap-2 text-xl">
+          <BookOpenCheck size={20} className="text-gold-700" aria-hidden /> Estudo
+        </h2>
+        <label className="mt-3 flex min-h-11 items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-1 size-5 accent-emerald-700"
+            checked={prefs.study.reviews}
+            onChange={(e) => set({ study: { ...prefs.study, reviews: e.target.checked } })}
+          />
+          <span>
+            Sugerir revisões em Hoje
+            <span className="block text-sm text-ink-muted">Lembra de rever cada aula alguns dias depois dela, com o resumo do diário.</span>
+          </span>
+        </label>
+        <fieldset className="mt-1 flex flex-wrap gap-x-6 pl-8" disabled={!prefs.study.reviews}>
+          <legend className="sr-only">Quando revisar</legend>
+          {REVIEW_STEPS.map((step) => (
+            <label key={step} className="flex min-h-10 items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-5 accent-emerald-700"
+                checked={prefs.study.steps.includes(step)}
+                onChange={(e) =>
+                  set({ study: { ...prefs.study, steps: REVIEW_STEPS.filter((s) => (s === step ? e.target.checked : prefs.study.steps.includes(s))) } })
+                }
+              />
+              {REVIEW_STEP_LABELS[step]} depois
+            </label>
+          ))}
+        </fieldset>
       </section>
 
       <section className="card p-4">

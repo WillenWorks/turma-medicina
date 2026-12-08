@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { EVENT_TYPES, SESSION_STATUSES, SLOT_KINDS, VISIBILITIES } from './academic'
 import { MATERIAL_CATEGORIES, MAX_UPLOAD_BYTES } from './materials'
-import { AGENDA_VIEWS, EMAIL_MODES, EXAM_REMINDERS, NOTIFICATION_CATEGORIES, TASK_REMINDERS, TEXT_SIZES, THEMES, TIME_PATTERN } from './preferences'
+import { AGENDA_VIEWS, EMAIL_MODES, EXAM_REMINDERS, NOTIFICATION_CATEGORIES, REVIEW_STEPS, TASK_REMINDERS, TEXT_SIZES, THEMES, TIME_PATTERN } from './preferences'
 import { ROLES } from './roles'
 
 export const googleLoginRequest = z.object({
@@ -279,9 +279,20 @@ export const preferencesRequest = z.strictObject({
   theme: z.enum(THEMES).optional(),
   textSize: z.enum(TEXT_SIZES).optional(),
   agendaView: z.enum(AGENDA_VIEWS).optional(),
+  study: z.strictObject({ reviews: z.boolean(), steps: z.array(z.enum(REVIEW_STEPS)).max(3) }).optional(),
 })
 
 export type PreferencesRequest = z.infer<typeof preferencesRequest>
+
+/** Marcar/desmarcar uma revisão (spec 0016). */
+export const markReviewRequest = z.object({
+  disciplineId: z.uuid('discipline_id is required'),
+  classDate: z.iso.date('class_date is required'),
+  step: z.enum(REVIEW_STEPS),
+  done: z.boolean(),
+})
+
+export type MarkReviewRequest = z.infer<typeof markReviewRequest>
 
 /** Inscrição de push do navegador (PushSubscription.toJSON()). */
 export const pushSubscribeRequest = z.object({

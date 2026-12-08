@@ -6,6 +6,7 @@ import { useMe } from '../auth/useMe'
 import { AgendaItemCard } from '../components/AgendaItemCard'
 import { EmptyState, ErrorState, Skeleton } from '../components/States'
 import { InstallApp } from '../components/InstallApp'
+import { ReviewsToday } from '../components/ReviewsToday'
 import { TaskCard } from '../components/TaskCard'
 import { api } from '../lib/api'
 import { formatDayLong, localDateOf, rangeDays, relativeDay, todayLocal } from '../lib/dates'
@@ -67,6 +68,9 @@ export function TodayPage() {
                 ))}
               </ol>
             )}
+            <div className="mt-6">
+              <ReviewsToday />
+            </div>
           </section>
 
           <section aria-labelledby="provas" className="lg:sticky lg:top-8 lg:self-start">

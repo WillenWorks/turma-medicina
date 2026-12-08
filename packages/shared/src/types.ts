@@ -304,3 +304,23 @@ export interface PushDeviceResponse {
   createdAt: string
   lastSuccessAt: string | null
 }
+
+/** Revisão sugerida para hoje (spec 0016). */
+export interface ReviewItem {
+  disciplineId: string
+  disciplineShortName: string
+  color: string | null
+  classDate: string
+  step: import('./preferences').ReviewStep
+  dueDate: string
+  overdue: boolean
+  /** Começo do diário daquela aula, se houver. */
+  summary: string | null
+  /** Primeira aula do dia (link "Ver aula"). */
+  slotId: string
+}
+
+export interface ReviewsTodayResponse {
+  items: ReviewItem[]
+  more: number
+}

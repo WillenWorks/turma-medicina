@@ -54,6 +54,7 @@ As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de S
 | `0013` | **Notificações no celular (push)** com teste e lista de aparelhos; **canais por tipo de aviso** (e-mail na hora / no resumo / não; celular sim/não); **silêncio noturno**; **lembretes à escolha** (3 dias, 1 dia, manhã do dia); **resumo diário às 20:00** |
 | `0014` | **Backup diário cifrado** do banco (GitHub Actions, usuário só-leitura `turma_backup`, artefatos 30/90 dias) e restauração local testada — `docs/backup.md` |
 | `0015` | **Testes contra Postgres** (`npm run test:int`: migrações do zero, RLS, espelho do schema, avisos, tarefas, push, busca) e **CI** no GitHub a cada push |
+| `0016` | **Revisão espaçada**: cartão "Revisar hoje" em Hoje (aulas de 1 dia, 1 semana e 1 mês atrás, com o diário), marcar revisado; Configurações → Estudo |
 | `0007` | **Editar provas/eventos** (antes só apagar); caixas **"Avisar a turma"** e **"Enviar por e-mail"** ao criar/editar eventos e tarefas; aviso de alteração com "nova data (antes: …)"; lembretes voltam a sair quando a data muda |
 
 Telas (`apps/web/src/pages`): Login, Confirmar matrícula, Hoje, Agenda, Aula, Tarefas, Disciplinas, Disciplina,
@@ -226,7 +227,6 @@ do Claude, que roda como `postgres` — tem acesso às tabelas desde a migraçã
 **Em andamento:** épico `.planning/epics/0001-qualidade-de-vida.md` (specs 0008–0013) — **concluído em 08/12/2026**.
 
 **Técnicos (Fase 4 do plano e melhorias):**
-- Sugestão de revisão espaçada (D+1, D+7, D+30) a partir do diário de aula.
 - Upload direto ao Drive (precisa de credencial Google Cloud — ver decisão #8).
 - Se houver mais de uma instância da API: trocar o emissor em memória (`SessionEvents`) por Postgres LISTEN/NOTIFY.
 - Próximos períodos: novo `terms`, grupos e disciplinas (seed/telas preparados para isso).

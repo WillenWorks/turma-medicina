@@ -68,14 +68,28 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   digest: { tomorrow: false, email: true, push: true },
 }
 
+// ---- Estudo: revisão espaçada (spec 0016) ----
+export const REVIEW_STEPS = ['1d', '7d', '30d'] as const
+export type ReviewStep = (typeof REVIEW_STEPS)[number]
+export const REVIEW_STEP_DAYS: Record<ReviewStep, number> = { '1d': 1, '7d': 7, '30d': 30 }
+export const REVIEW_STEP_LABELS: Record<ReviewStep, string> = { '1d': '1 dia', '7d': '1 semana', '30d': '1 mês' }
+
+export interface StudyPreferences {
+  reviews: boolean
+  steps: ReviewStep[]
+}
+
+export const DEFAULT_STUDY_PREFERENCES: StudyPreferences = { reviews: true, steps: ['1d', '7d', '30d'] }
+
 export interface Preferences {
   theme: Theme
   textSize: TextSize
   agendaView: AgendaView
   notifications: NotificationPreferences
+  study: StudyPreferences
 }
 
-export const DEFAULT_PREFERENCES: Preferences = { theme: 'auto', textSize: 'normal', agendaView: 'semana', notifications: DEFAULT_NOTIFICATION_PREFERENCES }
+export const DEFAULT_PREFERENCES: Preferences = { theme: 'auto', textSize: 'normal', agendaView: 'semana', notifications: DEFAULT_NOTIFICATION_PREFERENCES, study: DEFAULT_STUDY_PREFERENCES }
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback)
@@ -103,6 +117,12 @@ export function resolveNotificationPreferences(stored: unknown): NotificationPre
   }
 }
 
+export function resolveStudyPreferences(stored: unknown): StudyPreferences {
+  const s = obj(stored)
+  const d = DEFAULT_STUDY_PREFERENCES
+  return { reviews: bool(s.reviews, d.reviews), steps: subset(REVIEW_STEPS, s.steps, d.steps) }
+}
+
 const pick = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T =>
   typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback
 
@@ -114,6 +134,7 @@ export function resolvePreferences(stored: unknown): Preferences {
     textSize: pick(TEXT_SIZES, s.textSize, DEFAULT_PREFERENCES.textSize),
     agendaView: pick(AGENDA_VIEWS, s.agendaView, DEFAULT_PREFERENCES.agendaView),
     notifications: resolveNotificationPreferences(s.notifications),
+    study: resolveStudyPreferences(s.study),
   }
 }
 
