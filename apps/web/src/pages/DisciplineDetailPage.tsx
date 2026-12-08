@@ -71,7 +71,7 @@ export function DisciplineDetailPage() {
               <h2 id="mats" className="text-2xl">Materiais</h2>
               {canManage && <AddMaterialButton target={{ disciplineId: d.id }} />}
             </div>
-            {d.materials.length ? <MaterialList materials={d.materials} canManage={canManage} /> : <p className="text-sm text-ink-muted">Nenhum material ainda.</p>}
+            {d.materials.length ? <MaterialList materials={d.materials} canManage={canManage} grouped /> : <p className="text-sm text-ink-muted">Nenhum material ainda.</p>}
           </section>
 
           <section aria-labelledby="tarefas">

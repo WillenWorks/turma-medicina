@@ -1,6 +1,6 @@
 # Spec 0009 — Materiais por disciplina: categorias, edição e upload de arquivos pequenos
 
-> Status: aprovado em 08/12/2026 · Épico 0001 · Depende de: 0003
+> Status: implementado em 08/12/2026 · Épico 0001 · Depende de: 0003
 
 ## Contexto
 Links do Drive por disciplina já existem (0003). Livros de Medicina têm ~20 MB: continuam **no Drive, por link**

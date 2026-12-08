@@ -1,4 +1,5 @@
 import type { EventType, GroupKind, SessionStatus, SlotKind, Visibility } from './academic'
+import type { MaterialCategory } from './materials'
 import type { Preferences } from './preferences'
 import type { Role } from './roles'
 
@@ -131,13 +132,18 @@ export interface ProfessorResponse {
   name: string
 }
 
-export type MaterialKind = 'drive_file' | 'drive_folder' | 'link'
+export type MaterialKind = 'drive_file' | 'drive_folder' | 'link' | 'file'
 
 export interface MaterialResponse {
   id: string
   title: string
-  url: string
+  /** Link externo; nulo para arquivo enviado (abre por /materials/open?id=). */
+  url: string | null
   kind: MaterialKind
+  category: MaterialCategory
+  fileName: string | null
+  sizeBytes: number | null
+  mimeType: string | null
   disciplineId: string | null
   slotId: string | null
   sessionDate: string | null

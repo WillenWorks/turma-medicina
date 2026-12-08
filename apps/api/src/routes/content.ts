@@ -8,7 +8,9 @@ import {
   reviewAccessRequest,
   sessionKey,
   setRoleRequest,
+  updateMaterialRequest,
   updateTaskRequest,
+  uploadUrlRequest,
   upsertClassLogRequest,
 } from '@turma/shared/schemas'
 import type { Container } from '../container'
@@ -66,15 +68,43 @@ export function contentRoutes(app: FastifyInstance, c: Container) {
     return c.notesManager.disciplineDetail(user, id)
   })
 
+  app.post('/materials/upload-url', async (request) => {
+    requirePublisher(request)
+    return c.materialManager.uploadUrl(parse(uploadUrlRequest, request.body))
+  })
+
   app.post('/materials/create', async (request) => {
     const user = requirePublisher(request)
-    return c.notesManager.createMaterial(user, parse(createMaterialRequest, request.body))
+    return c.materialManager.create(user, parse(createMaterialRequest, request.body))
+  })
+
+  app.post('/materials/update', async (request) => {
+    requirePublisher(request)
+    const { id } = parse(idQuery, request.query)
+    return c.materialManager.update(id, parse(updateMaterialRequest, request.body))
   })
 
   app.post('/materials/delete', async (request) => {
     requirePublisher(request)
     const { id } = parse(idQuery, request.query)
-    return c.notesManager.deleteMaterial(id)
+    return c.materialManager.delete(id)
+  })
+
+  /** Arquivo enviado: redireciona para um link assinado de 5 min (bucket privado, só quem está logado abre). */
+  app.get('/materials/open', async (request, reply) => {
+    requireActive(request)
+    const { id } = parse(idQuery, request.query)
+    return reply.redirect(await c.materialManager.openUrl(id))
+  })
+
+  app.get('/admin/storage', async (request) => {
+    requireAdmin(request)
+    return c.materialManager.usage()
+  })
+
+  app.post('/admin/storage/test', async (request) => {
+    requireAdmin(request)
+    return c.materialManager.selfTest()
   })
 
   // Painel do admin -------------------------------------------------------------

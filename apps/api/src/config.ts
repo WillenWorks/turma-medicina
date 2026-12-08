@@ -43,6 +43,12 @@ const schema = z.object({
   SMTP_USER: z.string().default(''),
   SMTP_PASS: z.string().default(''),
   MAIL_FROM: z.string().default(''),
+  /** Supabase Storage (spec 0009): sem as duas, o envio de arquivos fica desligado (só links). */
+  SUPABASE_URL: z.string().default(''),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().default(''),
+  STORAGE_BUCKET: z.string().default('materiais'),
+  /** Só em desenvolvimento, quando não há Supabase: pasta local dos arquivos. */
+  LOCAL_UPLOAD_DIR: z.string().default(resolve(import.meta.dirname, '../../../data/uploads')),
 })
 
 export type AppConfig = z.infer<typeof schema>

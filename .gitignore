@@ -8,3 +8,6 @@ coverage/
 .vite/
 # Dados pessoais de alunos (LGPD) — nunca versionar
 data/private/
+
+# Arquivos enviados em desenvolvimento (produção usa o Supabase Storage)
+data/uploads/

@@ -10,6 +10,8 @@ import { CalendarManager } from './managers/calendar-manager'
 import { CommentManager } from './managers/comment-manager'
 import { NotificationManager } from './managers/notification-manager'
 import { PreferencesManager } from './managers/preferences-manager'
+import { MaterialManager } from './managers/material-manager'
+import { DisabledFileStorage, LocalDiskStorage, SupabaseFileStorage } from './services/file-storage'
 import { DefaultNotificationRepository } from './repositories/notification-repository'
 import { EmailLoginManager } from './managers/email-login-manager'
 import { DefaultEmailCodeRepository } from './repositories/email-code-repository'
@@ -63,6 +65,12 @@ export function createContainer(config: AppConfig) {
   const materialRepo = new DefaultMaterialRepository(db)
   const taskManager = new TaskManager(taskRepo, materialRepo, catalogRepo, sessionManager, notificationManager)
   const eventRepo = new DefaultEventRepository(db)
+  const fileStorage =
+    config.SUPABASE_URL && config.SUPABASE_SERVICE_ROLE_KEY
+      ? new SupabaseFileStorage(config.SUPABASE_URL, config.SUPABASE_SERVICE_ROLE_KEY, config.STORAGE_BUCKET)
+      : config.NODE_ENV === 'development'
+        ? new LocalDiskStorage(config.LOCAL_UPLOAD_DIR, config.PUBLIC_API_URL, config.SESSION_SECRET)
+        : new DisabledFileStorage()
   const agendaManager = new AgendaManager(agendaRepo, catalogRepo, APP_TZ)
 
   const authManager = new AuthManager({
@@ -91,7 +99,9 @@ export function createContainer(config: AppConfig) {
     scheduleManager: new ScheduleManager(scheduleRepo, catalogRepo, roomRepo),
     sessionManager,
     taskManager,
-    notesManager: new NotesManager(new DefaultClassLogRepository(db), materialRepo, taskRepo, catalogRepo, sessionManager, taskManager),
+    fileStorage,
+    materialManager: new MaterialManager(materialRepo, taskRepo, catalogRepo, sessionManager, fileStorage),
+    notesManager: new NotesManager(new DefaultClassLogRepository(db), materialRepo, catalogRepo, sessionManager, taskManager),
     adminManager: new AdminManager(new DefaultAdminRepository(db), users, students, catalogRepo),
     eventManager: new EventManager(eventRepo, catalogRepo, notificationManager),
     notificationManager,

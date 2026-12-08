@@ -47,6 +47,7 @@ As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de S
 | `0006` | **Central de avisos** (sino, página, toasts), **e-mail** (fila), **lembretes**, botão **WhatsApp**; `/health` toca o banco |
 | (07/12) | Etiquetas de papel com ícones próprios; papel pela matrícula; liderança vê e recebe avisos de toda a turma |
 | `0008` | **Configurações** (Mais → Configurações), **modo claro/escuro/automático**, **tamanho do texto**; preferências em `users.preferences` (JSONB, só o que mudou) |
+| `0009` | **Materiais**: categorias (pastas do Drive primeiro), editar, **upload de arquivos ≤ 10 MB** direto ao Supabase Storage (bucket privado `materiais`, abre por link assinado de 5 min); livros continuam como link do Drive; Admin → Arquivos mostra o espaço (teto 800 MB) e testa o Storage |
 | `0007` | **Editar provas/eventos** (antes só apagar); caixas **"Avisar a turma"** e **"Enviar por e-mail"** ao criar/editar eventos e tarefas; aviso de alteração com "nova data (antes: …)"; lembretes voltam a sair quando a data muda |
 
 Telas (`apps/web/src/pages`): Login, Confirmar matrícula, Hoje, Agenda, Aula, Tarefas, Disciplinas, Disciplina,
@@ -118,6 +119,7 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 23 | Identidade visual do **brasão**: esmeralda `#0B3B30`/`#0F5A48`, dourado `#C9A227`, marfim `#FBF8EF`; Cormorant Garamond (títulos) + Source Sans 3 | Pedido do usuário |
 | 24 | **Quem publica escolhe se avisa** (caixas no formulário). Padrão: criar avisa; editar só avisa se a data/prazo mudou; e-mail padrão só para prova/trabalho | A líder errou a data de uma prova e, sem edição, apagou e recriou: a turma recebeu dois "Nova prova" sem saber que a data mudou. Correções de texto não devem gerar spam |
 | 26 | Modo escuro por **tokens semânticos** (`page`, `surface`, `brand`, `brand-strong`) redefinidos em `html.dark`, não por `dark:` em cada componente | ~300 classes de cor; trocar variáveis mantém um só conjunto de classes. Script no `index.html` aplica o tema salvo antes do React (sem piscar) |
+| 27 | Arquivos **só pequenos** (≤ 10 MB) no Supabase Storage; livros e grandes por **link do Drive** | Plano grátis tem 1 GB; o navegador envia direto ao Storage por link assinado (nada passa por Vercel/Render, que têm limite de corpo e banda). Bucket privado: só abre quem está logado, por link de 5 min. Sem chaves no Render, o upload fica desligado e só links funcionam |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
 ---

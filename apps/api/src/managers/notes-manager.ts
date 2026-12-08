@@ -1,11 +1,8 @@
 import { canPublish, type ClassLogResponse, type DisciplineDetailResponse, type SessionNotesResponse } from '@turma/shared'
-import type { CreateMaterialRequest } from '@turma/shared/schemas'
 import { AppError } from '../lib/errors'
-import { parseMaterialUrl } from '../lib/material-url'
 import type { DefaultCatalogRepository } from '../repositories/catalog-repository'
 import type { DefaultClassLogRepository } from '../repositories/class-log-repository'
 import type { DefaultMaterialRepository } from '../repositories/material-repository'
-import type { DefaultTaskRepository } from '../repositories/task-repository'
 import type { UserRow } from '../repositories/types'
 import { userScope } from './scope'
 import type { SessionManager } from './session-manager'
@@ -23,7 +20,6 @@ export class NotesManager {
   constructor(
     private readonly logRepo: DefaultClassLogRepository,
     private readonly materialRepo: DefaultMaterialRepository,
-    private readonly taskRepo: DefaultTaskRepository,
     private readonly catalogRepo: DefaultCatalogRepository,
     private readonly sessionManager: SessionManager,
     private readonly taskManager: TaskManager,
@@ -62,44 +58,5 @@ export class NotesManager {
       this.materialRepo.list({ disciplineId: id }),
     ])
     return { ...discipline, logs: logs.map(toLog), tasks: tasks.items, materials: materials.map(toMaterialResponse) }
-  }
-
-  async createMaterial(user: UserRow, input: CreateMaterialRequest) {
-    let disciplineId = input.disciplineId ?? null
-    if (input.slotId && input.sessionDate) {
-      const slot = await this.sessionManager.requireOccurrence(input.slotId, input.sessionDate)
-      disciplineId ??= slot.disciplineId
-    }
-    if (input.taskId) {
-      const task = await this.taskRepo.byId(input.taskId)
-      if (!task) {
-        throw new AppError('VALIDATION', 'Tarefa não encontrada.', [{ field: 'task_id', message: 'não existe' }])
-      }
-      disciplineId ??= task.disciplineId
-    }
-    if (disciplineId && !(await this.catalogRepo.disciplineExists(disciplineId))) {
-      throw new AppError('VALIDATION', 'Disciplina não encontrada.', [{ field: 'discipline_id', message: 'não existe' }])
-    }
-    const parsed = parseMaterialUrl(input.url)
-    const id = await this.materialRepo.insert({
-      title: input.title,
-      url: input.url,
-      kind: parsed.kind,
-      driveFileId: parsed.driveFileId,
-      disciplineId,
-      slotId: input.slotId ?? null,
-      sessionDate: input.sessionDate ?? null,
-      taskId: input.taskId ?? null,
-      createdBy: user.id,
-    })
-    return { id }
-  }
-
-  async deleteMaterial(id: string) {
-    if (!(await this.materialRepo.byId(id))) {
-      throw new AppError('NOT_FOUND', 'Material não encontrado.')
-    }
-    await this.materialRepo.softDelete(id)
-    return { deleted: true }
   }
 }

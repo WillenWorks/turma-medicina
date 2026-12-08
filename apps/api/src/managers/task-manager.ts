@@ -1,4 +1,4 @@
-import type { MaterialKind, MaterialResponse, PaginationData, TaskResponse } from '@turma/shared'
+import type { MaterialCategory, MaterialKind, MaterialResponse, PaginationData, TaskResponse } from '@turma/shared'
 import type { CreateTaskRequest, ListTasksRequest } from '@turma/shared/schemas'
 import { AppError } from '../lib/errors'
 import type { DefaultCatalogRepository } from '../repositories/catalog-repository'
@@ -14,8 +14,18 @@ import type { SessionManager } from './session-manager'
 type MaterialRow = Awaited<ReturnType<DefaultMaterialRepository['list']>>[number]
 
 export const toMaterialResponse = (m: MaterialRow): MaterialResponse => ({
-  ...m,
+  id: m.id,
+  title: m.title,
+  url: m.url,
   kind: m.kind as MaterialKind,
+  category: m.category as MaterialCategory,
+  fileName: m.fileName,
+  sizeBytes: m.sizeBytes,
+  mimeType: m.mimeType,
+  disciplineId: m.disciplineId,
+  slotId: m.slotId,
+  sessionDate: m.sessionDate,
+  taskId: m.taskId,
   createdAt: m.createdAt.toISOString(),
 })
 

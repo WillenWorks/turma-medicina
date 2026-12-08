@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, UserX, X } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
-import { ROLE_LABELS, ROLES, type AccessRequestResponse, type AdminUserResponse, type Role, type RosterStudentResponse } from '@turma/shared'
+import { formatBytes, ROLE_LABELS, ROLES, type AccessRequestResponse, type AdminUserResponse, type Role, type RosterStudentResponse } from '@turma/shared'
 import { useMe } from '../auth/useMe'
 import { FormError } from '../components/Dialog'
 import { RoleBadge } from '../components/RoleBadge'
@@ -14,6 +14,7 @@ const TABS = [
   { id: 'pedidos', label: 'Pedidos de acesso' },
   { id: 'usuarios', label: 'Usuários' },
   { id: 'alunos', label: 'Alunos' },
+  { id: 'arquivos', label: 'Arquivos' },
 ] as const
 
 export function AdminPage() {
@@ -42,6 +43,7 @@ export function AdminPage() {
       {tab === 'pedidos' && <RequestsTab />}
       {tab === 'usuarios' && <UsersTab myId={me?.user.id ?? ''} />}
       {tab === 'alunos' && <RosterTab />}
+      {tab === 'arquivos' && <StorageTab />}
     </div>
   )
 }
@@ -230,6 +232,55 @@ function RosterTab() {
         ))}
       </ul>
       <FormError error={setRole.error} />
+    </div>
+  )
+}
+
+interface StorageUsage {
+  enabled: boolean
+  usedBytes: number
+  limitBytes: number
+}
+
+/** Espaço dos arquivos enviados (Supabase Storage, spec 0009) e teste de ponta a ponta. */
+function StorageTab() {
+  const q = useQuery({ queryKey: ['admin', 'storage'], queryFn: () => api.get<StorageUsage>('/admin/storage') })
+  const test = useMutation({ mutationFn: () => api.post<{ ok: boolean; step: string; detail?: string }>('/admin/storage/test') })
+  if (q.isLoading) return <Skeleton />
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+  const u = q.data
+  if (!u) return null
+  const pct = Math.min(100, Math.round((u.usedBytes / u.limitBytes) * 100))
+
+  return (
+    <div className="card max-w-xl space-y-4 p-5">
+      {!u.enabled && (
+        <p className="rounded-lg bg-gold-100 px-3 py-2 text-sm">
+          Envio de arquivos desligado: falta configurar <code>SUPABASE_URL</code> e <code>SUPABASE_SERVICE_ROLE_KEY</code> no Render. Os links do Drive funcionam normalmente.
+        </p>
+      )}
+      <div>
+        <p className="mb-1 font-semibold">
+          {formatBytes(u.usedBytes)} de {formatBytes(u.limitBytes)} usados ({pct}%)
+        </p>
+        <div className="h-3 overflow-hidden rounded-full bg-parchment" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Espaço usado">
+          <div className={`h-full ${pct >= 90 ? 'bg-danger' : 'bg-teal-500'}`} style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-2 text-sm text-ink-muted">
+          Só arquivos pequenos (até 10 MB) ficam aqui. Livros e arquivos grandes vão para o Drive da turma, como link. Apagar um material libera o espaço.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => test.mutate()} disabled={test.isPending || !u.enabled} className="btn-ghost border border-line text-sm">
+          {test.isPending ? 'Testando…' : 'Testar envio de arquivos'}
+        </button>
+        {test.data && (
+          <p role="status" className={`text-sm font-semibold ${test.data.ok ? 'text-brand' : 'text-danger'}`}>
+            {test.data.ok ? 'Tudo certo: enviou, abriu e apagou um arquivo de teste.' : `Falhou na etapa “${test.data.step}”${test.data.detail ? `: ${test.data.detail}` : ''}`}
+          </p>
+        )}
+        <FormError error={test.error} />
+      </div>
     </div>
   )
 }

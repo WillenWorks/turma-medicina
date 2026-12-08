@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { EVENT_TYPES, SESSION_STATUSES, SLOT_KINDS, VISIBILITIES } from './academic'
+import { MATERIAL_CATEGORIES, MAX_UPLOAD_BYTES } from './materials'
 import { AGENDA_VIEWS, TEXT_SIZES, THEMES } from './preferences'
 import { ROLES } from './roles'
 
@@ -166,12 +167,38 @@ export const upsertClassLogRequest = sessionKey.extend({
   summary: z.string().trim().min(1, 'Escreva o que foi feito na aula').max(10000),
 })
 
-export const createMaterialRequest = z.object({
-  title: z.string().trim().min(1, 'Informe o título').max(200),
-  url: z.url({ protocol: /^https?$/, message: 'Link inválido (use http/https)' }),
+const materialTitle = z.string().trim().min(1, 'Informe o título').max(200)
+const materialUrl = z.url({ protocol: /^https?$/, message: 'Link inválido (use http/https)' })
+
+/** Link (Drive ou site) **ou** arquivo já enviado ao Storage (storage_path devolvido por /materials/upload-url). */
+export const createMaterialRequest = z
+  .object({
+    title: materialTitle,
+    url: materialUrl.nullish(),
+    category: z.enum(MATERIAL_CATEGORIES).optional(),
+    storagePath: z.string().max(300).nullish(),
+    fileName: z.string().max(255).nullish(),
+    sizeBytes: z.number().int().positive().max(MAX_UPLOAD_BYTES).nullish(),
+    mimeType: z.string().max(150).nullish(),
+    disciplineId: z.uuid().nullish(),
+    taskId: z.uuid().nullish(),
+    ...optionalOccurrence,
+  })
+  .refine((m) => Boolean(m.url) !== Boolean(m.storagePath), { message: 'Informe um link ou envie um arquivo', path: ['url'] })
+  .refine((m) => !m.storagePath || (m.fileName && m.sizeBytes && m.mimeType), { message: 'Dados do arquivo incompletos', path: ['storage_path'] })
+
+export const updateMaterialRequest = z.object({
+  title: materialTitle,
+  category: z.enum(MATERIAL_CATEGORIES),
+  /** Só para links; arquivo enviado não troca de conteúdo. */
+  url: materialUrl.nullish(),
+})
+
+export const uploadUrlRequest = z.object({
+  fileName: z.string().trim().min(1).max(255),
+  sizeBytes: z.number().int().positive(),
+  mimeType: z.string().max(150).default(''),
   disciplineId: z.uuid().nullish(),
-  taskId: z.uuid().nullish(),
-  ...optionalOccurrence,
 })
 
 export const reviewAccessRequest = z.object({
@@ -186,6 +213,8 @@ export const setRoleRequest = z.object({ role: z.enum(ROLES) })
 export type CreateTaskRequest = z.infer<typeof createTaskRequest>
 export type ListTasksRequest = z.infer<typeof listTasksRequest>
 export type CreateMaterialRequest = z.infer<typeof createMaterialRequest>
+export type UpdateMaterialRequest = z.infer<typeof updateMaterialRequest>
+export type UploadUrlRequest = z.infer<typeof uploadUrlRequest>
 export type ReviewAccessRequest = z.infer<typeof reviewAccessRequest>
 
 export const commentTarget = z.object({

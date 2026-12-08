@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { materials } from '../db/schema'
 
@@ -13,6 +13,11 @@ const columns = {
   slotId: materials.slotId,
   sessionDate: materials.sessionDate,
   taskId: materials.taskId,
+  category: materials.category,
+  storagePath: materials.storagePath,
+  fileName: materials.fileName,
+  sizeBytes: materials.sizeBytes,
+  mimeType: materials.mimeType,
   createdAt: materials.createdAt,
 }
 
@@ -30,6 +35,19 @@ export class DefaultMaterialRepository {
   async byId(id: string) {
     const [row] = await this.db.select(columns).from(materials).where(and(eq(materials.id, id), isNull(materials.deletedAt)))
     return row ?? null
+  }
+
+  async update(id: string, values: Pick<NewMaterial, 'title' | 'category' | 'url' | 'kind' | 'driveFileId'>): Promise<void> {
+    await this.db.update(materials).set(values).where(and(eq(materials.id, id), isNull(materials.deletedAt)))
+  }
+
+  /** Bytes ocupados no Storage pelos arquivos que ainda existem. */
+  async storageUsage(): Promise<number> {
+    const [row] = await this.db
+      .select({ total: sql<string>`coalesce(sum(${materials.sizeBytes}), 0)` })
+      .from(materials)
+      .where(and(isNull(materials.deletedAt), eq(materials.kind, 'file')))
+    return Number(row?.total ?? 0)
   }
 
   async softDelete(id: string): Promise<void> {

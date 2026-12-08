@@ -10,6 +10,8 @@ import { registerAuth } from './plugins/auth'
 import { academicRoutes } from './routes/academic'
 import { authRoutes } from './routes/auth'
 import { contentRoutes } from './routes/content'
+import { devStorageRoutes } from './routes/dev-storage'
+import { LocalDiskStorage } from './services/file-storage'
 import { scheduleRoutes } from './routes/schedule'
 import { socialRoutes } from './routes/social'
 import { notificationRoutes } from './routes/notifications'
@@ -23,13 +25,13 @@ export async function buildApp(c: Container) {
   })
 
   await app.register(helmet)
-  await app.register(cors, { origin: c.config.WEB_ORIGIN, credentials: true })
+  await app.register(cors, { origin: c.config.WEB_ORIGIN, credentials: true, methods: ['GET', 'HEAD', 'POST', 'PUT'] })
   await app.register(cookie, { secret: c.config.SESSION_SECRET })
   await app.register(rateLimit, GLOBAL_RATE_LIMIT)
 
   // Borda snake_case ↔ camelCase: o resto do código só conhece camelCase.
   app.addHook('preValidation', async (request) => {
-    if (request.body && typeof request.body === 'object') {
+    if (request.body && typeof request.body === 'object' && !Buffer.isBuffer(request.body)) {
       request.body = keysToCamel(request.body)
     }
     if (request.query && typeof request.query === 'object') {
@@ -67,6 +69,9 @@ export async function buildApp(c: Container) {
   academicRoutes(app, c)
   scheduleRoutes(app, c)
   contentRoutes(app, c)
+  if (c.fileStorage instanceof LocalDiskStorage) {
+    await app.register(devStorageRoutes(c.fileStorage))
+  }
   socialRoutes(app, c)
   notificationRoutes(app, c)
 

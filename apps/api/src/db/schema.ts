@@ -1,5 +1,5 @@
 // Espelha migrations/*.sql — a migração SQL é a fonte de verdade.
-import { boolean, date, integer, jsonb, pgTable, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { bigint, boolean, date, integer, jsonb, pgTable, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 const tz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 
@@ -202,7 +202,7 @@ export const workGroupMembers = pgTable('work_group_members', {
 export const materials = pgTable('materials', {
   ...base,
   title: text('title').notNull(),
-  url: text('url').notNull(),
+  url: text('url'),
   kind: text('kind').notNull(),
   driveFileId: text('drive_file_id'),
   disciplineId: uuid('discipline_id'),
@@ -210,6 +210,11 @@ export const materials = pgTable('materials', {
   sessionDate: date('session_date'),
   taskId: uuid('task_id'),
   createdBy: uuid('created_by').notNull(),
+  category: text('category').notNull().default('outros'),
+  storagePath: text('storage_path'),
+  fileName: text('file_name'),
+  sizeBytes: bigint('size_bytes', { mode: 'number' }),
+  mimeType: text('mime_type'),
 })
 
 export const comments = pgTable('comments', {
