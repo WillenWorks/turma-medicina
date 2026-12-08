@@ -96,6 +96,7 @@ export function createContainer(config: AppConfig) {
 
   return {
     config,
+    db,
     pool,
     users,
     students,

@@ -1,7 +1,8 @@
-// Restaura um backup diário (spec 0014) num banco LOCAL separado, `turma_restore`, para conferir ou recuperar dados.
+// Restaura um backup diário (spec 0014) num Postgres 17 LOCAL e descartável (contêiner `turma-restore`, porta 5461),
+// para conferir ou recuperar dados. Não toca no banco de desenvolvimento nem na produção.
 // Uso:  npm run backup:restore -w @turma/api                → baixa o backup mais recente do GitHub e restaura
 //       npm run backup:restore -w @turma/api -- arquivo.gpg → restaura um arquivo já baixado
-// Precisa de: Docker (banco local rodando), gpg (vem com o Git for Windows), gh (para baixar).
+// Precisa de: Docker, gpg (vem com o Git for Windows), gh (para baixar).
 // Senha: variável BACKUP_PASSPHRASE ou o arquivo data/private/backup-passphrase (nunca versionado).
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
@@ -10,7 +11,8 @@ import { basename, dirname, join, resolve } from 'node:path'
 const ROOT = resolve(import.meta.dirname, '../../../..')
 const DIR = join(ROOT, 'data/private/backups')
 const REPO = 'WillenWorks/turma-medicina'
-const LOCAL = { container: 'turma-medicina-db', user: 'turma', password: process.env.POSTGRES_PASSWORD ?? 'turma_dev', port: 5460 }
+// Mesma versão do Supabase (o dump do pg_dump 17 não restaura no Postgres 16 do desenvolvimento).
+const RESTORE = { container: 'turma-restore', image: 'postgres:17-alpine', user: 'turma', password: 'turma_restore', port: 5461 }
 const TARGET_DB = 'turma_restore'
 
 const run = (cmd: string, args: string[], input?: string) =>
@@ -43,12 +45,33 @@ function main() {
   run('gpg', ['--batch', '--yes', '--quiet', '--pinentry-mode', 'loopback', '--passphrase-fd', '0', '--output', dump, '--decrypt', encrypted], passphrase())
   console.log(`Decifrado: ${dump} (${Math.round(statSync(dump).size / 1024)} KB)`)
 
-  const psql = (sql: string, db = 'postgres') => run('docker', ['exec', LOCAL.container, 'psql', '-U', LOCAL.user, '-d', db, '-v', 'ON_ERROR_STOP=1', '-At', '-c', sql])
-  psql(`DROP DATABASE IF EXISTS ${TARGET_DB} WITH (FORCE)`)
-  psql(`CREATE DATABASE ${TARGET_DB}`)
-  // pg_dump 17 gera arquivo que o pg_restore 16 do banco local não lê: restaura com a imagem 17.
-  const url = `postgresql://${LOCAL.user}:${LOCAL.password}@host.docker.internal:${LOCAL.port}/${TARGET_DB}`
-  run('docker', ['run', '--rm', '-v', `${dirname(dump)}:/in`, 'postgres:17-alpine', 'pg_restore', '--no-owner', '--no-privileges', '--exit-on-error', `--dbname=${url}`, `/in/${basename(dump)}`])
+  const docker = (...args: string[]) => run('docker', args)
+  try {
+    docker('rm', '-f', RESTORE.container)
+  } catch {
+    // não existia
+  }
+  docker('run', '-d', '--name', RESTORE.container, '-e', `POSTGRES_USER=${RESTORE.user}`, '-e', `POSTGRES_PASSWORD=${RESTORE.password}`,
+    '-e', `POSTGRES_DB=${TARGET_DB}`, '-p', `127.0.0.1:${RESTORE.port}:5432`, '-v', `${dirname(dump)}:/in`, RESTORE.image)
+  const psql = (sql: string) => docker('exec', RESTORE.container, 'psql', '-U', RESTORE.user, '-d', TARGET_DB, '-v', 'ON_ERROR_STOP=1', '-At', '-c', sql)
+  // Durante a inicialização o Postgres só escuta no socket local; pronto de verdade = aceita conexão TCP.
+  for (let i = 0; ; i++) {
+    try {
+      execFileSync('docker', ['exec', RESTORE.container, 'pg_isready', '-h', '127.0.0.1', '-U', RESTORE.user, '-d', TARGET_DB], { stdio: 'ignore' })
+      break
+    } catch (err) {
+      if (i > 90) throw new Error('O Postgres de restauração não subiu a tempo.', { cause: err })
+      execFileSync(process.execPath, ['-e', 'setTimeout(() => {}, 1000)'])
+    }
+  }
+  // O dump traz só o schema public; as extensões são criadas antes, nos mesmos schemas do Supabase.
+  psql('CREATE SCHEMA IF NOT EXISTS extensions')
+  psql('CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions')
+  psql('CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA public')
+  // O dump tem "CREATE SCHEMA public", que já existe num banco novo: tira essa linha da lista de restauração.
+  const file = `/in/${basename(dump)}`
+  docker('exec', RESTORE.container, 'sh', '-c',
+    `pg_restore -l ${file} | grep -v ' SCHEMA - public ' > /tmp/lista && pg_restore -U ${RESTORE.user} -d ${TARGET_DB} --no-owner --no-privileges --exit-on-error -L /tmp/lista ${file}`)
   rmSync(dump)
 
   const counts = psql(
@@ -57,9 +80,9 @@ function main() {
       ('events', (SELECT count(*) FROM events)), ('tasks', (SELECT count(*) FROM tasks)),
       ('class_logs', (SELECT count(*) FROM class_logs)), ('notifications', (SELECT count(*) FROM notifications)),
       ('schema_migrations', (SELECT count(*) FROM schema_migrations))) AS c(t, n)`,
-    TARGET_DB,
   )
-  console.log(`\nRestaurado no banco local "${TARGET_DB}" (porta ${LOCAL.port}). Linhas:\n${counts}`)
+  console.log(`\nRestaurado em postgresql://${RESTORE.user}:${RESTORE.password}@localhost:${RESTORE.port}/${TARGET_DB}  Linhas:\n${counts}`)
+  console.log(`\nQuando terminar: docker rm -f ${RESTORE.container}`)
 }
 
 try {

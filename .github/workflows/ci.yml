@@ -1,0 +1,49 @@
+# Checagens a cada push e pull request (spec 0015): tipos, testes de regras, testes contra Postgres e build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine # mesma versão do Supabase
+        env:
+          POSTGRES_USER: turma
+          POSTGRES_PASSWORD: turma_dev
+          POSTGRES_DB: turma_medicina
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U turma -d turma_medicina"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://turma:turma_dev@localhost:5432/turma_medicina_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npm run typecheck
+      - name: Testes de regras (API e site)
+        run: npm test
+      - name: Testes contra Postgres
+        run: npm run test:int -w @turma/api
+      - name: Build
+        run: npm run build
+        env:
+          VITE_API_URL: /api

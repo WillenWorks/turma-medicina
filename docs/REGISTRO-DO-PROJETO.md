@@ -52,6 +52,8 @@ As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de S
 | `0011` | **Desfazer** ao apagar prova/evento, tarefa ou material (aviso com botão por 8 s; API aceita até 10 min), **histórico de alterações** (`change_log`, `GET /history`) e **duplicar** prova/evento e tarefa |
 | `0012` | **App instalável** (manifesto, ícones, cartão "Instalar" em Hoje/Mais, passo a passo do iPhone), **service worker** (`/sw.js`, aviso "Nova versão — Atualizar"), **uso sem internet** (cópia dos dados no aparelho por 7 dias, faixa "Sem conexão") e **contador de não lidos no ícone** |
 | `0013` | **Notificações no celular (push)** com teste e lista de aparelhos; **canais por tipo de aviso** (e-mail na hora / no resumo / não; celular sim/não); **silêncio noturno**; **lembretes à escolha** (3 dias, 1 dia, manhã do dia); **resumo diário às 20:00** |
+| `0014` | **Backup diário cifrado** do banco (GitHub Actions, usuário só-leitura `turma_backup`, artefatos 30/90 dias) e restauração local testada — `docs/backup.md` |
+| `0015` | **Testes contra Postgres** (`npm run test:int`: migrações do zero, RLS, espelho do schema, avisos, tarefas, push, busca) e **CI** no GitHub a cada push |
 | `0007` | **Editar provas/eventos** (antes só apagar); caixas **"Avisar a turma"** e **"Enviar por e-mail"** ao criar/editar eventos e tarefas; aviso de alteração com "nova data (antes: …)"; lembretes voltam a sair quando a data muda |
 
 Telas (`apps/web/src/pages`): Login, Confirmar matrícula, Hoje, Agenda, Aula, Tarefas, Disciplinas, Disciplina,
@@ -167,7 +169,7 @@ cp .env.example .env                 # gerar SESSION_SECRET (comando no arquivo)
 npm run db:up && npm run db:migrate && npm run db:seed && npm run import:alunos
 npm run dev:api                      # http://localhost:3333 — código de login aparece no terminal
 npm run dev:web                      # http://localhost:5173 — tem "modo desenvolvimento" (entrar sem e-mail)
-npm test && npm run typecheck && npm run build
+npm test && npm run test:int && npm run typecheck && npm run build
 ```
 
 **Nova migração:** criar `apps/api/migrations/00NN_descricao.sql` + espelhar em `apps/api/src/db/schema.ts`.
@@ -204,6 +206,7 @@ do Claude, que roda como `postgres` — tem acesso às tabelas desde a migraçã
   `MSYS_NO_PATHCONV=1`, senão `/api` vira `C:/Program Files/Git/api`).
 - **Push não funciona em navegador automatizado** (Playwright): a assinatura é negada. Testar o envio contra um
   serviço falso em HTTPS e a exibição pelo DevTools (`ServiceWorker.deliverPushMessage`); o resto, num celular.
+- **GitHub desliga workflows agendados** (backup) após 60 dias sem atividade no repositório: reativar em Actions.
 - **Push no iPhone** só no app instalado (iOS 16.4+); o remetente VAPID precisa ser `https:` ou `mailto:`.
 - **Service worker em cache:** se um bug de cache aparecer em produção, publicar de novo resolve (o `sw.js`
   muda a cada deploy e o site oferece "Atualizar"); o `sw.js` nunca guarda `/api`.
@@ -225,7 +228,5 @@ do Claude, que roda como `postgres` — tem acesso às tabelas desde a migraçã
 **Técnicos (Fase 4 do plano e melhorias):**
 - Sugestão de revisão espaçada (D+1, D+7, D+30) a partir do diário de aula.
 - Upload direto ao Drive (precisa de credencial Google Cloud — ver decisão #8).
-- Backup periódico do banco (o plano free do Supabase não oferece restauração).
-- Testes de integração da API contra Postgres real (hoje: regras puras + testes manuais de ponta a ponta).
 - Se houver mais de uma instância da API: trocar o emissor em memória (`SessionEvents`) por Postgres LISTEN/NOTIFY.
 - Próximos períodos: novo `terms`, grupos e disciplinas (seed/telas preparados para isso).

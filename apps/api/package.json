@@ -11,6 +11,7 @@
     "seed": "tsx src/db/seed.ts",
     "import:alunos": "tsx src/scripts/import-students.ts",
     "test": "vitest run",
+    "test:int": "vitest run --config vitest.integration.config.ts",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "students:sql": "tsx src/scripts/students-sql.ts",

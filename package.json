@@ -16,6 +16,7 @@
     "dev:web": "npm run dev -w @turma/web",
     "build": "npm run build -w @turma/api && npm run build -w @turma/web",
     "test": "npm run test -w @turma/api && npm run test -w @turma/web",
+    "test:int": "npm run test:int -w @turma/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build:vercel": "npm run build -w @turma/web && node -e \"require('fs').cpSync('apps/web/dist','dist',{recursive:true})\""
   },

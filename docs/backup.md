@@ -15,12 +15,13 @@ GitHub → *Actions* → *Backup do banco* → *Run workflow*. Ou: `gh workflow 
 
 ## Conferir / recuperar dados (no computador, sem mexer em produção)
 ```bash
-npm run db:up
 npm run backup:restore -w @turma/api                 # baixa o mais recente e restaura
 npm run backup:restore -w @turma/api -- caminho.gpg  # ou um arquivo específico
 ```
-Restaura no banco local **`turma_restore`** (porta 5460, usuário `turma`) e mostra as contagens. Dali dá para
-copiar só o que se perdeu (ex.: exportar as linhas de uma tabela como `INSERT` e rodar no SQL editor do Supabase).
+Sobe um Postgres 17 descartável (contêiner `turma-restore`, porta **5461**, mesma versão do Supabase), cria as
+extensões nos mesmos schemas (`extensions.uuid-ossp`, `unaccent`), restaura e mostra as contagens. Não toca no
+banco de desenvolvimento. Dali dá para copiar só o que se perdeu (ex.: exportar as linhas de uma tabela como
+`INSERT` e rodar no SQL editor do Supabase). Ao terminar: `docker rm -f turma-restore`.
 
 ## Desastre total (projeto Supabase perdido)
 1. Criar projeto novo no Supabase, o usuário `turma_api` (ver REGISTRO §5) e as extensões (`unaccent`).

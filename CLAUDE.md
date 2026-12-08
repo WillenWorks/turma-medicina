@@ -10,7 +10,8 @@ infraestrutura, operação, armadilhas e pendências. Specs em `.planning/specs/
 npm run db:up && npm run db:migrate && npm run db:seed && npm run import:alunos   # banco local (Docker, porta 5460)
 npm run dev:api        # :3333 (código de login aparece no terminal)
 npm run dev:web        # :5173 (tem "modo desenvolvimento")
-npm test               # Vitest api + web
+npm test               # Vitest api + web (regras)
+npm run test:int       # testes contra Postgres (banco turma_medicina_test no Docker)
 npm run typecheck && npm run build
 ```
 

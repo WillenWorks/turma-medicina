@@ -1,6 +1,6 @@
 # 0014 — Backup automático do banco
 
-> Status: aprovado em 08/12/2026 (pendências técnicas, item 1) · Depende de: 0005
+> Status: **implementado em 08/12/2026** (pendências técnicas, item 1) · Depende de: 0005
 
 ## Problema
 O plano gratuito do Supabase não restaura backups. Se uma tabela for apagada por engano, ou o projeto for perdido,
@@ -35,3 +35,12 @@ Workflow do GitHub Actions (`.github/workflows/backup.yml`):
 ## Testes
 - Rodar o workflow manualmente, baixar o artefato, decifrar e restaurar no Docker local; comparar contagens de
   linhas com a produção.
+
+## Notas de implementação (08/12/2026)
+- Papel `turma_backup` criado no Supabase pelo conector (LOGIN, BYPASSRLS, `default_transaction_read_only`,
+  limite de 2 conexões; senha só como hash SCRAM). Conferido: lê `users`, não insere.
+- 1º backup manual: 108 KB, 203 itens. Restaurado localmente com as **mesmas contagens da produção**
+  (3 usuários, 51 alunos, 3 eventos, 3 tarefas, 13 avisos) e a busca sem acentos funcionando.
+- O dump usa `extensions.uuid_generate_v4()` (schema de extensões do Supabase) e traz `CREATE SCHEMA public`:
+  a restauração cria as extensões antes e pula essa linha. Restaura num Postgres 17 próprio (o pg_restore 17
+  emite `SET transaction_timeout`, que o Postgres 16 do desenvolvimento não conhece).
