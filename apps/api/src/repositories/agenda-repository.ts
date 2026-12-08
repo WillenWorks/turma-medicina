@@ -99,6 +99,7 @@ export class DefaultAgendaRepository {
         disciplineId: events.disciplineId,
         disciplineShortName: disciplines.shortName,
         color: disciplines.color,
+        groupId: events.groupId,
         groupCode: classGroups.code,
         roomName: rooms.name,
       })

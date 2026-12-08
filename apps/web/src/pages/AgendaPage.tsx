@@ -142,7 +142,7 @@ export function AgendaPage() {
       )}
 
       {exportOpen && <ExportCalendarDialog onClose={() => setExportOpen(false)} />}
-      {me && <EventFormDialog open={formOpen} onClose={() => setFormOpen(false)} role={me.user.role} defaultDate={today < weekStart ? weekStart : today} />}
+      {me && formOpen && <EventFormDialog onClose={() => setFormOpen(false)} role={me.user.role} defaultDate={today < weekStart ? weekStart : today} />}
     </div>
   )
 }

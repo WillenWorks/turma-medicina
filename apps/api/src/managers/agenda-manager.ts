@@ -132,6 +132,7 @@ export class AgendaManager {
       disciplineId: e.disciplineId,
       disciplineShortName: e.disciplineShortName,
       color: e.color,
+      groupId: e.groupId,
       groupCode: e.groupCode,
       roomName: e.roomName,
       professorName: null,
@@ -142,7 +143,7 @@ export class AgendaManager {
       status: 'normal',
     }))
 
-    return [...slotItems.map(({ groupId: _g, ...item }) => item), ...eventItems].sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+    return [...slotItems, ...eventItems].sort((a, b) => a.startsAt.localeCompare(b.startsAt))
   }
 
   /** null = sem filtro (quem não tem turma, ex. admin sem matrícula, vê tudo). */

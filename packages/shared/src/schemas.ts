@@ -23,29 +23,41 @@ export const agendaQuery = z.object({
   to: z.iso.datetime({ offset: true, message: 'Data/hora inválida' }),
 })
 
-export const createEventRequest = z
-  .object({
-    type: z.enum(EVENT_TYPES),
-    title: z.string().trim().min(1, 'Informe o título').max(200, 'Título muito longo'),
-    description: z.string().max(5000).nullish(),
-    startsAt: z.iso.datetime({ offset: true, message: 'Data/hora inválida' }),
-    endsAt: z.iso.datetime({ offset: true, message: 'Data/hora inválida' }).nullish(),
-    allDay: z.boolean().default(false),
-    disciplineId: z.uuid().nullish(),
-    groupId: z.uuid().nullish(),
-    roomId: z.uuid().nullish(),
-    visibility: z.enum(VISIBILITIES).default('turma'),
-  })
-  .refine((e) => !e.endsAt || e.endsAt >= e.startsAt, {
-    message: 'O fim deve ser depois do início',
-    path: ['endsAt'],
-  })
+/** Opções de aviso ao publicar/editar algo da turma. Omitidas → padrão do servidor (ver spec 0007). */
+const notifyOptions = {
+  notify: z.boolean().optional(),
+  sendEmail: z.boolean().optional(),
+}
+
+const eventFields = z.object({
+  type: z.enum(EVENT_TYPES),
+  title: z.string().trim().min(1, 'Informe o título').max(200, 'Título muito longo'),
+  description: z.string().max(5000).nullish(),
+  startsAt: z.iso.datetime({ offset: true, message: 'Data/hora inválida' }),
+  endsAt: z.iso.datetime({ offset: true, message: 'Data/hora inválida' }).nullish(),
+  allDay: z.boolean().default(false),
+  disciplineId: z.uuid().nullish(),
+  groupId: z.uuid().nullish(),
+  roomId: z.uuid().nullish(),
+  ...notifyOptions,
+})
+
+const endAfterStart = (e: { startsAt: string; endsAt?: string | null }) => !e.endsAt || e.endsAt >= e.startsAt
+const endAfterStartError = { message: 'O fim deve ser depois do início', path: ['endsAt'] }
+
+export const createEventRequest = eventFields
+  .extend({ visibility: z.enum(VISIBILITIES).default('turma') })
+  .refine(endAfterStart, endAfterStartError)
+
+/** "Para a turma / só para mim" não muda numa edição. */
+export const updateEventRequest = eventFields.refine(endAfterStart, endAfterStartError)
 
 export type GoogleLoginRequest = z.infer<typeof googleLoginRequest>
 export type ClaimRequest = z.infer<typeof claimRequest>
 export type DevLoginRequest = z.infer<typeof devLoginRequest>
 export type AgendaQuery = z.infer<typeof agendaQuery>
 export type CreateEventRequest = z.infer<typeof createEventRequest>
+export type UpdateEventRequest = z.infer<typeof updateEventRequest>
 
 const localDate = z.iso.date({ message: 'Data inválida' })
 const localTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:00)?$/, 'Horário inválido (use HH:MM)')
@@ -129,6 +141,7 @@ export const createTaskRequest = z.object({
   disciplineId: z.uuid().nullish(),
   groupId: z.uuid().nullish(),
   ...optionalOccurrence,
+  ...notifyOptions,
 })
 
 export const updateTaskRequest = createTaskRequest

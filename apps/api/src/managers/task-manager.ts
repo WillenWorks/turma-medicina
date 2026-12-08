@@ -5,6 +5,7 @@ import type { DefaultCatalogRepository } from '../repositories/catalog-repositor
 import type { DefaultMaterialRepository } from '../repositories/material-repository'
 import type { DefaultTaskRepository, TaskQuery } from '../repositories/task-repository'
 import type { UserRow } from '../repositories/types'
+import { changedFields, changeSummary } from '../lib/change-rules'
 import { canSeeGroup, effectiveScope } from '../lib/scope-rules'
 import { audienceCounts, userScope } from './scope'
 import { formatWhen, type NotificationManager } from './notification-manager'
@@ -48,18 +49,41 @@ export class TaskManager {
   async create(user: UserRow, input: CreateTaskRequest) {
     const values = await this.values(input)
     const id = await this.taskRepo.insert({ ...values, createdBy: user.id })
-    await this.notifier?.notifyGroup(values.groupId, user.id, {
-      kind: 'task_created',
-      title: `Nova tarefa: ${values.title}`,
-      body: values.dueAt ? `Prazo: ${formatWhen(values.dueAt)}` : null,
-      link: '/tarefas',
-    })
+    if (input.notify ?? true) {
+      await this.notifier?.notifyGroup(values.groupId, user.id, {
+        kind: 'task_created',
+        title: `Nova tarefa: ${values.title}`,
+        body: values.dueAt ? `Prazo: ${formatWhen(values.dueAt)}` : null,
+        link: '/tarefas',
+        email: input.sendEmail ?? false,
+      })
+    }
     return { id }
   }
 
-  async update(id: string, input: CreateTaskRequest) {
-    await this.requireTask(id)
-    await this.taskRepo.update(id, await this.values(input))
+  async update(user: UserRow, id: string, input: CreateTaskRequest) {
+    const before = await this.requireTask(id)
+    const after = await this.values(input)
+    await this.taskRepo.update(id, after)
+
+    const fields = changedFields(snapshot(before), snapshot(after))
+    if (fields.includes('data')) {
+      await this.notifier?.resetReminders('task', id)
+    }
+    // Edição sem mudança real não gera aviso, mesmo com a caixa marcada.
+    if (input.notify && fields.length > 0) {
+      await this.notifier?.notifyGroups([before.groupId, after.groupId], user.id, {
+        kind: 'task_updated',
+        title: `Alteração: Tarefa — ${after.title}`,
+        body: changeSummary(fields, {
+          dateLabel: 'prazo',
+          before: before.dueAt ? formatWhen(before.dueAt) : null,
+          after: after.dueAt ? formatWhen(after.dueAt) : null,
+        }),
+        link: '/tarefas',
+        email: input.sendEmail ?? false,
+      })
+    }
     return { id }
   }
 
@@ -114,4 +138,8 @@ export class TaskManager {
       sessionDate: input.sessionDate ?? null,
     }
   }
+}
+
+function snapshot(t: { title: string; description: string | null; dueAt: Date | null; disciplineId: string | null; groupId: string | null }) {
+  return { title: t.title, description: t.description, at: t.dueAt, disciplineId: t.disciplineId, groupId: t.groupId }
 }

@@ -30,9 +30,9 @@ export function contentRoutes(app: FastifyInstance, c: Container) {
   })
 
   app.post('/tasks/update', async (request) => {
-    requirePublisher(request)
+    const user = requirePublisher(request)
     const { id } = parse(idQuery, request.query)
-    return c.taskManager.update(id, parse(updateTaskRequest, request.body))
+    return c.taskManager.update(user, id, parse(updateTaskRequest, request.body))
   })
 
   app.post('/tasks/delete', async (request) => {

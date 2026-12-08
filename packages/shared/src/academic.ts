@@ -27,6 +27,11 @@ export const EVENT_TYPE_LABELS: Record<EventType, string> = {
 /** Tipos que um aluno comum pode criar na própria agenda pessoal. */
 export const PERSONAL_EVENT_TYPES: readonly EventType[] = ['estudo', 'revisao', 'lembrete']
 
+/** Avisos destes tipos saem por e-mail por padrão (quem publica pode desmarcar). */
+export const EMAIL_BY_DEFAULT_TYPES: readonly EventType[] = ['prova', 'trabalho']
+
+export const emailByDefault = (type: EventType) => EMAIL_BY_DEFAULT_TYPES.includes(type)
+
 export const VISIBILITIES = ['turma', 'pessoal'] as const
 export type Visibility = (typeof VISIBILITIES)[number]
 

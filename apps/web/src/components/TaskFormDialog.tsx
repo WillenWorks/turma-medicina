@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { APP_TIMEZONE, localDateInZone, localToUtc, type DisciplineResponse, type GroupResponse, type TaskResponse } from '@turma/shared'
 import { api } from '../lib/api'
 import { formatTime } from '../lib/dates'
 import { Dialog, FormError } from './Dialog'
+import { NotifyOptions, useNotifyChoice } from './NotifyOptions'
 
 interface Props {
   task?: TaskResponse | null
@@ -18,6 +19,16 @@ export function TaskFormDialog({ task, preset, onClose }: Props) {
   const groups = useQuery({ queryKey: ['groups'], queryFn: () => api.get<GroupResponse[]>('/groups') })
   const fromClass = Boolean(preset?.slotId ?? task?.slotId)
 
+  const originalDue = {
+    date: task?.dueAt ? localDateInZone(new Date(task.dueAt), APP_TIMEZONE) : '',
+    time: task?.dueAt ? formatTime(task.dueAt) : '23:59',
+  }
+  const [dueDate, setDueDate] = useState(originalDue.date)
+  const [dueTime, setDueTime] = useState(originalDue.time)
+  const dueChanged = dueDate !== originalDue.date || (dueDate !== '' && dueTime !== originalDue.time)
+  // Tarefa: avisa no site ao criar; e-mail só se quem publica marcar.
+  const choice = useNotifyChoice(!task || dueChanged, false)
+
   const save = useMutation({
     mutationFn: (body: Record<string, unknown>) => (task ? api.post('/tasks/update', body, { id: task.id }) : api.post('/tasks/create', body)),
     onSuccess: async () => {
@@ -30,20 +41,19 @@ export function TaskFormDialog({ task, preset, onClose }: Props) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     const opt = (k: string) => String(f.get(k) ?? '') || null
-    const date = opt('dueDate')
     save.mutate({
       title: f.get('title'),
       description: opt('description'),
-      dueAt: date ? localToUtc(date, opt('dueTime') ?? '23:59', APP_TIMEZONE).toISOString() : null,
+      dueAt: dueDate ? localToUtc(dueDate, dueTime || '23:59', APP_TIMEZONE).toISOString() : null,
       disciplineId: opt('disciplineId'),
       groupId: opt('groupId'),
       slotId: preset?.slotId ?? task?.slotId ?? null,
       sessionDate: preset?.sessionDate ?? task?.sessionDate ?? null,
+      notify: choice.notify,
+      sendEmail: choice.email,
     })
   }
 
-  const dueDate = task?.dueAt ? localDateInZone(new Date(task.dueAt), APP_TIMEZONE) : ''
-  const dueTime = task?.dueAt ? formatTime(task.dueAt) : '23:59'
 
   return (
     <Dialog open onClose={onClose} title={task ? 'Editar tarefa' : 'Nova tarefa'}>
@@ -55,16 +65,16 @@ export function TaskFormDialog({ task, preset, onClose }: Props) {
         <div className="grid grid-cols-[1fr_8rem] gap-3">
           <div>
             <label className="label" htmlFor="tk-date">Prazo (opcional)</label>
-            <input id="tk-date" name="dueDate" type="date" defaultValue={dueDate} className="field" />
+            <input id="tk-date" name="dueDate" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="field" />
           </div>
           <div>
             <label className="label" htmlFor="tk-time">Hora</label>
-            <input id="tk-time" name="dueTime" type="time" defaultValue={dueTime} className="field" />
+            <input id="tk-time" name="dueTime" type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} className="field" />
           </div>
         </div>
         <div>
           <label className="label" htmlFor="tk-disc">Disciplina</label>
-          <select id="tk-disc" name="disciplineId" className="field" defaultValue={task?.disciplineId ?? preset?.disciplineId ?? ''}>
+          <select key={disciplines.data ? 'ok' : 'loading'} id="tk-disc" name="disciplineId" className="field" defaultValue={task?.disciplineId ?? preset?.disciplineId ?? ''}>
             <option value="">{fromClass ? 'A da aula' : '— Geral —'}</option>
             {disciplines.data?.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
@@ -73,7 +83,7 @@ export function TaskFormDialog({ task, preset, onClose }: Props) {
         </div>
         <div>
           <label className="label" htmlFor="tk-group">Para quem</label>
-          <select id="tk-group" name="groupId" className="field" defaultValue={task?.groupId ?? ""}>
+          <select key={groups.data ? 'ok' : 'loading'} id="tk-group" name="groupId" className="field" defaultValue={task?.groupId ?? ""}>
             <option value="">{fromClass ? 'Quem participa da aula' : 'Todos (A e B)'}</option>
             {groups.data
               ?.filter((g) => g.kind !== 'periodo')
@@ -86,6 +96,7 @@ export function TaskFormDialog({ task, preset, onClose }: Props) {
           <label className="label" htmlFor="tk-desc">Detalhes</label>
           <textarea id="tk-desc" name="description" rows={3} maxLength={5000} defaultValue={task?.description ?? ''} className="field py-2" />
         </div>
+        <NotifyOptions choice={choice} editing={Boolean(task)} dateChanged={dueChanged} dateLabel="prazo" />
         <FormError error={save.error} />
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="btn-ghost">Cancelar</button>

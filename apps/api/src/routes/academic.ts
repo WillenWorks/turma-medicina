@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { agendaQuery, createEventRequest, SCOPE_CHOICES } from '@turma/shared/schemas'
+import { agendaQuery, createEventRequest, SCOPE_CHOICES, updateEventRequest } from '@turma/shared/schemas'
 import type { Container } from '../container'
 import { parse } from '../lib/validate'
 import { requireActive } from '../plugins/auth'
@@ -28,6 +28,12 @@ export function academicRoutes(app: FastifyInstance, c: Container) {
   app.post('/events/create', async (request) => {
     const user = requireActive(request)
     return c.eventManager.create(user, parse(createEventRequest, request.body))
+  })
+
+  app.post('/events/update', async (request) => {
+    const user = requireActive(request)
+    const { id } = parse(idQuery, request.query)
+    return c.eventManager.update(user, id, parse(updateEventRequest, request.body))
   })
 
   app.post('/events/delete', async (request) => {

@@ -1,7 +1,7 @@
 # Registro do projeto — Site da Turma Medicina Unifacvest 2026–2032
 
 > Documento de retomada: escopo, arquitetura, decisões (com o porquê), operação, armadilhas e pendências.
-> Última atualização: 07/12/2026 · commit de referência `e368b76` · 107 testes de API + 7 de web passando.
+> Última atualização: 08/12/2026 · spec 0007 · 120 testes de API + 7 de web passando.
 >
 > **Para retomar:** leia este arquivo, depois `CLAUDE.md` (regras de trabalho) e as specs em `.planning/specs/`.
 
@@ -46,6 +46,7 @@ As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de S
 | `0005` | **Login por código no e-mail** + deploy de teste (Supabase/Render/Vercel) |
 | `0006` | **Central de avisos** (sino, página, toasts), **e-mail** (fila), **lembretes**, botão **WhatsApp**; `/health` toca o banco |
 | (07/12) | Etiquetas de papel com ícones próprios; papel pela matrícula; liderança vê e recebe avisos de toda a turma |
+| `0007` | **Editar provas/eventos** (antes só apagar); caixas **"Avisar a turma"** e **"Enviar por e-mail"** ao criar/editar eventos e tarefas; aviso de alteração com "nova data (antes: …)"; lembretes voltam a sair quando a data muda |
 
 Telas (`apps/web/src/pages`): Login, Confirmar matrícula, Hoje, Agenda, Aula, Tarefas, Disciplinas, Disciplina,
 Turma, Avisos, Grade semanal (liderança), Admin, Mais/Perfil.
@@ -114,6 +115,8 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 21 | **Liderança vê e recebe avisos de toda a turma** | Pedido do usuário. Exceções pessoais: "te colocou no grupo" e "prazo amanhã" de tarefa ficam só com o público |
 | 22 | Etiquetas de papel com **ícones próprios** (escudo + bastão de Asclépio; coroa de louros; meio louro) | Pedido do usuário; identidade visual do brasão |
 | 23 | Identidade visual do **brasão**: esmeralda `#0B3B30`/`#0F5A48`, dourado `#C9A227`, marfim `#FBF8EF`; Cormorant Garamond (títulos) + Source Sans 3 | Pedido do usuário |
+| 24 | **Quem publica escolhe se avisa** (caixas no formulário). Padrão: criar avisa; editar só avisa se a data/prazo mudou; e-mail padrão só para prova/trabalho | A líder errou a data de uma prova e, sem edição, apagou e recriou: a turma recebeu dois "Nova prova" sem saber que a data mudou. Correções de texto não devem gerar spam |
+| 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
 ---
 

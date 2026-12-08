@@ -26,7 +26,9 @@ export function dueReminders(
   return out
 }
 
-export const reminderKey = (ref: ReminderRef, id: string, window: ReminderWindow) => `reminder:${ref}:${id}:${window}`
+export const reminderKeyPrefix = (ref: ReminderRef, id: string) => `reminder:${ref}:${id}:`
+
+export const reminderKey = (ref: ReminderRef, id: string, window: ReminderWindow) => `${reminderKeyPrefix(ref, id)}${window}`
 
 /** A liderança responde pela turma toda: recebe os avisos de qualquer turma/subturma. Quem fez a ação fica de fora. */
 export function withLeadership<T extends { id: string }>(audience: T[], leadership: T[], excludeUserId: string | null): T[] {

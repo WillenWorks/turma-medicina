@@ -49,6 +49,7 @@ export interface AgendaItem {
   disciplineId: string | null
   disciplineShortName: string | null
   color: string | null
+  groupId: string | null
   groupCode: string | null
   roomName: string | null
   professorName: string | null
@@ -239,7 +240,7 @@ export interface CalendarLinkResponse {
   url: string
 }
 
-export const NOTIFICATION_KINDS = ['announcement', 'event_created', 'task_created', 'session_changed', 'group_added', 'reminder_event', 'reminder_task'] as const
+export const NOTIFICATION_KINDS = ['announcement', 'event_created', 'event_updated', 'task_created', 'task_updated', 'session_changed', 'group_added', 'reminder_event', 'reminder_task'] as const
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
 
 export interface NotificationResponse {

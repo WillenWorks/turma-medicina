@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, like, lte, sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { announcements, classGroups, events, notifications, studentGroups, taskCompletions, tasks, users } from '../db/schema'
 
@@ -121,6 +121,17 @@ export class DefaultNotificationRepository {
       .update(notifications)
       .set({ emailAttempts: attempts, emailStatus: attempts >= MAX_EMAIL_ATTEMPTS ? 'failed' : 'pending' })
       .where(eq(notifications.id, id))
+  }
+
+  /**
+   * Renomeia as chaves de lembrete já usadas por um item (prefixo sem curingas: "reminder:<ref>:<uuid>:").
+   * Os avisos antigos continuam na lista; a chave original fica livre para a nova data.
+   */
+  async retireDedupeKeys(prefix: string, suffix: string): Promise<void> {
+    await this.db
+      .update(notifications)
+      .set({ dedupeKey: sql`${notifications.dedupeKey} || ${suffix}` })
+      .where(and(isNull(notifications.deletedAt), like(notifications.dedupeKey, `${prefix}%`)))
   }
 
   async setNotifyEmail(userId: string, enabled: boolean): Promise<void> {

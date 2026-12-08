@@ -14,7 +14,9 @@ import { NOTIFICATIONS_KEY, useNotificationsList } from '../lib/useNotifications
 const ICONS: Record<NotificationKind, typeof Bell> = {
   announcement: Megaphone,
   event_created: GraduationCap,
+  event_updated: CalendarClock,
   task_created: ListChecks,
+  task_updated: ListChecks,
   session_changed: CalendarClock,
   group_added: Users,
   reminder_event: Bell,

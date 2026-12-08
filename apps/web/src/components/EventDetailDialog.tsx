@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Clock, MapPin, Trash2, Users } from 'lucide-react'
+import { Clock, MapPin, Pencil, Trash2, Users } from 'lucide-react'
+import { useState } from 'react'
 import { canPublish, EVENT_TYPE_LABELS, type AgendaItem, type EventType } from '@turma/shared'
 import { useMe } from '../auth/useMe'
 import { api } from '../lib/api'
@@ -7,13 +8,15 @@ import { formatDayLong, formatTime, localDateOf } from '../lib/dates'
 import { CommentThread } from './CommentThread'
 import { WhatsAppButton } from './WhatsAppButton'
 import { Dialog, FormError } from './Dialog'
+import { EventFormDialog } from './EventFormDialog'
 
 export function EventDetailDialog({ item, onClose }: { item: AgendaItem; onClose: () => void }) {
   const { data: me } = useMe()
   const qc = useQueryClient()
   const personal = item.visibility === 'pessoal'
-  // Na agenda, todo compromisso pessoal visível é do próprio usuário; os da turma, só quem publica apaga.
-  const canDelete = personal || (me ? canPublish(me.user.role) : false)
+  // Na agenda, todo compromisso pessoal visível é do próprio usuário; os da turma, só quem publica edita/apaga.
+  const canChange = personal || (me ? canPublish(me.user.role) : false)
+  const [editing, setEditing] = useState(false)
 
   const remove = useMutation({
     mutationFn: () => api.post('/events/delete', undefined, { id: item.id }),
@@ -22,6 +25,10 @@ export function EventDetailDialog({ item, onClose }: { item: AgendaItem; onClose
       onClose()
     },
   })
+
+  if (editing && me) {
+    return <EventFormDialog event={item} role={me.user.role} defaultDate={localDateOf(item.startsAt)} onClose={() => setEditing(false)} onSaved={onClose} />
+  }
 
   return (
     <Dialog open onClose={onClose} title={item.title}>
@@ -72,8 +79,11 @@ export function EventDetailDialog({ item, onClose }: { item: AgendaItem; onClose
       )}
 
       <FormError error={remove.error} />
-      {canDelete && (
-        <div className="mt-4 flex justify-end">
+      {canChange && (
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" onClick={() => setEditing(true)} className="btn-ghost">
+            <Pencil size={16} aria-hidden /> Editar
+          </button>
           <button
             type="button"
             onClick={() => window.confirm(`Apagar "${item.title}"?`) && remove.mutate()}

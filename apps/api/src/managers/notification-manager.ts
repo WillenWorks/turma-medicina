@@ -1,7 +1,8 @@
 import { APP_TIMEZONE, type NotificationKind, type NotificationResponse, type PaginationData } from '@turma/shared'
 import type { CreateAnnouncementRequest } from '@turma/shared/schemas'
 import { AppError } from '../lib/errors'
-import { dueReminders, reminderKey, withLeadership } from '../lib/notification-rules'
+import { retiredReminderSuffix } from '../lib/change-rules'
+import { dueReminders, reminderKey, reminderKeyPrefix, withLeadership, type ReminderRef } from '../lib/notification-rules'
 import type { SessionEvents } from '../lib/realtime'
 import type { DefaultCatalogRepository } from '../repositories/catalog-repository'
 import type { DefaultNotificationRepository, Recipient } from '../repositories/notification-repository'
@@ -55,12 +56,27 @@ export class NotificationManager {
    * Avisa o público de um grupo (nulo = período todo) e toda a liderança, que responde pela turma inteira.
    * Quem fez a ação não recebe.
    */
-  async notifyGroup(groupId: string | null, excludeUserId: string | null, input: NotifyInput): Promise<void> {
+  notifyGroup(groupId: string | null, excludeUserId: string | null, input: NotifyInput): Promise<void> {
+    return this.notifyGroups([groupId], excludeUserId, input)
+  }
+
+  /** Igual a `notifyGroup`, para vários públicos (ex.: turma antiga e nova numa edição), sem repetir ninguém. */
+  async notifyGroups(groupIds: (string | null)[], excludeUserId: string | null, input: NotifyInput): Promise<void> {
     try {
-      const [audience, leadership] = await Promise.all([this.repo.audience(groupId), this.repo.leadership()])
-      await this.deliver(withLeadership(audience, leadership, excludeUserId), input)
+      const unique = [...new Set(groupIds)]
+      const [leadership, ...audiences] = await Promise.all([this.repo.leadership(), ...unique.map((g) => this.repo.audience(g))])
+      await this.deliver(withLeadership(audiences.flat(), leadership, excludeUserId), input)
     } catch (err) {
       this.log.error({ err }, `falha ao gerar avisos (${input.kind})`)
+    }
+  }
+
+  /** A data do item mudou: libera os lembretes para saírem de novo na nova data. */
+  async resetReminders(ref: ReminderRef, id: string, now = new Date()): Promise<void> {
+    try {
+      await this.repo.retireDedupeKeys(reminderKeyPrefix(ref, id), retiredReminderSuffix(now))
+    } catch (err) {
+      this.log.error({ err }, 'falha ao reiniciar lembretes')
     }
   }
 

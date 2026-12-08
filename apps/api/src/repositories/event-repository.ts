@@ -15,6 +15,15 @@ export class DefaultEventRepository {
     return row.id
   }
 
+  async byId(id: string) {
+    const [row] = await this.db.select().from(events).where(and(eq(events.id, id), isNull(events.deletedAt)))
+    return row ?? null
+  }
+
+  async update(id: string, values: Partial<NewEvent>): Promise<void> {
+    await this.db.update(events).set(values).where(and(eq(events.id, id), isNull(events.deletedAt)))
+  }
+
   async ownership(id: string) {
     const [row] = await this.db
       .select({ visibility: events.visibility, ownerUserId: events.ownerUserId, groupId: events.groupId })
