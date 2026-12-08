@@ -45,7 +45,7 @@ export function SessionPage() {
 
   return (
     <div className="space-y-6">
-      <Link to={`/agenda?semana=${date}`} className="btn-ghost -ml-4 text-sm">
+      <Link to={`/agenda?data=${date}`} className="btn-ghost -ml-4 text-sm">
         <ArrowLeft size={18} aria-hidden /> Agenda
       </Link>
 

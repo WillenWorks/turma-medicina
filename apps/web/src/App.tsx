@@ -18,6 +18,7 @@ import { SchedulePage } from './pages/SchedulePage'
 import { SessionPage } from './pages/SessionPage'
 import { TodayPage } from './pages/TodayPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { SearchPage } from './pages/SearchPage'
 import { useAppearanceSync } from './lib/preferences'
 
 export function App() {
@@ -56,6 +57,7 @@ export function App() {
           <Route path="turma" element={<GroupsPage />} />
           <Route path="mais" element={<MorePage />} />
           <Route path="configuracoes" element={<SettingsPage />} />
+          <Route path="buscar" element={<SearchPage />} />
           <Route path="aula" element={<SessionPage />} />
           <Route path="grade" element={<SchedulePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

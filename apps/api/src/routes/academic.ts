@@ -6,6 +6,7 @@ import { parse } from '../lib/validate'
 import { requireActive } from '../plugins/auth'
 
 const idQuery = z.object({ id: z.uuid('id is required') })
+const searchQuery = z.object({ q: z.string().max(200).default('') })
 const agendaWithGroup = agendaQuery.extend({ groupId: z.uuid().optional(), scope: z.enum(SCOPE_CHOICES).default('mine') })
 
 export function academicRoutes(app: FastifyInstance, c: Container) {
@@ -23,6 +24,12 @@ export function academicRoutes(app: FastifyInstance, c: Container) {
     const user = requireActive(request)
     const q = parse(agendaWithGroup, request.query)
     return c.agendaManager.agenda(user, new Date(q.from), new Date(q.to), q.groupId, q.scope)
+  })
+
+  app.get('/search', async (request) => {
+    const user = requireActive(request)
+    const { q } = parse(searchQuery, request.query)
+    return c.searchManager.search(user, q)
   })
 
   app.post('/events/create', async (request) => {

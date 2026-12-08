@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ListChecks, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { canPublish, type DisciplineResponse, type PaginationData, type TaskResponse } from '@turma/shared'
 import { useMe } from '../auth/useMe'
@@ -21,6 +21,8 @@ export function TasksPage() {
   const [params, setParams] = useSearchParams()
   const filter = (params.get('filtro') as (typeof FILTERS)[number]['value']) ?? 'pendentes'
   const disciplineId = params.get('disciplina') ?? undefined
+  // Vindo da busca: rola até a tarefa e destaca.
+  const focusId = params.get('tarefa')
   const [editing, setEditing] = useState<TaskResponse | null | 'new'>(null)
   const publisher = me ? canPublish(me.user.role) : false
   // Liderança começa vendo a turma toda; pode filtrar só a própria.
@@ -32,6 +34,11 @@ export function TasksPage() {
     queryFn: () => api.post<PaginationData<TaskResponse>>('/tasks/list', { filter, scope, disciplineId, offset: 0, limit: PAGE_SIZE }),
     placeholderData: (prev) => prev,
   })
+
+  const focusLoaded = Boolean(focusId && tasks.data?.items.some((t) => t.id === focusId))
+  useEffect(() => {
+    if (focusLoaded) document.getElementById(`tarefa-${focusId}`)?.scrollIntoView({ block: 'center' })
+  }, [focusLoaded, focusId])
 
   const set = (k: string, v?: string) =>
     setParams((p) => {
@@ -106,7 +113,7 @@ export function TasksPage() {
       )}
       <ul className="grid gap-3 lg:grid-cols-2">
         {tasks.data?.items.map((t) => (
-          <li key={t.id}>
+          <li key={t.id} id={`tarefa-${t.id}`} className={t.id === focusId ? 'rounded-[var(--radius-card)] ring-3 ring-gold-500' : ''}>
             <TaskCard task={t} canManage={publisher} onEdit={() => setEditing(t)} />
           </li>
         ))}

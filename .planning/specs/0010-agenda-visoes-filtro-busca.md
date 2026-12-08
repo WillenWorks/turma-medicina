@@ -1,6 +1,6 @@
 # Spec 0010 — Agenda: visões Lista/Dia/Semana/Mês, filtro por disciplina e busca
 
-> Status: aprovado em 08/12/2026 · Épico 0001 · Depende de: 0008
+> Status: implementado em 08/12/2026 · Épico 0001 · Depende de: 0008
 
 Referências de padrão: Google Agenda (Programação/Dia/Semana/Mês) e Calendário do iPhone no celular
 (mês com pontos + lista do dia selecionado, porque texto não cabe em células de 375 px).
@@ -38,3 +38,13 @@ Referências de padrão: Google Agenda (Programação/Dia/Semana/Mês) e Calend�
 ## Testes
 - Funções puras de datas: grade do mês (semana começa na segunda; dias de fora do mês), janelas da lista,
   posição/altura no dia (minutos → %), agrupamento por dia; termo de busca normalizado.
+
+## Notas da implementação
+- **Semana no computador** manteve os cartões em colunas (segunda a sábado; domingo só quando tem algo) em vez de
+  uma grade por horário: a grade por horário já existe na visão **Dia**, e os cartões são o que a turma conhece.
+- **Busca**: cada palavra precisa aparecer no item (título, descrição ou disciplina), em qualquer ordem;
+  também acha **disciplinas**. Resultado de tarefa abre `/tarefas?tarefa=<id>` (rola e destaca); de prova/evento,
+  a visão Dia daquela data.
+- **Mês** no computador mostra os eventos por extenso e só a **contagem** de aulas (a grade encheria as células).
+- Migração 0013: em produção a extensão `unaccent` e `f_unaccent` foram criadas pelo admin do Supabase, porque o
+  usuário da API (`turma_api`) não é superusuário; a migração é condicional.

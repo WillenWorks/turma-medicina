@@ -1,47 +1,14 @@
-import { Bell, Check, Monitor, Moon, Palette, Sun, Type } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Bell, CalendarDays, Check, Monitor, Moon, Palette, Sun, Type } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { TEXT_SIZE_LABELS, TEXT_SIZES, THEME_LABELS, THEMES, type Preferences, type Theme } from '@turma/shared'
+import { AGENDA_VIEW_LABELS, AGENDA_VIEWS, TEXT_SIZE_LABELS, TEXT_SIZES, THEME_LABELS, THEMES, type Preferences, type Theme } from '@turma/shared'
 import { useMe, useRefreshMe } from '../auth/useMe'
 import { FormError } from '../components/Dialog'
+import { Segmented } from '../components/Segmented'
 import { api } from '../lib/api'
 import { usePreferences } from '../lib/preferences'
 
 const THEME_ICONS: Record<Theme, typeof Sun> = { claro: Sun, escuro: Moon, auto: Monitor }
-
-/** Controle segmentado acessível (grupo de rádios com cara de botões). */
-function Segmented<T extends string>({
-  name,
-  legend,
-  options,
-  value,
-  onChange,
-  render,
-}: {
-  name: string
-  legend: string
-  options: readonly T[]
-  value: T
-  onChange: (v: T) => void
-  render: (v: T) => ReactNode
-}) {
-  return (
-    <fieldset>
-      <legend className="label">{legend}</legend>
-      <div className="grid gap-1 rounded-lg bg-parchment p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
-        {options.map((o) => (
-          <label
-            key={o}
-            className={`btn min-h-11 cursor-pointer px-2 text-sm has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-gold-500 ${value === o ? 'bg-surface text-brand shadow' : 'text-ink-muted'}`}
-          >
-            <input type="radio" name={name} value={o} checked={value === o} onChange={() => onChange(o)} className="sr-only" />
-            {render(o)}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
 
 export function SettingsPage() {
   const { data: me } = useMe()
@@ -113,6 +80,21 @@ export function SettingsPage() {
           Prévia: Prova de Anatomia — quinta-feira, 08:00, sala 204.
         </p>
         <FormError error={save.error} />
+      </section>
+
+      <section className="card space-y-4 p-4">
+        <h2 className="flex items-center gap-2 text-xl">
+          <CalendarDays size={20} className="text-gold-700" aria-hidden /> Agenda
+        </h2>
+        <Segmented
+          name="agendaView"
+          legend="Visão padrão da agenda"
+          options={AGENDA_VIEWS}
+          value={prefs.agendaView}
+          onChange={(agendaView) => set({ agendaView })}
+          render={(v) => AGENDA_VIEW_LABELS[v]}
+        />
+        <p className="-mt-2 text-xs text-ink-muted">É a visão que abre ao entrar na Agenda. Lá você ainda pode trocar a qualquer momento.</p>
       </section>
 
       <section className="card p-4">

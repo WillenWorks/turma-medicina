@@ -49,3 +49,7 @@ export function relativeDay(iso: string) {
 }
 
 export { addDays }
+
+export function formatMonth(localDate: string) {
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: tz, month: 'long', year: 'numeric' }).format(localToUtc(localDate, '12:00', tz))
+}

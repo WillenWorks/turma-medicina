@@ -11,6 +11,8 @@ import { CommentManager } from './managers/comment-manager'
 import { NotificationManager } from './managers/notification-manager'
 import { PreferencesManager } from './managers/preferences-manager'
 import { MaterialManager } from './managers/material-manager'
+import { SearchManager } from './managers/search-manager'
+import { DefaultSearchRepository } from './repositories/search-repository'
 import { DisabledFileStorage, LocalDiskStorage, SupabaseFileStorage } from './services/file-storage'
 import { DefaultNotificationRepository } from './repositories/notification-repository'
 import { EmailLoginManager } from './managers/email-login-manager'
@@ -100,6 +102,7 @@ export function createContainer(config: AppConfig) {
     sessionManager,
     taskManager,
     fileStorage,
+    searchManager: new SearchManager(new DefaultSearchRepository(db), catalogRepo),
     materialManager: new MaterialManager(materialRepo, taskRepo, catalogRepo, sessionManager, fileStorage),
     notesManager: new NotesManager(new DefaultClassLogRepository(db), materialRepo, catalogRepo, sessionManager, taskManager),
     adminManager: new AdminManager(new DefaultAdminRepository(db), users, students, catalogRepo),

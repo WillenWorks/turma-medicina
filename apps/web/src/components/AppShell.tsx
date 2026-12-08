@@ -1,4 +1,4 @@
-import { Bell, BookOpen, CalendarCog, CalendarDays, Home, ListChecks, Menu, ShieldCheck, Users } from 'lucide-react'
+import { Bell, BookOpen, CalendarCog, CalendarDays, Home, ListChecks, Menu, Search, ShieldCheck, Users } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { useNotificationFeed } from '../lib/useNotifications'
 import { canPublish } from '@turma/shared'
@@ -22,6 +22,7 @@ export function AppShell() {
   // No desktop há espaço: a barra lateral mostra também as telas que no celular ficam em Mais.
   const sideNav = [
     ...NAV.filter((n) => n.to !== '/mais'),
+    { to: '/buscar', label: 'Buscar', icon: Search },
     { to: '/avisos', label: 'Avisos', icon: Bell },
     { to: '/turma', label: 'Turma', icon: Users },
     ...(me && canPublish(me.user.role) ? [{ to: '/grade', label: 'Grade semanal', icon: CalendarCog }] : []),
@@ -78,7 +79,10 @@ export function AppShell() {
           <Brasao size={32} />
           <p className="min-w-0 truncate font-display text-lg font-bold whitespace-nowrap text-gold-300">Medicina 2026–2032</p>
           {subgroup && <span className="ml-auto rounded-full bg-emerald-700 px-2.5 py-0.5 text-sm font-semibold text-gold-300">{subgroup}</span>}
-          <Link to="/avisos" className={`relative flex size-11 items-center justify-center rounded-full hover:bg-emerald-800 ${subgroup ? '' : 'ml-auto'}`} aria-label={unread ? `Avisos: ${unread} não lidos` : 'Avisos'}>
+          <Link to="/buscar" className={`flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-emerald-800 ${subgroup ? '' : 'ml-auto'}`} aria-label="Buscar">
+            <Search size={22} className="text-gold-300" aria-hidden />
+          </Link>
+          <Link to="/avisos" className="relative flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-emerald-800" aria-label={unread ? `Avisos: ${unread} não lidos` : 'Avisos'}>
             <Bell size={22} className="text-gold-300" aria-hidden />
             {unread > 0 && (
               <span className="absolute top-1 right-0.5 min-w-5 rounded-full bg-gold-500 px-1 text-center text-[11px] font-bold leading-5 text-emerald-950">{badge}</span>

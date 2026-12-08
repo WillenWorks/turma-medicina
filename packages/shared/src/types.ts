@@ -260,3 +260,22 @@ export interface NotificationResponse {
   read: boolean
   createdAt: string
 }
+
+/** GET /search (spec 0010): resultados agrupados por tipo, até 20 de cada. */
+export interface SearchResponse {
+  query: string
+  events: { id: string; title: string; type: EventType; startsAt: string; allDay: boolean; disciplineShortName: string | null; color: string | null }[]
+  tasks: { id: string; title: string; dueAt: string | null; disciplineShortName: string | null; color: string | null }[]
+  materials: {
+    id: string
+    title: string
+    url: string | null
+    kind: MaterialKind
+    category: MaterialCategory
+    fileName: string | null
+    disciplineId: string | null
+    disciplineShortName: string | null
+    createdAt: string
+  }[]
+  disciplines: { id: string; name: string; shortName: string; code: string; color: string }[]
+}
