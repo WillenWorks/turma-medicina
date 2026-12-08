@@ -1,9 +1,4 @@
 @import 'tailwindcss';
-@import '@fontsource/cormorant-garamond/600.css';
-@import '@fontsource/cormorant-garamond/700.css';
-@import '@fontsource/source-sans-3/400.css';
-@import '@fontsource/source-sans-3/600.css';
-@import '@fontsource/source-sans-3/700.css';
 
 /* Tokens derivados do brasão Medicina 2026–2032 */
 @theme {
@@ -31,8 +26,9 @@
   --color-brand: #0d4a3c;
   --color-brand-strong: #0b3b30;
 
-  --font-display: 'Cormorant Garamond', Georgia, serif;
-  --font-sans: 'Source Sans 3', 'Segoe UI', sans-serif;
+  /* Fonte do próprio aparelho (Roboto no Android, San Francisco no iPhone, Segoe no Windows): nada para baixar. */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  --font-display: var(--font-sans);
 
   --radius-card: 0.875rem;
   --shadow-card: 0 1px 2px rgb(11 59 48 / 0.06), 0 4px 16px rgb(11 59 48 / 0.06);
@@ -71,7 +67,7 @@ html.dark {
   h1,
   h2,
   h3 {
-    @apply font-display font-semibold tracking-tight text-brand-strong;
+    @apply font-display font-bold tracking-tight text-brand-strong;
   }
   :focus-visible {
     outline: 3px solid var(--color-gold-500);

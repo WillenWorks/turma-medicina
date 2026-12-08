@@ -107,8 +107,7 @@ Navegação: barra inferior no celular (Hoje · Agenda · Disciplinas · Turma �
 | `--color-gold-500` | `#C9A227` | Detalhes, datas de prova, ícones ativos |
 | `--color-gold-300` | `#E8CF7A` | Fundos de destaque |
 | `--color-ivory` | `#FBF8EF` | Fundo da página |
-| Títulos | Cormorant Garamond 600/700 | Ecoa o lettering serifado do brasão |
-| Texto | Source Sans 3 400/600 | Legível em telas pequenas |
+| Títulos e texto | Fonte do aparelho (`system-ui`), títulos em negrito | Trocada em 08/12/2026: a serifada dos títulos parecia genérica; a do sistema parece app nativo e não precisa ser baixada |
 
 ## 7. Tarefas
 
