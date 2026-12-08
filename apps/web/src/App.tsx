@@ -11,6 +11,7 @@ import { ClaimPage } from './pages/ClaimPage'
 import { DisciplinesPage } from './pages/DisciplinesPage'
 import { GroupsPage } from './pages/GroupsPage'
 import { LoginPage } from './pages/LoginPage'
+import { SetPasswordPage } from './pages/SetPasswordPage'
 import { MorePage } from './pages/MorePage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { ToastProvider } from './components/Toasts'
@@ -41,6 +42,7 @@ export function App() {
     )
   }
   if (!me.data) return <LoginPage />
+  if (me.data.status === 'needs_password') return <SetPasswordPage />
   if (me.data.status !== 'active') return <ClaimPage />
 
   return (

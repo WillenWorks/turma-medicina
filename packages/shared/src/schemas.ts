@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { EVENT_TYPES, SESSION_STATUSES, SLOT_KINDS, VISIBILITIES } from './academic'
 import { MATERIAL_CATEGORIES, MAX_UPLOAD_BYTES } from './materials'
 import { AGENDA_VIEWS, EMAIL_MODES, EXAM_REMINDERS, NOTIFICATION_CATEGORIES, REVIEW_STEPS, TASK_REMINDERS, TEXT_SIZES, THEMES, TIME_PATTERN } from './preferences'
+import { PASSWORD_MAX_LENGTH } from './password'
 import { ROLES } from './roles'
 
 export const googleLoginRequest = z.object({
@@ -240,6 +241,15 @@ export type CommentTargetInput = z.infer<typeof commentTarget>
 const institutionalEmail = z.string().trim().email('E-mail inválido').max(200)
 
 export const emailCodeRequest = z.object({ email: institutionalEmail })
+
+/** Spec 0017. O tamanho máximo aqui só barra abuso; as regras de verdade ficam em `passwordProblem`. */
+const passwordField = z.string().min(1, 'Digite a senha').max(PASSWORD_MAX_LENGTH * 4, 'Senha longa demais')
+
+export const passwordLoginRequest = z.object({ email: institutionalEmail, password: passwordField })
+export type PasswordLoginRequest = z.infer<typeof passwordLoginRequest>
+
+export const setPasswordRequest = z.object({ password: passwordField, currentPassword: passwordField.optional() })
+export type SetPasswordRequest = z.infer<typeof setPasswordRequest>
 
 export const emailVerifyRequest = z.object({
   email: institutionalEmail,

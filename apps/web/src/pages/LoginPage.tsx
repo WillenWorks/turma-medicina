@@ -1,8 +1,9 @@
 import { GoogleLogin } from '@react-oauth/google'
-import { ArrowLeft, Mail } from 'lucide-react'
+import { ArrowLeft, LogIn, Mail } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useRefreshMe } from '../auth/useMe'
 import { Brasao } from '../components/Brasao'
+import { PasswordField } from '../components/PasswordField'
 import { api } from '../lib/api'
 
 const DOMAIN = 'unifacvest.edu.br'
@@ -15,11 +16,31 @@ const completeEmail = (value: string) => {
   return v.includes('@') ? v : `${v}@${DOMAIN}`
 }
 
+type Mode = 'entrar' | 'primeiro' | 'esqueci'
+
+const CODE_COPY: Record<Exclude<Mode, 'entrar'>, { intro: string; button: string }> = {
+  primeiro: {
+    intro: 'No primeiro acesso, confirmamos que o e-mail institucional é seu com um código. Depois você cria sua senha.',
+    button: 'Receber código por e-mail',
+  },
+  esqueci: {
+    intro: 'Enviamos um código para o seu e-mail institucional. Com ele você cria uma senha nova.',
+    button: 'Receber código para trocar a senha',
+  },
+}
+
 export function LoginPage() {
   const refresh = useRefreshMe()
+  const [mode, setMode] = useState<Mode>('entrar')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [sentTo, setSentTo] = useState<string | null>(null)
+
+  function switchTo(next: Mode) {
+    setMode(next)
+    setSentTo(null)
+    setError(null)
+  }
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true)
@@ -31,6 +52,15 @@ export function LoginPage() {
     } finally {
       setBusy(false)
     }
+  }
+
+  function passwordLogin(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    void run(async () => {
+      await api.post('/auth/password/login', { email: completeEmail(String(form.get('email'))), password: String(form.get('password')) })
+      await refresh()
+    })
   }
 
   function requestCode(e: FormEvent<HTMLFormElement>) {
@@ -69,7 +99,39 @@ export function LoginPage() {
           <p className="mt-1 text-ink-muted">Agenda, turmas e materiais da turma Unifacvest.</p>
         </div>
 
-        {sentTo ? (
+        {mode !== 'esqueci' && (
+          <div role="tablist" aria-label="Como entrar" className="mt-6 grid grid-cols-2 rounded-lg bg-parchment p-1 text-sm font-semibold">
+            {(['entrar', 'primeiro'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => switchTo(m)}
+                className={`min-h-10 rounded-md ${mode === m ? 'bg-surface text-brand shadow-sm' : 'text-ink-muted hover:text-ink'}`}
+              >
+                {m === 'entrar' ? 'Entrar' : 'Primeiro acesso'}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {mode === 'entrar' && (
+          <form onSubmit={passwordLogin} className="mt-5">
+            <EmailField />
+            <div className="mt-4">
+              <PasswordField id="password" name="password" label="Senha" autoComplete="current-password" describedBy={error ? 'login-error' : undefined} />
+            </div>
+            <button type="submit" disabled={busy} className="btn-primary mt-4 w-full">
+              <LogIn size={18} aria-hidden /> {busy ? 'Entrando…' : 'Entrar'}
+            </button>
+            <button type="button" onClick={() => switchTo('esqueci')} className="btn-ghost mt-2 w-full text-sm">
+              Esqueci a senha
+            </button>
+          </form>
+        )}
+
+        {mode !== 'entrar' && sentTo && (
           <form onSubmit={verifyCode} className="mt-6">
             <p className="text-sm">
               Enviamos um código de 6 números para <strong className="break-all text-brand">{sentTo}</strong>. Veja também a caixa de spam.
@@ -88,7 +150,7 @@ export function LoginPage() {
               aria-describedby={error ? 'login-error' : undefined}
             />
             <button type="submit" disabled={busy} className="btn-primary mt-4 w-full">
-              {busy ? 'Conferindo…' : 'Entrar'}
+              {busy ? 'Conferindo…' : 'Continuar'}
             </button>
             <div className="mt-3 flex justify-between">
               <button type="button" onClick={() => setSentTo(null)} className="btn-ghost -ml-4 text-sm">
@@ -104,26 +166,23 @@ export function LoginPage() {
               </button>
             </div>
           </form>
-        ) : (
-          <form onSubmit={requestCode} className="mt-6">
-            <label className="label" htmlFor="email">E-mail institucional</label>
-            <div className="flex items-stretch overflow-hidden rounded-lg border border-line bg-surface focus-within:border-teal-500">
-              <input
-                id="email"
-                name="email"
-                required
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                className="min-h-11 min-w-0 flex-1 px-3 outline-none"
-                placeholder="nome.sobrenome.aluno"
-              />
-              <span className="flex items-center bg-parchment px-2 text-sm text-ink-muted">@{DOMAIN}</span>
-            </div>
+        )}
+
+        {mode !== 'entrar' && !sentTo && (
+          <form onSubmit={requestCode} className="mt-5">
+            {mode === 'esqueci' && <h2 className="mb-2 text-xl">Esqueci a senha</h2>}
+            <p className="mb-4 text-sm text-ink-muted">{CODE_COPY[mode].intro}</p>
+            <EmailField />
             <button type="submit" disabled={busy} className="btn-primary mt-4 w-full">
-              <Mail size={18} aria-hidden /> {busy ? 'Enviando…' : 'Receber código por e-mail'}
+              <Mail size={18} aria-hidden /> {busy ? 'Enviando…' : CODE_COPY[mode].button}
             </button>
           </form>
+        )}
+
+        {mode === 'esqueci' && (
+          <button type="button" onClick={() => switchTo('entrar')} className="btn-ghost mt-2 -ml-4 text-sm">
+            <ArrowLeft size={16} aria-hidden /> Voltar para entrar
+          </button>
         )}
 
         {error && (
@@ -132,7 +191,7 @@ export function LoginPage() {
           </p>
         )}
 
-        {GOOGLE_ENABLED && !sentTo && (
+        {GOOGLE_ENABLED && mode === 'entrar' && (
           <div className="mt-5 flex flex-col items-center gap-2 border-t border-line pt-4">
             <p className="text-xs text-ink-muted">ou</p>
             <GoogleLogin
@@ -164,5 +223,27 @@ export function LoginPage() {
         )}
       </div>
     </div>
+  )
+}
+
+/** Só o começo do e-mail; o domínio é fixo. `username` é o que o gerenciador de senhas guarda junto da senha. */
+function EmailField() {
+  return (
+    <>
+      <label className="label" htmlFor="email">E-mail institucional</label>
+      <div className="flex items-stretch overflow-hidden rounded-lg border border-line bg-surface focus-within:border-teal-500">
+        <input
+          id="email"
+          name="email"
+          required
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          className="min-h-11 min-w-0 flex-1 bg-transparent px-3 outline-none"
+          placeholder="nome.sobrenome.aluno"
+        />
+        <span className="flex items-center bg-parchment px-2 text-sm text-ink-muted">@{DOMAIN}</span>
+      </div>
+    </>
   )
 }

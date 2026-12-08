@@ -69,6 +69,8 @@ export const sessions = pgTable('sessions', {
   tokenHash: text('token_hash').notNull(),
   expiresAt: tz('expires_at').notNull(),
   userAgent: text('user_agent'),
+  /** Aberta pelo código de "Esqueci a senha": só serve para criar a senha nova (spec 0017). */
+  requiresPassword: boolean('requires_password').notNull().default(false),
 })
 
 export const accessRequests = pgTable('access_requests', {
@@ -292,4 +294,16 @@ export const reviewMarks = pgTable('review_marks', {
   disciplineId: uuid('discipline_id').notNull(),
   classDate: date('class_date').notNull(),
   step: text('step').notNull(),
+})
+
+export const userPasswords = pgTable('user_passwords', {
+  ...base,
+  userId: uuid('user_id').notNull(),
+  passwordHash: text('password_hash').notNull(),
+  changedAt: tz('changed_at').notNull().defaultNow(),
+})
+
+export const loginFailures = pgTable('login_failures', {
+  ...base,
+  email: text('email').notNull(),
 })

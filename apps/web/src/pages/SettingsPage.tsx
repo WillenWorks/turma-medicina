@@ -1,9 +1,10 @@
-import { Bell, BookOpenCheck, CalendarDays, Check, Monitor, Moon, Palette, Sun, Type } from 'lucide-react'
+import { Bell, BookOpenCheck, CalendarDays, Check, Monitor, Moon, Palette, ShieldCheck, Sun, Type } from 'lucide-react'
 import { Link } from 'react-router'
 import { AGENDA_VIEW_LABELS, AGENDA_VIEWS, REVIEW_STEP_LABELS, REVIEW_STEPS, TEXT_SIZE_LABELS, TEXT_SIZES, THEME_LABELS, THEMES, type Preferences, type Theme } from '@turma/shared'
 import { useMe } from '../auth/useMe'
 import { FormError } from '../components/Dialog'
 import { NotificationSettings } from '../components/NotificationSettings'
+import { SecuritySettings } from '../components/SecuritySettings'
 import { Segmented } from '../components/Segmented'
 import { usePreferences } from '../lib/preferences'
 
@@ -118,6 +119,13 @@ export function SettingsPage() {
           <Bell size={20} className="text-gold-700" aria-hidden /> Notificações
         </h2>
         <NotificationSettings />
+      </section>
+
+      <section className="card p-4">
+        <h2 className="mb-3 flex items-center gap-2 text-xl">
+          <ShieldCheck size={20} className="text-gold-700" aria-hidden /> Segurança
+        </h2>
+        <SecuritySettings />
       </section>
 
       <Link to="/mais" className="btn-ghost">Voltar para Mais</Link>

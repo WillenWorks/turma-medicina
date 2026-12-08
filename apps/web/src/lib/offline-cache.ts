@@ -35,8 +35,12 @@ export function setupOfflineCache(qc: QueryClient) {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     const snap = raw ? (JSON.parse(raw) as Snapshot) : null
-    if (snap?.state && isFreshSnapshot(snap, Date.now())) hydrate(qc, snap.state)
-    else if (raw) localStorage.removeItem(STORAGE_KEY)
+    if (snap?.state && isFreshSnapshot(snap, Date.now())) {
+      hydrate(qc, snap.state)
+      // A cópia mostra o site na hora, mas a sessão é sempre conferida ao abrir: pode ter sido encerrada
+      // em outro aparelho (troca de senha, "Desconectar outros aparelhos").
+      void qc.invalidateQueries({ queryKey: ['me'], refetchType: 'none' })
+    } else if (raw) localStorage.removeItem(STORAGE_KEY)
   } catch {
     localStorage.removeItem(STORAGE_KEY)
   }

@@ -13,7 +13,9 @@ function makeRepos() {
     { id: 's5', codigo: '2438249', nome: 'MARIA EDUARDA FARIAS GARCIA', situacao: 'CURSANDO', linkedUserId: null, grantedRole: 'vice_lider' },
   ]
   const requests: { userId: string; codigo: string | null; reason: string }[] = []
-  const sessions: string[] = []
+  const sessions: { userId: string; restricted: boolean }[] = []
+  /** Por padrão todos já têm senha; os testes da spec 0017 tiram de quem precisarem. */
+  const withoutPassword = new Set<string>()
   let seq = 0
   const repos: AuthRepositories = {
     users: {
@@ -34,10 +36,13 @@ function makeRepos() {
       async create(userId, codigo, reason) { requests.push({ userId, codigo, reason }) },
     },
     sessions: {
-      async create(userId) { sessions.push(userId); return `token-${userId}` },
+      async create(userId, _ua, options) { sessions.push({ userId, restricted: options?.restricted ?? false }); return `token-${userId}` },
+    },
+    passwords: {
+      async has(userId) { return !withoutPassword.has(userId) },
     },
   }
-  return { repos, users, students, requests, sessions }
+  return { repos, users, students, requests, sessions, withoutPassword }
 }
 
 const identity = (over: Partial<GoogleIdentity> = {}): GoogleIdentity => ({
@@ -164,5 +169,42 @@ describe('AuthManager.claim', () => {
   it('bloqueia aluno com situação diferente de CURSANDO', async () => {
     const { user } = await manager.login(identity({ sub: 'g-3', email: 'trancado@unifacvest.edu.br', name: 'Aluno Trancado' }))
     await expect(manager.claim(user.id, '999')).rejects.toMatchObject({ code: 'STUDENT_INACTIVE' })
+  })
+})
+
+describe('AuthManager — senha obrigatória (spec 0017)', () => {
+  let ctx: ReturnType<typeof makeRepos>
+  let manager: AuthManager
+
+  beforeEach(() => {
+    ctx = makeRepos()
+    manager = new AuthManager({ repos: ctx.repos, allowedDomain: 'unifacvest.edu.br', roleGrants: { admin: [], lider: [], vice_lider: [] } })
+  })
+
+  it('sem senha criada, o status é needs_password antes de tudo (até de admin)', async () => {
+    ctx.withoutPassword.add('u1')
+    const result = await manager.login(identity(), undefined, 'code')
+    expect(result.status).toBe('needs_password')
+    expect(ctx.sessions[0]).toEqual({ userId: 'u1', restricted: false })
+  })
+
+  it('código para quem já tem senha abre só a sessão restrita de "Esqueci a senha"', async () => {
+    const result = await manager.login(identity(), undefined, 'code')
+    expect(result.status).toBe('needs_password')
+    expect(ctx.sessions[0]).toEqual({ userId: 'u1', restricted: true })
+    expect(await manager.statusOf(result.user)).toBe('active')
+  })
+
+  it('openSession (senha conferida) abre sessão normal', async () => {
+    const { user } = await manager.login(identity())
+    const result = await manager.openSession(user)
+    expect(result.status).toBe('active')
+    expect(ctx.sessions[1]).toEqual({ userId: user.id, restricted: false })
+  })
+
+  it('openSession recusa matrícula que deixou de estar "cursando"', async () => {
+    const { user } = await manager.login(identity())
+    ctx.students.find((s) => s.id === user.studentId)!.situacao = 'TRANCADO'
+    await expect(manager.openSession(user)).rejects.toMatchObject({ code: 'STUDENT_INACTIVE' })
   })
 })

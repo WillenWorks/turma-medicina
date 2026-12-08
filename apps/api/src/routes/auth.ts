@@ -1,14 +1,23 @@
 import type { FastifyInstance } from 'fastify'
 import { resolvePreferences, type MeResponse } from '@turma/shared'
-import { claimRequest, devLoginRequest, emailCodeRequest, emailVerifyRequest, googleLoginRequest } from '@turma/shared/schemas'
+import {
+  claimRequest,
+  devLoginRequest,
+  emailCodeRequest,
+  emailVerifyRequest,
+  googleLoginRequest,
+  passwordLoginRequest,
+  setPasswordRequest,
+} from '@turma/shared/schemas'
 import type { Container } from '../container'
 import { AppError } from '../lib/errors'
 import { parse } from '../lib/validate'
-import { requireUser, SESSION_COOKIE, setSessionCookie } from '../plugins/auth'
+import { requireSession, requireUser, SESSION_COOKIE, setSessionCookie } from '../plugins/auth'
 
 const CLAIM_RATE_LIMIT = { max: 10, timeWindow: '1 minute' }
 const EMAIL_REQUEST_RATE_LIMIT = { max: 5, timeWindow: '1 minute' }
 const EMAIL_VERIFY_RATE_LIMIT = { max: 10, timeWindow: '1 minute' }
+const PASSWORD_RATE_LIMIT = { max: 10, timeWindow: '1 minute' }
 
 export function authRoutes(app: FastifyInstance, c: Container) {
   app.post('/auth/google', async (request, reply) => {
@@ -32,6 +41,27 @@ export function authRoutes(app: FastifyInstance, c: Container) {
     return { status: result.status }
   })
 
+  app.post('/auth/password/login', { config: { rateLimit: PASSWORD_RATE_LIMIT } }, async (request, reply) => {
+    const { email, password } = parse(passwordLoginRequest, request.body)
+    const result = await c.passwordManager.login(email, password, request.headers['user-agent'])
+    setSessionCookie(reply, result.sessionToken, c)
+    return { status: result.status }
+  })
+
+  app.post('/auth/password/set', { config: { rateLimit: PASSWORD_RATE_LIMIT } }, async (request) => {
+    const { user, session } = requireSession(request)
+    const input = parse(setPasswordRequest, request.body)
+    return { status: await c.passwordManager.setPassword(user, session, input) }
+  })
+
+  app.post('/auth/sessions/revoke-others', async (request) => {
+    const { user, session } = requireSession(request)
+    if (request.authStatus === 'needs_password') {
+      throw new AppError('FORBIDDEN', 'Crie sua senha primeiro.')
+    }
+    return { revoked: await c.passwordManager.revokeOthers(user, session) }
+  })
+
   app.post('/auth/dev-login', async (request, reply) => {
     if (c.config.NODE_ENV !== 'development' || !c.config.DEV_LOGIN_ENABLED) {
       throw new AppError('NOT_FOUND', 'Rota indisponível.')
@@ -48,6 +78,9 @@ export function authRoutes(app: FastifyInstance, c: Container) {
 
   app.post('/auth/claim', { config: { rateLimit: CLAIM_RATE_LIMIT } }, async (request) => {
     const user = requireUser(request)
+    if (request.authStatus === 'needs_password') {
+      throw new AppError('FORBIDDEN', 'Crie sua senha primeiro.')
+    }
     const { codigo } = parse(claimRequest, request.body)
     return { status: await c.authManager.claim(user.id, codigo) }
   })
@@ -60,7 +93,8 @@ export function authRoutes(app: FastifyInstance, c: Container) {
       ? { id: studentRow.id, nome: studentRow.nome, groups: await c.catalogManager.studentGroups(studentRow.id) }
       : null
     return {
-      status: await c.authManager.statusOf(fresh),
+      status: await c.authManager.statusOf(fresh, request.session?.requiresPassword ?? false),
+      hasPassword: await c.passwordManager.hasPassword(fresh.id),
       user: { id: fresh.id, email: fresh.email, name: fresh.name, avatarUrl: fresh.avatarUrl, role: fresh.role, preferences: resolvePreferences(fresh.preferences) },
       student,
     }

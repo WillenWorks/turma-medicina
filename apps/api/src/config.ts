@@ -26,7 +26,7 @@ const schema = z.object({
   /** Endereço público da API (usado no link de assinatura da agenda). */
   PUBLIC_API_URL: z.string().default('http://localhost:3333'),
   SESSION_SECRET: z.string().min(16, 'SESSION_SECRET precisa de 16+ caracteres'),
-  SESSION_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  SESSION_TTL_DAYS: z.coerce.number().int().positive().default(60),
   ALLOWED_EMAIL_DOMAIN: z.string().default('unifacvest.edu.br'),
   ADMIN_EMAILS: csv,
   LIDER_EMAILS: csv,

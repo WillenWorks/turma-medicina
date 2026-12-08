@@ -3,6 +3,7 @@ import { AppError } from '../lib/errors'
 import { findUniqueStudentMatch, namesCompatible } from '../lib/names'
 import type {
   AccessRequestRepository,
+  PasswordRepository,
   SessionRepository,
   StudentRepository,
   StudentRow,
@@ -25,7 +26,11 @@ export interface AuthRepositories {
   students: StudentRepository
   accessRequests: AccessRequestRepository
   sessions: SessionRepository
+  passwords: Pick<PasswordRepository, 'has'>
 }
+
+/** `code`: login pelo código do e-mail — para quem já tem senha, só abre a sessão restrita de "Esqueci a senha". */
+export type LoginMethod = 'google' | 'code'
 
 /** Papéis definidos por e-mail no .env (ADMIN_EMAILS, LIDER_EMAILS, VICE_LIDER_EMAILS). */
 export type RoleGrants = Record<Exclude<Role, 'aluno'>, string[]>
@@ -58,7 +63,7 @@ export class AuthManager {
     }
   }
 
-  async login(identity: GoogleIdentity, userAgent?: string): Promise<LoginResult> {
+  async login(identity: GoogleIdentity, userAgent?: string, method: LoginMethod = 'google'): Promise<LoginResult> {
     this.assertInstitutional(identity)
 
     const granted = this.grants.get(identity.email.toLowerCase())
@@ -85,8 +90,17 @@ export class AuthManager {
     const linked = user.studentId ? user : await this.tryAutoLink(user)
     await this.assertStudentActive(linked)
 
-    const sessionToken = await this.repos.sessions.create(linked.id, userAgent)
-    return { user: linked, status: await this.statusOf(linked), sessionToken }
+    const restricted = method === 'code' && (await this.repos.passwords.has(linked.id))
+    const sessionToken = await this.repos.sessions.create(linked.id, userAgent, { restricted })
+    return { user: linked, status: await this.statusOf(linked, restricted), sessionToken }
+  }
+
+  /** Login por senha (a senha já foi conferida por quem chama). */
+  async openSession(user: UserRow, userAgent?: string): Promise<LoginResult> {
+    await this.assertStudentActive(user)
+    const fresh = await this.repos.users.update(user.id, { lastLoginAt: new Date() })
+    const sessionToken = await this.repos.sessions.create(fresh.id, userAgent)
+    return { user: fresh, status: await this.statusOf(fresh), sessionToken }
   }
 
   async claim(userId: string, codigo: string): Promise<AuthStatus> {
@@ -118,7 +132,11 @@ export class AuthManager {
     return 'active'
   }
 
-  async statusOf(user: UserRow): Promise<AuthStatus> {
+  async statusOf(user: UserRow, restrictedSession = false): Promise<AuthStatus> {
+    // Senha obrigatória (spec 0017): vem antes da matrícula — quem parar no meio já volta com e-mail + senha.
+    if (restrictedSession || !(await this.repos.passwords.has(user.id))) {
+      return 'needs_password'
+    }
     if (user.studentId || user.role !== 'aluno') {
       return 'active'
     }

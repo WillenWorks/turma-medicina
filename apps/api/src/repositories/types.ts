@@ -45,6 +45,25 @@ export interface AccessRequestRepository {
 }
 
 export interface SessionRepository {
-  /** Cria a sessão e devolve o token em claro (só o hash fica no banco). */
-  create(userId: string, userAgent?: string): Promise<string>
+  /** Cria a sessão e devolve o token em claro (só o hash fica no banco). `restricted`: só serve para criar senha. */
+  create(userId: string, userAgent?: string, options?: { restricted?: boolean }): Promise<string>
+}
+
+export interface SessionInfo {
+  id: string
+  userId: string
+  expiresAt: Date
+  requiresPassword: boolean
+}
+
+export interface PasswordRepository {
+  has(userId: string): Promise<boolean>
+  hashOf(userId: string): Promise<string | null>
+  set(userId: string, passwordHash: string): Promise<void>
+}
+
+export interface LoginFailureRepository {
+  countSince(email: string, since: Date): Promise<number>
+  add(email: string): Promise<void>
+  clear(email: string): Promise<void>
 }

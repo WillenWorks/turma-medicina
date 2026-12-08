@@ -1,7 +1,7 @@
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto'
 import { AppError } from '../lib/errors'
 import { nameFromInstitutionalEmail } from '../lib/names'
-import type { GoogleIdentity, LoginResult } from './auth-manager'
+import type { GoogleIdentity, LoginMethod, LoginResult } from './auth-manager'
 
 const CODE_TTL_MS = 10 * 60_000
 const RATE_WINDOW_MS = 15 * 60_000
@@ -31,7 +31,7 @@ export class EmailLoginManager {
     private readonly deps: {
       codes: EmailCodeRepository
       mailer: Mailer
-      login: (identity: GoogleIdentity, userAgent?: string) => Promise<LoginResult>
+      login: (identity: GoogleIdentity, userAgent?: string, method?: LoginMethod) => Promise<LoginResult>
       allowedDomain: string
       secret: string
       now?: () => Date
@@ -98,6 +98,7 @@ export class EmailLoginManager {
         picture: null,
       },
       userAgent,
+      'code',
     )
   }
 }

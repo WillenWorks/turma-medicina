@@ -16,11 +16,12 @@ Pessoal, a turma agora tem um site próprio com tudo num lugar só:
 
 👉 *Acesse:* https://turma-medicina.vercel.app
 
-*Como entrar:*
-1. Digite só o começo do seu e-mail institucional (ex.: *nome.sobrenome.aluno*)
-2. Você recebe um *código de 6 números* no e-mail da Unifacvest
-3. ⚠️ *Olhe o SPAM* no primeiro acesso e marque como "Não é spam"
-4. Digite o código e pronto — o site já sabe sua turma
+*Primeiro acesso* (só uma vez):
+1. Toque em *Primeiro acesso* e digite só o começo do seu e-mail institucional (ex.: *nome.sobrenome.aluno*)
+2. Você recebe um *código de 6 números* no e-mail da Unifacvest — ⚠️ *olhe o SPAM* e marque como "Não é spam"
+3. Digite o código e *crie sua senha* (pode ser uma frase, ex.: "cafe forte antes da anatomia")
+
+Depois disso é só *e-mail + senha* (deixe o celular salvar a senha). Esqueceu? "Esqueci a senha" na tela de entrada.
 
 Dica: no celular, use "Adicionar à tela inicial" no navegador pra abrir como app.
 

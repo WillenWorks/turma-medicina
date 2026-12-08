@@ -44,6 +44,8 @@ import { DefaultAccessRequestRepository } from './repositories/access-request-re
 import { DefaultAgendaRepository } from './repositories/agenda-repository'
 import { DefaultCatalogRepository } from './repositories/catalog-repository'
 import { DefaultEventRepository } from './repositories/event-repository'
+import { DefaultLoginFailureRepository, DefaultPasswordRepository } from './repositories/password-repository'
+import { PasswordManager } from './managers/password-manager'
 import { DefaultSessionRepository } from './repositories/session-repository'
 import { DefaultStudentRepository } from './repositories/student-repository'
 import { DefaultUserRepository } from './repositories/user-repository'
@@ -55,6 +57,7 @@ export function createContainer(config: AppConfig) {
   const users = new DefaultUserRepository(db)
   const students = new DefaultStudentRepository(db)
   const sessions = new DefaultSessionRepository(db, config.SESSION_TTL_DAYS)
+  const passwords = new DefaultPasswordRepository(db)
   const catalogRepo = new DefaultCatalogRepository(db)
   const agendaRepo = new DefaultAgendaRepository(db)
   const scheduleRepo = new DefaultScheduleRepository(db)
@@ -91,7 +94,7 @@ export function createContainer(config: AppConfig) {
   const agendaManager = new AgendaManager(agendaRepo, catalogRepo, APP_TZ)
 
   const authManager = new AuthManager({
-    repos: { users, students, sessions, accessRequests: new DefaultAccessRequestRepository(db) },
+    repos: { users, students, sessions, passwords, accessRequests: new DefaultAccessRequestRepository(db) },
     allowedDomain: config.ALLOWED_EMAIL_DOMAIN,
     roleGrants: { admin: config.ADMIN_EMAILS, lider: config.LIDER_EMAILS, vice_lider: config.VICE_LIDER_EMAILS },
   })
@@ -108,9 +111,19 @@ export function createContainer(config: AppConfig) {
     emailLoginManager: new EmailLoginManager({
       codes: new DefaultEmailCodeRepository(db),
       mailer,
-      login: (identity, userAgent) => authManager.login(identity, userAgent),
+      login: (identity, userAgent, method) => authManager.login(identity, userAgent, method),
       allowedDomain: config.ALLOWED_EMAIL_DOMAIN,
       secret: config.SESSION_SECRET,
+    }),
+    passwordManager: new PasswordManager({
+      passwords,
+      failures: new DefaultLoginFailureRepository(db),
+      users,
+      sessions,
+      auth: authManager,
+      mailer,
+      allowedDomain: config.ALLOWED_EMAIL_DOMAIN,
+      log: (msg, err) => console.error(msg, err),
     }),
     catalogManager: new CatalogManager(catalogRepo),
     agendaManager,

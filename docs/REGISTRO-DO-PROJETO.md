@@ -54,6 +54,7 @@ As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de S
 | `0013` | **Notificações no celular (push)** com teste e lista de aparelhos; **canais por tipo de aviso** (e-mail na hora / no resumo / não; celular sim/não); **silêncio noturno**; **lembretes à escolha** (3 dias, 1 dia, manhã do dia); **resumo diário às 20:00** |
 | `0014` | **Backup diário cifrado** do banco (GitHub Actions, usuário só-leitura `turma_backup`, artefatos 30/90 dias) e restauração local testada — `docs/backup.md` |
 | `0015` | **Testes contra Postgres** (`npm run test:int`: migrações do zero, RLS, espelho do schema, avisos, tarefas, push, busca) e **CI** no GitHub a cada push |
+| `0017` | **Entrar com senha**: código só no primeiro acesso e em "Esqueci a senha"; senha obrigatória (scrypt), bloqueio após 5 erros, sessão renovada com o uso; Configurações → Segurança |
 | `0016` | **Revisão espaçada**: cartão "Revisar hoje" em Hoje (aulas de 1 dia, 1 semana e 1 mês atrás, com o diário), marcar revisado; Configurações → Estudo |
 | `0007` | **Editar provas/eventos** (antes só apagar); caixas **"Avisar a turma"** e **"Enviar por e-mail"** ao criar/editar eventos e tarefas; aviso de alteração com "nova data (antes: …)"; lembretes voltam a sair quando a data muda |
 
@@ -130,6 +131,7 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 28 | Extensões/funções no Supabase são criadas **pelo admin (conector)** antes do deploy; a migração fica condicional | A API conecta como `turma_api` (dono das tabelas, sem superusuário): `CREATE EXTENSION` ou trocar dono de função falhariam no deploy |
 | 29 | Desfazer por **soft delete + prazo de 10 min**; arquivo do Storage só sai depois do prazo (limpeza periódica) | Restaurar é só zerar `deleted_at`; apagar o arquivo na hora impediria o desfazer de material |
 | 31 | Push pelo padrão **Web Push com VAPID** (pacote `web-push`), sem Firebase; preferências de aviso dentro de `users.preferences.notifications` | Funciona em Android, computador e iPhone com o app instalado, sem conta em serviço extra; as chaves ficam só no Render |
+| 32 | **Senha obrigatória** depois do primeiro acesso; o código do e-mail só cria/recria senha (sessão restrita de 30 min), não entra no site | Pedido do usuário: código toda vez era chato e o e-mail cai no spam. E-mail sozinho não basta (endereços previsíveis). Hash **scrypt** nativo do Node (sem pacote binário), regras NIST no `@turma/shared`, bloqueio por e-mail (não revela quem tem conta) |
 | 30 | Service worker e cópia offline **escritos à mão**; o service worker **nunca** guarda `/api` | Controle total do que fica no aparelho (LGPD) e nada de dependência nova; a cópia de dados é a do próprio usuário, apagada ao sair |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
@@ -139,7 +141,7 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 
 | Peça | Onde | Identificador |
 |---|---|---|
-| Código | GitHub (privado) | `WillenWorks/turma-medicina` (remote `origin`); cópia antiga `Willen-Leolatto/turma-medicina` (remote `pessoal`) |
+| Código | GitHub (**público**) | `WillenWorks/turma-medicina` (remote `origin`); cópia antiga `Willen-Leolatto/turma-medicina` (remote `pessoal`) |
 | Banco | Supabase, org WillenWorks (free) | projeto `twlachoufvaxoxrwvbww`, us-east-1, pooler `aws-2-us-east-1.pooler.supabase.com:5432`, usuário `turma_api.twlachoufvaxoxrwvbww` |
 | API | Render, "My Workspace" (free, Virgínia) | serviço `srv-dca3a6avcj2c73daq8b0` → https://turma-medicina-api.onrender.com |
 | Site | Vercel, time "Willen's projects" **na conta do navegador do usuário** (o conector do Claude enxerga outra conta homônima) | https://turma-medicina.vercel.app — **Root Directory = `apps/web`** |
@@ -191,6 +193,7 @@ do Claude, que roda como `postgres` — tem acesso às tabelas desde a migraçã
 
 ## 7. Armadilhas conhecidas (aprendidas no caminho)
 
+- **Senha (spec 0017):** sessão vale `SESSION_TTL_DAYS` desde o **último uso** (renova 1×/dia). O site confere a sessão ao abrir e volta para a tela de entrada na primeira resposta `UNAUTHENTICATED` — senão a cópia offline seguia mostrando dados de uma conta desconectada.
 - **Rede do admin bloqueia 5432/6543**: impossível conectar no Supabase a partir do PC; usar o conector HTTPS/SQL editor.
 - **Render free bloqueia SMTP** (25/465/587): por isso e-mail vai pela API HTTPS do Brevo.
 - **Render free dorme após 15 min** (1º acesso ~50 s) e o **Supabase pausa após 7 dias** sem uso → precisa do monitor no `/health` (pendente, ver §8).

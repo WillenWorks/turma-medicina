@@ -2,6 +2,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { canPublish, isAdmin, type AuthStatus } from '@turma/shared'
 import type { Container } from '../container'
 import { AppError } from '../lib/errors'
+import { shouldRenewSession } from '../lib/session-rules'
+import type { CurrentSession } from '../managers/password-manager'
 import type { UserRow } from '../repositories/types'
 
 export const SESSION_COOKIE = 'tm_session'
@@ -10,23 +12,32 @@ declare module 'fastify' {
   interface FastifyRequest {
     user: UserRow | null
     authStatus: AuthStatus | null
+    session: CurrentSession | null
   }
 }
 
 export function registerAuth(app: FastifyInstance, c: Container) {
   app.decorateRequest('user', null)
   app.decorateRequest('authStatus', null)
+  app.decorateRequest('session', null)
 
-  app.addHook('onRequest', async (request) => {
+  app.addHook('onRequest', async (request, reply) => {
     const token = request.cookies[SESSION_COOKIE]
     if (!token) {
       return
     }
-    const userId = await c.sessions.userIdForToken(token)
-    const user = userId ? await c.users.byId(userId) : null
-    if (user) {
-      request.user = user
-      request.authStatus = await c.authManager.statusOf(user)
+    const session = await c.sessions.lookup(token)
+    const user = session ? await c.users.byId(session.userId) : null
+    if (!session || !user) {
+      return
+    }
+    request.user = user
+    request.session = { id: session.id, requiresPassword: session.requiresPassword }
+    request.authStatus = await c.authManager.statusOf(user, session.requiresPassword)
+    // Validade conta do último uso (spec 0017): quem usa o site não é desconectado.
+    if (!session.requiresPassword && shouldRenewSession(session.expiresAt, new Date(), c.config.SESSION_TTL_DAYS)) {
+      await c.sessions.renew(session.id)
+      setSessionCookie(reply, token, c)
     }
   })
 }
@@ -46,6 +57,14 @@ export function requireUser(request: FastifyRequest): UserRow {
     throw new AppError('UNAUTHENTICATED', 'Faça login para continuar.')
   }
   return request.user
+}
+
+export function requireSession(request: FastifyRequest): { user: UserRow; session: CurrentSession } {
+  const user = requireUser(request)
+  if (!request.session) {
+    throw new AppError('UNAUTHENTICATED', 'Faça login para continuar.')
+  }
+  return { user, session: request.session }
 }
 
 export function requireActive(request: FastifyRequest): UserRow {

@@ -3,10 +3,13 @@ import type { MaterialCategory } from './materials'
 import type { Preferences } from './preferences'
 import type { Role } from './roles'
 
-export type AuthStatus = 'active' | 'needs_claim' | 'pending_approval'
+/** `needs_password` (spec 0017) vem antes de tudo: sem senha criada, nada além de criá-la. */
+export type AuthStatus = 'active' | 'needs_password' | 'needs_claim' | 'pending_approval'
 
 export interface MeResponse {
   status: AuthStatus
+  /** Já criou senha (spec 0017) — muda o texto de "Crie sua senha" para "Crie uma senha nova". */
+  hasPassword: boolean
   user: {
     id: string
     email: string
