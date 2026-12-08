@@ -10,8 +10,8 @@ import { preferencesRequest } from '@turma/shared/schemas'
 const N = DEFAULT_NOTIFICATION_PREFERENCES
 
 describe('preferências de notificação (spec 0013)', () => {
-  it('padrões: e-mail imediato para provas/aulas/avisos/lembretes, desligado para tarefas/grupos; push tudo ligado', () => {
-    expect(N.email).toEqual({ provas: 'imediato', tarefas: 'desligado', aulas: 'imediato', avisos: 'imediato', grupos: 'desligado', lembretes: 'imediato' })
+  it('padrões: e-mail imediato para provas/aulas/avisos/lembretes, desligado para tarefas/grupos/mural; push tudo ligado', () => {
+    expect(N.email).toEqual({ provas: 'imediato', tarefas: 'desligado', aulas: 'imediato', avisos: 'imediato', grupos: 'desligado', mural: 'desligado', lembretes: 'imediato' })
     expect(Object.values(N.push).every(Boolean)).toBe(true)
     expect(N.quiet).toEqual({ enabled: true, start: '22:00', end: '07:00' })
     expect(N.reminders).toEqual({ exam: ['3d', '1d'], task: ['1d'] })

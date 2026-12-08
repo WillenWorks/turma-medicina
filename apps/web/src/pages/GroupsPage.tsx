@@ -1,18 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
-import type { GroupResponse } from '@turma/shared'
+import { Layers } from 'lucide-react'
+import { Link } from 'react-router'
+import { canPublish, type GroupResponse } from '@turma/shared'
 import { useMe } from '../auth/useMe'
 import { ErrorState, Skeleton } from '../components/States'
 import { api } from '../lib/api'
 import { titleCase } from '../lib/format'
 import { RoleBadge } from '../components/RoleBadge'
 
-
-
 export function GroupsPage() {
   const { data: me } = useMe()
   const q = useQuery({ queryKey: ['groups'], queryFn: () => api.get<GroupResponse[]>('/groups') })
   const mine = new Set(me?.student?.groups.map((g) => g.id))
   const turmas = q.data?.filter((g) => g.kind === 'turma') ?? []
+  const divisions = q.data?.filter((g) => g.kind === 'divisao') ?? []
 
   return (
     <div>
@@ -53,6 +54,37 @@ export function GroupsPage() {
           </section>
         ))}
       </div>
+
+      {(divisions.length > 0 || (me && canPublish(me.user.role))) && (
+        <section aria-labelledby="divisoes" className="mt-8">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="divisoes" className="text-2xl">Divisões</h2>
+            {me && canPublish(me.user.role) && (
+              <Link to="/turma/divisoes" className="btn-ghost border border-line text-sm">
+                <Layers size={16} aria-hidden /> Organizar divisões
+              </Link>
+            )}
+          </div>
+          <p className="mb-3 text-sm text-ink-muted">Divisões montadas pela liderança, como o inglês por nível.</p>
+          <div className="grid items-start gap-3 sm:grid-cols-2">
+            {divisions.map((d) => (
+              <details key={d.id} open={mine.has(d.id)} className={`card p-3 ${mine.has(d.id) ? 'ring-2 ring-gold-500' : ''}`}>
+                <summary className="flex min-h-11 cursor-pointer items-center justify-between font-semibold text-brand-strong">
+                  <span>
+                    {d.name} {mine.has(d.id) && <span className="text-xs text-gold-700">sua divisão</span>}
+                  </span>
+                  <span className="text-sm text-ink-muted">{d.members.length}</span>
+                </summary>
+                <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-sm">
+                  {d.members.map((m) => (
+                    <li key={m.nome}>{titleCase(m.nome)}</li>
+                  ))}
+                </ol>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   )
 }

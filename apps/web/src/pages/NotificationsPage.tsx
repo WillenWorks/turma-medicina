@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, BellOff, CalendarClock, CheckCheck, GraduationCap, ListChecks, Megaphone, Users } from 'lucide-react'
+import { Bell, BellOff, CalendarClock, CheckCheck, GraduationCap, ListChecks, Megaphone, MessagesSquare, ShieldAlert, Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { canPublish, type GroupResponse, type NotificationKind, type NotificationResponse } from '@turma/shared'
@@ -21,6 +21,10 @@ const ICONS: Record<NotificationKind, typeof Bell> = {
   group_added: Users,
   reminder_event: Bell,
   reminder_task: ListChecks,
+  wall_post: MessagesSquare,
+  wall_reply: MessagesSquare,
+  wall_moderation: ShieldAlert,
+  wall_group: Users,
 }
 
 function timeAgo(iso: string) {

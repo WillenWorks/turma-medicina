@@ -1,4 +1,5 @@
-export const GROUP_KINDS = ['periodo', 'turma', 'subturma'] as const
+/** `divisao` (spec 0018): divisão montada pela liderança, ex.: inglês por nível. */
+export const GROUP_KINDS = ['periodo', 'turma', 'subturma', 'divisao'] as const
 export type GroupKind = (typeof GROUP_KINDS)[number]
 
 export const EVENT_TYPES = [

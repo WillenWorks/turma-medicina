@@ -1,4 +1,4 @@
-import { CalendarCog, LogOut, Settings, ShieldCheck, Users } from 'lucide-react'
+import { CalendarCog, CircleHelp, Layers, LogOut, MessagesSquare, Settings, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ROLE_LABELS, canPublish } from '@turma/shared'
@@ -47,9 +47,19 @@ export function MorePage() {
         <span className="ml-auto text-sm font-normal text-ink-muted">tema, texto, e-mails</span>
       </Link>
 
+      <Link to="/grupos" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-brand">
+        <MessagesSquare size={20} aria-hidden /> Grupos
+        <span className="ml-auto text-sm font-normal text-ink-muted">murais e grupos de estudo</span>
+      </Link>
+
       <Link to="/turma" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-brand">
         <Users size={20} aria-hidden /> Turma e subturmas
       </Link>
+
+      <a href="/ajuda" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-brand">
+        <CircleHelp size={20} aria-hidden /> Como o site funciona
+        <span className="ml-auto text-sm font-normal text-ink-muted">ajuda e privacidade</span>
+      </a>
 
       {me.user.role === 'admin' && (
         <Link to="/admin" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-brand">
@@ -60,9 +70,17 @@ export function MorePage() {
       {canPublish(me.user.role) && (
         <section className="card p-4">
           <h2 className="text-xl">Gestão da turma</h2>
-          <Link to="/grade" className="btn-primary mt-3">
-            <CalendarCog size={18} aria-hidden /> Grade semanal
-          </Link>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link to="/grade" className="btn-primary">
+              <CalendarCog size={18} aria-hidden /> Grade semanal
+            </Link>
+            <Link to="/turma/divisoes" className="btn-ghost border border-line">
+              <Layers size={18} aria-hidden /> Divisões
+            </Link>
+            <Link to="/admin/denuncias" className="btn-ghost border border-line">
+              <ShieldAlert size={18} aria-hidden /> Denúncias do mural
+            </Link>
+          </div>
           <p className="mt-3 text-sm text-ink-muted">
             Para mudar uma aula específica (cancelar, juntar A e B, trocar sala), abra a aula na Agenda e use “Editar esta aula”.
           </p>

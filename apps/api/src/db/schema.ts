@@ -28,6 +28,8 @@ export const classGroups = pgTable('class_groups', {
   name: text('name').notNull(),
   kind: text('kind').notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
+  /** Divisão (spec 0018) ligada a uma disciplina, ex.: Inglês — Avançado. */
+  disciplineId: uuid('discipline_id'),
 })
 
 export const students = pgTable('students', {
@@ -306,4 +308,62 @@ export const userPasswords = pgTable('user_passwords', {
 export const loginFailures = pgTable('login_failures', {
   ...base,
   email: text('email').notNull(),
+})
+
+// ---- Mural dos grupos (spec 0018) ----
+export const studyGroups = pgTable('study_groups', {
+  ...base,
+  name: text('name').notNull(),
+  disciplineId: uuid('discipline_id'),
+  startsOn: date('starts_on').notNull(),
+  endsOn: date('ends_on'),
+  closedAt: tz('closed_at'),
+  idleWarnedAt: tz('idle_warned_at'),
+  createdBy: uuid('created_by').notNull(),
+})
+
+export const studyGroupMembers = pgTable('study_group_members', {
+  ...base,
+  studyGroupId: uuid('study_group_id').notNull(),
+  studentId: uuid('student_id').notNull(),
+  addedBy: uuid('added_by').notNull(),
+})
+
+export const wallPosts = pgTable('wall_posts', {
+  ...base,
+  spaceType: text('space_type').notNull(),
+  spaceId: uuid('space_id').notNull(),
+  parentId: uuid('parent_id'),
+  userId: uuid('user_id').notNull(),
+  body: text('body').notNull(),
+  pinnedAt: tz('pinned_at'),
+  editedAt: tz('edited_at'),
+  hiddenAt: tz('hidden_at'),
+  deletedBy: uuid('deleted_by'),
+})
+
+export const wallReports = pgTable('wall_reports', {
+  ...base,
+  postId: uuid('post_id').notNull(),
+  reporterId: uuid('reporter_id').notNull(),
+  reason: text('reason').notNull(),
+  note: text('note'),
+  resolvedAt: tz('resolved_at'),
+  resolvedBy: uuid('resolved_by'),
+  resolution: text('resolution'),
+})
+
+export const wallMemberStates = pgTable('wall_member_states', {
+  ...base,
+  userId: uuid('user_id').notNull(),
+  spaceType: text('space_type').notNull(),
+  spaceId: uuid('space_id').notNull(),
+  muted: boolean('muted').notNull().default(false),
+  lastReadAt: tz('last_read_at'),
+})
+
+export const termsAcceptances = pgTable('terms_acceptances', {
+  ...base,
+  userId: uuid('user_id').notNull(),
+  version: text('version').notNull(),
 })

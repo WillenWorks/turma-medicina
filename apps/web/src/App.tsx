@@ -21,10 +21,29 @@ import { TodayPage } from './pages/TodayPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SearchPage } from './pages/SearchPage'
 import { useAppearanceSync } from './lib/preferences'
+import { DivisionsPage } from './pages/DivisionsPage'
+import { HelpPage } from './pages/HelpPage'
+import { PrivacyPage } from './pages/PrivacyPage'
+import { PublicLayout } from './pages/PublicLayout'
+import { WallPage } from './pages/WallPage'
+import { WallReportsPage } from './pages/WallReportsPage'
+import { WallsPage } from './pages/WallsPage'
+
+/** Abrem com ou sem login (link na tela de entrada). */
+const PUBLIC_PAGES: Record<string, () => React.JSX.Element> = { '/ajuda': HelpPage, '/privacidade': PrivacyPage }
 
 export function App() {
   const me = useMe()
   useAppearanceSync()
+
+  const PublicPage = PUBLIC_PAGES[window.location.pathname.replace(/\/+$/, '')]
+  if (PublicPage) {
+    return (
+      <PublicLayout>
+        <PublicPage />
+      </PublicLayout>
+    )
+  }
 
   if (me.isLoading) {
     return (
@@ -63,6 +82,10 @@ export function App() {
           <Route path="buscar" element={<SearchPage />} />
           <Route path="aula" element={<SessionPage />} />
           <Route path="grade" element={<SchedulePage />} />
+          <Route path="grupos" element={<WallsPage />} />
+          <Route path="grupos/mural" element={<WallPage />} />
+          <Route path="turma/divisoes" element={<DivisionsPage />} />
+          <Route path="admin/denuncias" element={<WallReportsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

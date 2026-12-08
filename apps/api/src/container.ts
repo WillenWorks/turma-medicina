@@ -50,6 +50,9 @@ import { DefaultSessionRepository } from './repositories/session-repository'
 import { DefaultStudentRepository } from './repositories/student-repository'
 import { DefaultUserRepository } from './repositories/user-repository'
 import { GoogleIdentityService } from './services/google-identity-service'
+import { DefaultDivisionRepository } from './repositories/division-repository'
+import { DefaultWallRepository } from './repositories/wall-repository'
+import { WallManager } from './managers/wall-manager'
 
 export function createContainer(config: AppConfig) {
   const { db, pool } = createDb(config.DATABASE_URL, config.DATABASE_SSL)
@@ -139,6 +142,7 @@ export function createContainer(config: AppConfig) {
     eventManager: new EventManager(eventRepo, catalogRepo, notificationManager, historyManager),
     notificationManager,
     pushManager,
+    wallManager: new WallManager(new DefaultWallRepository(db), new DefaultDivisionRepository(db), catalogRepo, notificationManager, realtime),
     digestManager: new DigestManager(notificationRepo, users, agendaManager, taskManager, mailer, pushManager, config.WEB_ORIGIN),
     preferencesManager: new PreferencesManager(users),
     reviewManager: new ReviewManager(new DefaultReviewRepository(db), agendaManager),

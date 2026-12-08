@@ -312,3 +312,45 @@ export const pushSubscribeRequest = z.object({
 export type PushSubscribeRequest = z.infer<typeof pushSubscribeRequest>
 
 export type CreateAnnouncementRequest = z.infer<typeof createAnnouncementRequest>
+
+// ---- Mural dos grupos (spec 0018) ----
+export const WALL_BODY_MAX = 4000
+export const WALL_REPORT_REASONS = ['paciente', 'ofensa', 'outro'] as const
+export const WALL_REPORT_REASON_LABELS: Record<(typeof WALL_REPORT_REASONS)[number], string> = {
+  paciente: 'Dado que identifica paciente',
+  ofensa: 'Ofensa ou assédio',
+  outro: 'Outro motivo',
+}
+
+export const wallSpaceQuery = z.object({ space: z.string().regex(/^[gs]:[0-9a-f-]{36}$/i, 'space is required') })
+const wallBody = z.string().trim().min(1, 'Escreva alguma coisa').max(WALL_BODY_MAX, `No máximo ${WALL_BODY_MAX} caracteres`)
+
+export const createWallPostRequest = z.object({ space: wallSpaceQuery.shape.space, body: wallBody, parentId: z.uuid().optional() })
+export type CreateWallPostRequest = z.infer<typeof createWallPostRequest>
+export const updateWallPostRequest = z.object({ body: wallBody })
+export const pinWallPostRequest = z.object({ pinned: z.boolean() })
+export const reportWallPostRequest = z.object({ reason: z.enum(WALL_REPORT_REASONS), note: z.string().trim().max(500).optional() })
+export type ReportWallPostRequest = z.infer<typeof reportWallPostRequest>
+export const resolveWallReportRequest = z.object({ action: z.enum(['restaurar', 'remover']) })
+export const muteWallRequest = z.object({ muted: z.boolean() })
+export const acceptTermsRequest = z.object({ version: z.string().min(1).max(40) })
+
+const groupName = z.string().trim().min(2, 'Nome muito curto').max(80, 'No máximo 80 caracteres')
+const studentIdList = z.array(z.uuid()).max(80)
+
+export const createStudyGroupRequest = z.object({
+  name: groupName,
+  disciplineId: z.uuid().nullable().optional(),
+  endsOn: z.iso.date().nullable(),
+  studentIds: studentIdList,
+})
+export type CreateStudyGroupRequest = z.infer<typeof createStudyGroupRequest>
+export const updateStudyGroupRequest = z.object({ name: groupName, endsOn: z.iso.date().nullable() })
+export const addStudyGroupMembersRequest = z.object({ studentIds: studentIdList.min(1, 'Escolha alguém') })
+
+export const saveDivisionRequest = z.object({
+  /** Aparece como "Turma {código}" na agenda: curto. */
+  code: z.string().trim().min(1, 'Dê um código curto').max(14, 'Código: no máximo 14 caracteres'),
+  name: groupName,
+  disciplineId: z.uuid().nullable().optional(), studentIds: studentIdList })
+export type SaveDivisionRequest = z.infer<typeof saveDivisionRequest>

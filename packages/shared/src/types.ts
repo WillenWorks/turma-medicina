@@ -250,7 +250,7 @@ export interface CalendarLinkResponse {
   url: string
 }
 
-export const NOTIFICATION_KINDS = ['announcement', 'event_created', 'event_updated', 'task_created', 'task_updated', 'session_changed', 'group_added', 'reminder_event', 'reminder_task'] as const
+export const NOTIFICATION_KINDS = ['announcement', 'event_created', 'event_updated', 'task_created', 'task_updated', 'session_changed', 'group_added', 'reminder_event', 'reminder_task', 'wall_post', 'wall_reply', 'wall_moderation', 'wall_group'] as const
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
 
 export interface NotificationResponse {
@@ -326,4 +326,76 @@ export interface ReviewItem {
 export interface ReviewsTodayResponse {
   items: ReviewItem[]
   more: number
+}
+
+// ---- Mural dos grupos (spec 0018) ----
+
+/** Espaço do mural: `g:<id>` = turma/subturma/divisão; `s:<id>` = grupo de estudo. */
+export type WallSpaceKind = 'turma' | 'subturma' | 'divisao' | 'estudo'
+
+export interface WallSpaceSummary {
+  space: string
+  kind: WallSpaceKind
+  name: string
+  disciplineName: string | null
+  endsOn: string | null
+  ended: boolean
+  unread: number
+  muted: boolean
+  memberCount: number
+  lastPostAt: string | null
+}
+
+export interface WallsResponse {
+  termsVersion: string
+  acceptedTerms: boolean
+  spaces: WallSpaceSummary[]
+}
+
+export interface WallPostItem {
+  id: string
+  author: { id: string; name: string }
+  /** null quando oculta para revisão (e a pessoa não é a autora). */
+  body: string | null
+  hidden: boolean
+  mine: boolean
+  pinned: boolean
+  reportedByMe: boolean
+  createdAt: string
+  editedAt: string | null
+  replies: WallPostItem[]
+}
+
+export interface WallMember {
+  studentId: string
+  name: string
+}
+
+export interface WallResponse {
+  space: WallSpaceSummary
+  readOnly: boolean
+  posts: WallPostItem[]
+  members: WallMember[]
+  /** Grupo de estudo: o que os membros podem mudar. */
+  studyGroup: { id: string; startsOn: string; endsOn: string | null; disciplineId: string | null; createdByName: string } | null
+}
+
+export interface WallReportItem {
+  id: string
+  postId: string
+  spaceName: string
+  authorName: string
+  body: string
+  reason: string
+  note: string | null
+  reporterCount: number
+  reportedAt: string
+}
+
+export interface DivisionItem {
+  id: string
+  code: string
+  name: string
+  disciplineId: string | null
+  students: WallMember[]
 }

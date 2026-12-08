@@ -17,7 +17,7 @@ export const AGENDA_VIEW_LABELS: Record<AgendaView, string> = { lista: 'Lista', 
 
 // ---- Notificações (spec 0013) ------------------------------------------------------
 
-export const NOTIFICATION_CATEGORIES = ['provas', 'tarefas', 'aulas', 'avisos', 'grupos', 'lembretes'] as const
+export const NOTIFICATION_CATEGORIES = ['provas', 'tarefas', 'aulas', 'avisos', 'grupos', 'mural', 'lembretes'] as const
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number]
 export const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, string> = {
   provas: 'Provas e eventos',
@@ -25,6 +25,7 @@ export const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, string> 
   aulas: 'Mudanças de aula',
   avisos: 'Avisos gerais',
   grupos: 'Grupos',
+  mural: 'Mural dos grupos',
   lembretes: 'Lembretes',
 }
 
@@ -38,6 +39,10 @@ export const KIND_CATEGORY: Record<NotificationKind, NotificationCategory> = {
   group_added: 'grupos',
   reminder_event: 'lembretes',
   reminder_task: 'lembretes',
+  wall_post: 'mural',
+  wall_reply: 'mural',
+  wall_moderation: 'mural',
+  wall_group: 'mural',
 }
 
 export const EMAIL_MODES = ['imediato', 'resumo', 'desligado'] as const
@@ -61,8 +66,8 @@ export interface NotificationPreferences {
 }
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
-  email: { provas: 'imediato', tarefas: 'desligado', aulas: 'imediato', avisos: 'imediato', grupos: 'desligado', lembretes: 'imediato' },
-  push: { provas: true, tarefas: true, aulas: true, avisos: true, grupos: true, lembretes: true },
+  email: { provas: 'imediato', tarefas: 'desligado', aulas: 'imediato', avisos: 'imediato', grupos: 'desligado', mural: 'desligado', lembretes: 'imediato' },
+  push: { provas: true, tarefas: true, aulas: true, avisos: true, grupos: true, mural: true, lembretes: true },
   quiet: { enabled: true, start: '22:00', end: '07:00' },
   reminders: { exam: ['3d', '1d'], task: ['1d'] },
   digest: { tomorrow: false, email: true, push: true },

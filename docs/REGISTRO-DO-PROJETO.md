@@ -56,10 +56,13 @@ As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de S
 | `0015` | **Testes contra Postgres** (`npm run test:int`: migrações do zero, RLS, espelho do schema, avisos, tarefas, push, busca) e **CI** no GitHub a cada push |
 | `0017` | **Entrar com senha**: código só no primeiro acesso e em "Esqueci a senha"; senha obrigatória (scrypt), bloqueio após 5 erros, sessão renovada com o uso; Configurações → Segurança |
 | `0016` | **Revisão espaçada**: cartão "Revisar hoje" em Hoje (aulas de 1 dia, 1 semana e 1 mês atrás, com o diário), marcar revisado; Configurações → Estudo |
+| `0018` | **Mural dos grupos** (`/grupos`): um mural por turma, subturma, **divisão** (nova, montada pela liderança em Turma → Divisões, ex.: inglês por nível) e **grupo de estudo** (qualquer aluno cria; sem liderança interna; fim por data, à mão ou após 60 dias sem postagens). Postagens + respostas, fixar (3), silenciar, **denúncia oculta na hora** e fila da liderança (Admin → Denúncias, só itens denunciados); termo de uso + aviso de privacidade (`/privacidade`, beta) aceitos antes do uso; **exclusão definitiva** (apagados 30 dias; murais encerrados 6 meses); atalho "Abrir mural deste grupo" na aula |
+| `0019` | **Central de ajuda** (`/ajuda`, abre sem login): o site do ponto de vista do aluno em tópicos, busca sem acento, link por pergunta |
 | `0007` | **Editar provas/eventos** (antes só apagar); caixas **"Avisar a turma"** e **"Enviar por e-mail"** ao criar/editar eventos e tarefas; aviso de alteração com "nova data (antes: …)"; lembretes voltam a sair quando a data muda |
 
 Telas (`apps/web/src/pages`): Login, Confirmar matrícula, Hoje, Agenda, Aula, Tarefas, Disciplinas, Disciplina,
-Turma, Avisos, Grade semanal (liderança), Admin, Mais/Perfil.
+Turma, Avisos, Grade semanal (liderança), Admin, Mais/Perfil, Grupos, Mural, Divisões e Denúncias (liderança),
+Ajuda e Privacidade (públicas).
 
 ---
 
@@ -133,6 +136,11 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 31 | Push pelo padrão **Web Push com VAPID** (pacote `web-push`), sem Firebase; preferências de aviso dentro de `users.preferences.notifications` | Funciona em Android, computador e iPhone com o app instalado, sem conta em serviço extra; as chaves ficam só no Render |
 | 32 | **Senha obrigatória** depois do primeiro acesso; o código do e-mail só cria/recria senha (sessão restrita de 30 min), não entra no site | Pedido do usuário: código toda vez era chato e o e-mail cai no spam. E-mail sozinho não basta (endereços previsíveis). Hash **scrypt** nativo do Node (sem pacote binário), regras NIST no `@turma/shared`, bloqueio por e-mail (não revela quem tem conta) |
 | 30 | Service worker e cópia offline **escritos à mão**; o service worker **nunca** guarda `/api` | Controle total do que fica no aparelho (LGPD) e nada de dependência nova; a cópia de dados é a do próprio usuário, apagada ao sair |
+| 33 | Mural é **mural, não chat**; liderança **não lê** murais de que não é membro (só itens denunciados) e denúncia **oculta na hora** | Pedido do usuário; privacidade dos grupos sem deixar conteúdo grave no ar esperando revisão |
+| 34 | **Exclusão definitiva** (DELETE) de postagens apagadas em 30 dias e murais encerrados em 6 meses — exceção à regra de soft delete | LGPD: "apagar é apagar"; rotina a cada 6 h no `WallManager` |
+| 35 | Aviso do mural **sem o texto** da postagem; mural fora da cópia offline e do service worker | Nada apagado sobra em avisos, e-mail, push ou no aparelho |
+| 36 | **Responsável pelos dados: Willen Leolatto** (admin do site); conteúdo publicado é responsabilidade de quem escreveu; termo em **versão beta** (`TERMS_VERSION`, nova versão = novo aceite) | Decisão do usuário em 08/12/2026 |
+| 37 | Divisão = `class_groups.kind = 'divisao'` (abaixo do período) e o **importador de alunos só refaz turma/subturma** | Vira público de aulas e avisos sem código novo; reimportar não apaga as divisões |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
 ---
@@ -227,11 +235,15 @@ do Claude, que roda como `postgres` — tem acesso às tabelas desde a migraçã
    duplicado `Willen-Leolatto/turma-medicina` (só tem os 3 primeiros commits); guardar a senha dos backups num
    gerenciador e apagar `senha-dos-backups.txt` e `chaves-push-render.txt` da Área de Trabalho.
 4. Pedir à TI da Unifacvest para incluir o Brevo no SPF/DKIM de `unifacvest.edu.br` (tirar e-mails do spam).
+5. **Privacidade**: definir um e-mail de contato para o aviso de privacidade (hoje diz "fale com o administrador
+   pessoalmente, pelo grupo ou pela liderança"); revisar o texto beta. Montar as **divisões** de inglês em Turma → Divisões.
 
 **Concluído em 08/12/2026:** UptimeRobot (conferido nos logs: checagem a cada 5 min); épico de qualidade de vida (0008–0013), backup (0014), testes/CI (0015),
 revisão espaçada (0016) — com isso as Fases 1–4 do plano estão entregues.
 
 **Técnicos (quando o uso pedir):**
+- **"Excluir minha conta"** pelo próprio site (LGPD; adiado pelo usuário em 08/12 — por ora o admin atende o pedido).
+- Mural: fotos/arquivos (fora da v1), edição do conteúdo da ajuda pelo site.
 - Upload direto ao Drive (precisa de credencial Google Cloud — ver decisão #8).
 - Se houver mais de uma instância da API: trocar o emissor em memória (`SessionEvents`) por Postgres LISTEN/NOTIFY.
 - Próximos períodos: novo `terms`, grupos e disciplinas (seed/telas preparados para isso).

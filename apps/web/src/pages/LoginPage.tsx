@@ -222,6 +222,11 @@ export function LoginPage() {
           </form>
         )}
       </div>
+      <p className="mt-4 text-center text-sm text-ivory/80">
+        <a href="/ajuda" className="underline">Como o site funciona</a>
+        <span aria-hidden> · </span>
+        <a href="/privacidade" className="underline">Privacidade e termo de uso</a>
+      </p>
     </div>
   )
 }

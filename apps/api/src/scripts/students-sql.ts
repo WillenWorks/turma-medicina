@@ -33,9 +33,11 @@ INSERT INTO students (codigo, nome, nome_normalizado, situacao) VALUES
 ON CONFLICT (codigo) WHERE deleted_at IS NULL
 DO UPDATE SET nome = EXCLUDED.nome, nome_normalizado = EXCLUDED.nome_normalizado, situacao = EXCLUDED.situacao;
 
--- Turma e subturma refletem a última importação.
+-- Turma e subturma refletem a última importação (divisões montadas pela liderança ficam).
 UPDATE student_groups SET deleted_at = NOW()
-WHERE deleted_at IS NULL AND student_id IN (SELECT id FROM students WHERE codigo IN (${rows.map((r) => quote(r.codigo ?? '')).join(', ')}));
+WHERE deleted_at IS NULL
+  AND group_id IN (SELECT id FROM class_groups WHERE kind IN ('turma', 'subturma'))
+  AND student_id IN (SELECT id FROM students WHERE codigo IN (${rows.map((r) => quote(r.codigo ?? '')).join(', ')}));
 
 INSERT INTO student_groups (student_id, group_id)
 SELECT s.id, g.id

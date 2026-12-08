@@ -2,7 +2,7 @@
 // Colunas: codigo,nome,turma,subturma,semestre,situacao
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { loadConfig } from '../config'
 import { createDb } from '../db/client'
 import { classGroups, studentGroups, students, terms } from '../db/schema'
@@ -33,7 +33,7 @@ async function main() {
       const groups = await tx
         .select({ id: classGroups.id, code: classGroups.code })
         .from(classGroups)
-        .where(and(eq(classGroups.termId, term.id), isNull(classGroups.deletedAt)))
+        .where(and(eq(classGroups.termId, term.id), isNull(classGroups.deletedAt), inArray(classGroups.kind, ['turma', 'subturma'])))
       const groupId = new Map(groups.map((g) => [g.code, g.id]))
 
       let created = 0
@@ -53,8 +53,12 @@ async function main() {
         }
         existing ? updated++ : created++
 
-        // Turma e subturma refletem sempre a última importação.
-        await tx.update(studentGroups).set({ deletedAt: new Date() }).where(and(eq(studentGroups.studentId, studentId), isNull(studentGroups.deletedAt)))
+        // Turma e subturma refletem sempre a última importação; divisões (montadas pela liderança) ficam.
+        const importedGroups = [...groupId.values()]
+        await tx
+          .update(studentGroups)
+          .set({ deletedAt: new Date() })
+          .where(and(eq(studentGroups.studentId, studentId), isNull(studentGroups.deletedAt), inArray(studentGroups.groupId, importedGroups)))
         for (const code of [r.turma, r.subturma].filter(Boolean)) {
           const gid = groupId.get(code as string)
           if (!gid) {

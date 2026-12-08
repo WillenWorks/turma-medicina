@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Ban, Clock, History, LogOut, MapPin, Pencil, User, UserPlus, Users, X } from 'lucide-react'
+import { ArrowLeft, Ban, Clock, History, LogOut, MapPin, MessagesSquare, Pencil, User, UserPlus, Users, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { SLOT_KIND_LABELS, type GroupResponse, type SessionDetailResponse, type WorkGroupResponse } from '@turma/shared'
@@ -206,6 +206,20 @@ function GroupCard({ group, session: s, mine = false, onAdd }: { group: WorkGrou
         })}
       </ul>
       <FormError error={remove.error} />
+      {mine && (
+        <Link
+          to={`/grupos?${new URLSearchParams({
+            novo: '1',
+            nome: `${s.title} — ${group.name}`.slice(0, 80),
+            fim: s.sessionDate,
+            ...(s.disciplineId ? { disciplina: s.disciplineId } : {}),
+            alunos: group.members.map((m) => m.studentId).join(','),
+          }).toString()}`}
+          className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand"
+        >
+          <MessagesSquare size={16} aria-hidden /> Abrir mural deste grupo
+        </Link>
+      )}
       {(canEdit || (mine && s.canEditGroups)) && (
         <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
           {canEdit && !full && (

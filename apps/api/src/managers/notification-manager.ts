@@ -84,6 +84,15 @@ export class NotificationManager {
     }
   }
 
+  /** Só a liderança (ex.: denúncia nova no mural). */
+  async notifyLeadership(excludeUserId: string | null, input: NotifyInput): Promise<void> {
+    try {
+      await this.deliver((await this.repo.leadership()).filter((r) => r.id !== excludeUserId), input)
+    } catch (err) {
+      this.log.error({ err }, `falha ao gerar avisos (${input.kind})`)
+    }
+  }
+
   async notifyStudents(studentIds: string[], excludeUserId: string | null, input: NotifyInput): Promise<void> {
     try {
       const recipients = (await this.repo.usersByStudentIds(studentIds)).filter((r) => r.id !== excludeUserId)

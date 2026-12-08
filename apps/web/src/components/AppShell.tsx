@@ -1,4 +1,4 @@
-import { Bell, BookOpen, CalendarCog, CalendarDays, Home, ListChecks, Menu, Search, ShieldCheck, Users } from 'lucide-react'
+import { Bell, BookOpen, CalendarCog, CalendarDays, Home, ListChecks, Menu, MessagesSquare, Search, ShieldCheck, Users } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { useNotificationFeed } from '../lib/useNotifications'
 import { canPublish } from '@turma/shared'
@@ -26,6 +26,7 @@ export function AppShell() {
     ...NAV.filter((n) => n.to !== '/mais'),
     { to: '/buscar', label: 'Buscar', icon: Search },
     { to: '/avisos', label: 'Avisos', icon: Bell },
+    { to: '/grupos', label: 'Grupos', icon: MessagesSquare },
     { to: '/turma', label: 'Turma', icon: Users },
     ...(me && canPublish(me.user.role) ? [{ to: '/grade', label: 'Grade semanal', icon: CalendarCog }] : []),
     ...(me?.user.role === 'admin' ? [{ to: '/admin', label: 'Admin', icon: ShieldCheck }] : []),

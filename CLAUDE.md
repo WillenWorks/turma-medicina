@@ -3,7 +3,7 @@
 Site da turma de Medicina Unifacvest 2026–2032 (agenda, tarefas, grupos, avisos). Responder **em português**.
 
 **Antes de qualquer coisa, leia `docs/REGISTRO-DO-PROJETO.md`** — escopo, arquitetura, todas as decisões com o porquê,
-infraestrutura, operação, armadilhas e pendências. Specs em `.planning/specs/` (0001–0006), plano em `.planning/plans/`.
+infraestrutura, operação, armadilhas e pendências. Specs em `.planning/specs/` (0001–0019), plano em `.planning/plans/`.
 
 ## Comandos
 ```bash
@@ -22,6 +22,8 @@ npm run typecheck && npm run build
   Migração SQL em `apps/api/migrations/` é a fonte da verdade; espelhar em `apps/api/src/db/schema.ts`.
 - API: JSON snake_case, estilo RPC (GET lê, POST muda, IDs em query string), listas `POST /x/list` com offset/limit.
 - Permissões: `canPublish` (admin, líder, vice) para publicar/moderar; escopo de turma via `lib/scope-rules.ts`.
+- Mudou o que o aluno vê ou uma regra (prazos, quem vê o quê, dados)? Atualizar a Central de ajuda (`apps/web/src/help/content.ts`)
+  e, se tocar em dados pessoais, o aviso de privacidade (`PrivacyPage.tsx`, nova `TERMS_VERSION` se mudar o termo).
 - **Nunca** versionar `.env*` nem `data/private/` (dados pessoais dos alunos — LGPD).
 - Deploy: `git push origin main` (repo `WillenWorks/turma-medicina`) publica no Render (API) e no Vercel (site).
 - Commits terminam com `Co-Authored-By: Claude …` conforme instrução do ambiente.

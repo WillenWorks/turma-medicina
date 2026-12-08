@@ -15,6 +15,7 @@ import { LocalDiskStorage } from './services/file-storage'
 import { scheduleRoutes } from './routes/schedule'
 import { socialRoutes } from './routes/social'
 import { notificationRoutes } from './routes/notifications'
+import { wallRoutes } from './routes/wall'
 
 const GLOBAL_RATE_LIMIT = { max: 300, timeWindow: '1 minute' }
 
@@ -74,6 +75,7 @@ export async function buildApp(c: Container) {
   }
   socialRoutes(app, c)
   notificationRoutes(app, c)
+  wallRoutes(app, c)
 
   return app
 }
