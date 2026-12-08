@@ -8,7 +8,6 @@ export interface UserRow {
   avatarUrl: string | null
   role: Role
   studentId: string | null
-  notifyEmail?: boolean
   /** JSON cru guardado (só o que a pessoa mudou); ler com resolvePreferences. */
   preferences?: Record<string, unknown>
 }

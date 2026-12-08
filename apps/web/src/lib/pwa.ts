@@ -76,6 +76,11 @@ export function setupPwa() {
   // Em desenvolvimento o cache só atrapalha (o Vite troca os arquivos o tempo todo).
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
 
+  // Toque numa notificação com o site aberto fora do controle do service worker: ele pede para navegar.
+  navigator.serviceWorker.addEventListener('message', (e: MessageEvent<{ type?: string; link?: string }>) => {
+    if (e.data?.type === 'navigate' && e.data.link?.startsWith('/')) window.location.assign(e.data.link)
+  })
+
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     // Na primeira instalação o service worker também assume a página: só recarrega se a pessoa pediu.
     if (updating) window.location.reload()

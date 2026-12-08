@@ -13,6 +13,11 @@ import { PreferencesManager } from './managers/preferences-manager'
 import { MaterialManager } from './managers/material-manager'
 import { SearchManager } from './managers/search-manager'
 import { HistoryManager } from './managers/history-manager'
+import { DigestManager } from './managers/digest-manager'
+import { PushManager } from './managers/push-manager'
+import { DefaultPushRepository } from './repositories/push-repository'
+import { DisabledPushSender, WebPushSender } from './services/push-sender'
+import { vapidSubject } from './lib/channel-rules'
 import { DefaultHistoryRepository } from './repositories/history-repository'
 import { DefaultSearchRepository } from './repositories/search-repository'
 import { DisabledFileStorage, LocalDiskStorage, SupabaseFileStorage } from './services/file-storage'
@@ -63,7 +68,12 @@ export function createContainer(config: AppConfig) {
 
   const realtime = new SessionEvents()
   const notificationRepo = new DefaultNotificationRepository(db)
-  const notificationManager = new NotificationManager(notificationRepo, catalogRepo, mailer, realtime, config.WEB_ORIGIN)
+  const pushSender =
+    config.VAPID_PUBLIC_KEY && config.VAPID_PRIVATE_KEY
+      ? new WebPushSender(config.VAPID_PUBLIC_KEY, config.VAPID_PRIVATE_KEY, vapidSubject(config.VAPID_SUBJECT, config.WEB_ORIGIN))
+      : new DisabledPushSender()
+  const pushManager = new PushManager(new DefaultPushRepository(db), pushSender)
+  const notificationManager = new NotificationManager(notificationRepo, catalogRepo, mailer, realtime, config.WEB_ORIGIN, pushManager)
   const sessionManager = new SessionManager(agendaRepo, scheduleRepo, catalogRepo, roomRepo, new DefaultWorkGroupRepository(db), realtime, notificationManager)
   const taskRepo = new DefaultTaskRepository(db)
   const materialRepo = new DefaultMaterialRepository(db)
@@ -112,7 +122,9 @@ export function createContainer(config: AppConfig) {
     adminManager: new AdminManager(new DefaultAdminRepository(db), users, students, catalogRepo),
     eventManager: new EventManager(eventRepo, catalogRepo, notificationManager, historyManager),
     notificationManager,
-    preferencesManager: new PreferencesManager(users, notificationRepo),
+    pushManager,
+    digestManager: new DigestManager(notificationRepo, users, agendaManager, taskManager, mailer, pushManager, config.WEB_ORIGIN),
+    preferencesManager: new PreferencesManager(users),
     commentManager: new CommentManager(new DefaultCommentRepository(db), taskRepo, eventRepo, catalogRepo, sessionManager),
     calendarManager: new CalendarManager(agendaManager, taskManager, catalogRepo, users, config.PUBLIC_API_URL),
   }

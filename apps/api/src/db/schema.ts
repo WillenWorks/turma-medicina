@@ -57,8 +57,10 @@ export const users = pgTable('users', {
   studentId: uuid('student_id'),
   lastLoginAt: tz('last_login_at'),
   calendarTokenHash: text('calendar_token_hash'),
+  /** Antigo liga/desliga de e-mail (até a 0012); migrado para preferences.notifications na 0015. Não usar. */
   notifyEmail: boolean('notify_email').notNull().default(true),
   preferences: jsonb('preferences').$type<Record<string, unknown>>().notNull().default({}),
+  lastDigestOn: text('last_digest_on'),
 })
 
 export const sessions = pgTable('sessions', {
@@ -249,6 +251,20 @@ export const notifications = pgTable('notifications', {
   emailStatus: text('email_status').notNull().default('skipped'),
   emailAttempts: integer('email_attempts').notNull().default(0),
   emailSentAt: tz('email_sent_at'),
+  pushStatus: text('push_status').notNull().default('skipped'),
+  pushAfter: tz('push_after'),
+  pushAttempts: integer('push_attempts').notNull().default(0),
+})
+
+export const pushSubscriptions = pgTable('push_subscriptions', {
+  ...base,
+  userId: uuid('user_id').notNull(),
+  endpoint: text('endpoint').notNull(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  deviceName: text('device_name').notNull(),
+  lastSuccessAt: tz('last_success_at'),
+  failureCount: integer('failure_count').notNull().default(0),
 })
 
 export const announcements = pgTable('announcements', {

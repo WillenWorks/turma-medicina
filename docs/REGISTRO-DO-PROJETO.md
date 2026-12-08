@@ -51,6 +51,7 @@ As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de S
 | `0010` | **Agenda** em Lista / Dia / Semana / Mês (`?visao=&data=&disciplina=`), padrão nas Configurações; **filtro por disciplina** (chips); **busca** (`/buscar`, lupa no topo) em provas, tarefas, materiais e disciplinas, sem acentos |
 | `0011` | **Desfazer** ao apagar prova/evento, tarefa ou material (aviso com botão por 8 s; API aceita até 10 min), **histórico de alterações** (`change_log`, `GET /history`) e **duplicar** prova/evento e tarefa |
 | `0012` | **App instalável** (manifesto, ícones, cartão "Instalar" em Hoje/Mais, passo a passo do iPhone), **service worker** (`/sw.js`, aviso "Nova versão — Atualizar"), **uso sem internet** (cópia dos dados no aparelho por 7 dias, faixa "Sem conexão") e **contador de não lidos no ícone** |
+| `0013` | **Notificações no celular (push)** com teste e lista de aparelhos; **canais por tipo de aviso** (e-mail na hora / no resumo / não; celular sim/não); **silêncio noturno**; **lembretes à escolha** (3 dias, 1 dia, manhã do dia); **resumo diário às 20:00** |
 | `0007` | **Editar provas/eventos** (antes só apagar); caixas **"Avisar a turma"** e **"Enviar por e-mail"** ao criar/editar eventos e tarefas; aviso de alteração com "nova data (antes: …)"; lembretes voltam a sair quando a data muda |
 
 Telas (`apps/web/src/pages`): Login, Confirmar matrícula, Hoje, Agenda, Aula, Tarefas, Disciplinas, Disciplina,
@@ -125,6 +126,7 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 27 | Arquivos **só pequenos** (≤ 10 MB) no Supabase Storage; livros e grandes por **link do Drive** | Plano grátis tem 1 GB; o navegador envia direto ao Storage por link assinado (nada passa por Vercel/Render, que têm limite de corpo e banda). Bucket privado: só abre quem está logado, por link de 5 min. Sem chaves no Render, o upload fica desligado e só links funcionam |
 | 28 | Extensões/funções no Supabase são criadas **pelo admin (conector)** antes do deploy; a migração fica condicional | A API conecta como `turma_api` (dono das tabelas, sem superusuário): `CREATE EXTENSION` ou trocar dono de função falhariam no deploy |
 | 29 | Desfazer por **soft delete + prazo de 10 min**; arquivo do Storage só sai depois do prazo (limpeza periódica) | Restaurar é só zerar `deleted_at`; apagar o arquivo na hora impediria o desfazer de material |
+| 31 | Push pelo padrão **Web Push com VAPID** (pacote `web-push`), sem Firebase; preferências de aviso dentro de `users.preferences.notifications` | Funciona em Android, computador e iPhone com o app instalado, sem conta em serviço extra; as chaves ficam só no Render |
 | 30 | Service worker e cópia offline **escritos à mão**; o service worker **nunca** guarda `/api` | Controle total do que fica no aparelho (LGPD) e nada de dependência nova; a cópia de dados é a do próprio usuário, apagada ao sair |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
@@ -148,7 +150,7 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 **Variáveis da API em produção (Render):** `NODE_ENV=production`, `HOST=0.0.0.0`, `DATABASE_URL`, `DATABASE_SSL=true`,
 `SESSION_SECRET`, `ALLOWED_EMAIL_DOMAIN=unifacvest.edu.br`, `ADMIN_EMAILS`, `LIDER_EMAILS`, `VICE_LIDER_EMAILS`,
 `DEV_LOGIN_ENABLED=false`, `WEB_ORIGIN=https://turma-medicina.vercel.app`, `PUBLIC_API_URL=https://turma-medicina.vercel.app/api`,
-`BREVO_API_KEY`, `MAIL_FROM="Medicina 2026-2032 <willen.leolatto.aluno@unifacvest.edu.br>"`.
+`BREVO_API_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT=https://turma-medicina.vercel.app` (push; gerar com `npm run vapid -w @turma/api -- <arquivo>`), `MAIL_FROM="Medicina 2026-2032 <willen.leolatto.aluno@unifacvest.edu.br>"`.
 No Vercel nenhuma variável é necessária (`VITE_API_URL` cai em `/api` em produção).
 
 **Deploy:** `git push origin main` → Render e Vercel publicam sozinhos. O start do Render roda
@@ -200,6 +202,9 @@ do Claude, que roda como `postgres` — tem acesso às tabelas desde a migraçã
 - **`.env` local tem `NODE_ENV=development`** e o Vite lê o `.env` da raiz: build local sai em modo dev (sem
   service worker). Para testar o PWA, buildar com `NODE_ENV=production VITE_API_URL=/api` (no Git Bash, com
   `MSYS_NO_PATHCONV=1`, senão `/api` vira `C:/Program Files/Git/api`).
+- **Push não funciona em navegador automatizado** (Playwright): a assinatura é negada. Testar o envio contra um
+  serviço falso em HTTPS e a exibição pelo DevTools (`ServiceWorker.deliverPushMessage`); o resto, num celular.
+- **Push no iPhone** só no app instalado (iOS 16.4+); o remetente VAPID precisa ser `https:` ou `mailto:`.
 - **Service worker em cache:** se um bug de cache aparecer em produção, publicar de novo resolve (o `sw.js`
   muda a cada deploy e o site oferece "Atualizar"); o `sw.js` nunca guarda `/api`.
 
@@ -212,12 +217,12 @@ do Claude, que roda como `postgres` — tem acesso às tabelas desde a migraçã
 2. Postar provas/tarefas reais antes de divulgar; divulgar com `docs/anuncio-whatsapp.md` (avisar sobre o spam).
 3. Higiene: apagar a chave SMTP antiga no Brevo e `SMTP_USER`/`SMTP_PASS` no Render; apagar o repositório
    `Willen-Leolatto/turma-medicina`; apagar o print `Captura de tela 2026-12-07 140243.png` da pasta do projeto.
-4. Pedir à TI da Unifacvest para incluir o Brevo no SPF/DKIM de `unifacvest.edu.br` (tirar e-mails do spam).
+4. Colocar no Render as chaves do push (`VAPID_*`, ver §5) e as do Storage (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
+5. Pedir à TI da Unifacvest para incluir o Brevo no SPF/DKIM de `unifacvest.edu.br` (tirar e-mails do spam).
 
-**Em andamento:** épico `.planning/epics/0001-qualidade-de-vida.md` (specs 0008–0013: configurações e tema, materiais com upload, visões da agenda, desfazer/histórico, PWA, push).
+**Em andamento:** épico `.planning/epics/0001-qualidade-de-vida.md` (specs 0008–0013) — **concluído em 08/12/2026**.
 
 **Técnicos (Fase 4 do plano e melhorias):**
-- Notificação push (spec 0013; o PWA da 0012 já está no ar).
 - Sugestão de revisão espaçada (D+1, D+7, D+30) a partir do diário de aula.
 - Upload direto ao Drive (precisa de credencial Google Cloud — ver decisão #8).
 - Backup periódico do banco (o plano free do Supabase não oferece restauração).

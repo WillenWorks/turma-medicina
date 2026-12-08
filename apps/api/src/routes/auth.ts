@@ -61,7 +61,7 @@ export function authRoutes(app: FastifyInstance, c: Container) {
       : null
     return {
       status: await c.authManager.statusOf(fresh),
-      user: { id: fresh.id, email: fresh.email, name: fresh.name, avatarUrl: fresh.avatarUrl, role: fresh.role, notifyEmail: fresh.notifyEmail ?? true, preferences: resolvePreferences(fresh.preferences) },
+      user: { id: fresh.id, email: fresh.email, name: fresh.name, avatarUrl: fresh.avatarUrl, role: fresh.role, preferences: resolvePreferences(fresh.preferences) },
       student,
     }
   })

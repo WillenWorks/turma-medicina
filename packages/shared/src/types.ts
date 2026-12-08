@@ -13,7 +13,6 @@ export interface MeResponse {
     name: string
     avatarUrl: string | null
     role: Role
-    notifyEmail: boolean
     preferences: Preferences
   }
   student: {
@@ -291,4 +290,17 @@ export interface HistoryEntry {
   userName: string
   createdAt: string
   changes: { field: string; before: string | null; after: string | null }[]
+}
+
+/** Push (spec 0013). */
+export interface PushConfigResponse {
+  enabled: boolean
+  publicKey: string
+}
+
+export interface PushDeviceResponse {
+  id: string
+  deviceName: string
+  createdAt: string
+  lastSuccessAt: string | null
 }

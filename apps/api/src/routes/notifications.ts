@@ -1,10 +1,12 @@
 import type { FastifyInstance } from 'fastify'
-import { createAnnouncementRequest, listNotificationsRequest, markNotificationsReadRequest, preferencesRequest } from '@turma/shared/schemas'
+import { z } from 'zod'
+import { createAnnouncementRequest, listNotificationsRequest, markNotificationsReadRequest, preferencesRequest, pushSubscribeRequest } from '@turma/shared/schemas'
 import type { Container } from '../container'
 import { parse } from '../lib/validate'
 import { requireActive, requirePublisher } from '../plugins/auth'
 
 const SSE_HEARTBEAT_MS = 25_000
+const idQuery = z.object({ id: z.uuid('id is required') })
 
 export function notificationRoutes(app: FastifyInstance, c: Container) {
   app.post('/notifications/list', async (request) => {
@@ -32,6 +34,33 @@ export function notificationRoutes(app: FastifyInstance, c: Container) {
   app.post('/me/preferences', async (request) => {
     const user = requireActive(request)
     return c.preferencesManager.update(user, parse(preferencesRequest, request.body))
+  })
+
+  // ---- Push (spec 0013) ----
+  app.get('/push/config', async (request) => {
+    requireActive(request)
+    return c.pushManager.config()
+  })
+
+  app.post('/push/subscribe', async (request) => {
+    const user = requireActive(request)
+    return c.pushManager.subscribe(user, parse(pushSubscribeRequest, request.body), request.headers['user-agent'])
+  })
+
+  app.get('/push/devices', async (request) => {
+    const user = requireActive(request)
+    return c.pushManager.devices(user)
+  })
+
+  app.post('/push/devices/delete', async (request) => {
+    const user = requireActive(request)
+    const { id } = parse(idQuery, request.query)
+    return c.pushManager.remove(user, id)
+  })
+
+  app.post('/push/test', async (request) => {
+    const user = requireActive(request)
+    return c.pushManager.test(user)
   })
 
   /** Server-Sent Events por pessoa: "chegou aviso novo" → o site mostra o toast. */

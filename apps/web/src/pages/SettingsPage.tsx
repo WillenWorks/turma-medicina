@@ -1,38 +1,20 @@
 import { Bell, CalendarDays, Check, Monitor, Moon, Palette, Sun, Type } from 'lucide-react'
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { AGENDA_VIEW_LABELS, AGENDA_VIEWS, TEXT_SIZE_LABELS, TEXT_SIZES, THEME_LABELS, THEMES, type Preferences, type Theme } from '@turma/shared'
-import { useMe, useRefreshMe } from '../auth/useMe'
+import { useMe } from '../auth/useMe'
 import { FormError } from '../components/Dialog'
+import { NotificationSettings } from '../components/NotificationSettings'
 import { Segmented } from '../components/Segmented'
-import { api } from '../lib/api'
 import { usePreferences } from '../lib/preferences'
 
 const THEME_ICONS: Record<Theme, typeof Sun> = { claro: Sun, escuro: Moon, auto: Monitor }
 
 export function SettingsPage() {
   const { data: me } = useMe()
-  const refresh = useRefreshMe()
   const { prefs, save } = usePreferences()
-  const [savingEmail, setSavingEmail] = useState(false)
-  const [emailError, setEmailError] = useState<unknown>(null)
-
   if (!me) return null
 
   const set = (patch: Partial<Preferences>) => save.mutate(patch)
-
-  async function toggleEmail(enabled: boolean) {
-    setSavingEmail(true)
-    setEmailError(null)
-    try {
-      await api.post('/me/preferences', { notifyEmail: enabled })
-      await refresh()
-    } catch (err) {
-      setEmailError(err)
-    } finally {
-      setSavingEmail(false)
-    }
-  }
 
   return (
     <div className="max-w-xl space-y-6">
@@ -98,25 +80,10 @@ export function SettingsPage() {
       </section>
 
       <section className="card p-4">
-        <h2 className="flex items-center gap-2 text-xl">
+        <h2 className="mb-3 flex items-center gap-2 text-xl">
           <Bell size={20} className="text-gold-700" aria-hidden /> Notificações
         </h2>
-        <label className="mt-2 flex min-h-11 items-start gap-3">
-          <input
-            type="checkbox"
-            className="mt-1 size-5 accent-emerald-700"
-            checked={me.user.notifyEmail}
-            disabled={savingEmail}
-            onChange={(e) => void toggleEmail(e.target.checked)}
-          />
-          <span>
-            <span className="font-semibold">Receber avisos importantes por e-mail</span>
-            <span className="block text-sm text-ink-muted">
-              Provas novas, lembretes de prova, aulas canceladas e avisos da liderança. No site você recebe tudo sempre.
-            </span>
-          </span>
-        </label>
-        <FormError error={emailError} />
+        <NotificationSettings />
       </section>
 
       <Link to="/mais" className="btn-ghost">Voltar para Mais</Link>

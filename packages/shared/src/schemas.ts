@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { EVENT_TYPES, SESSION_STATUSES, SLOT_KINDS, VISIBILITIES } from './academic'
 import { MATERIAL_CATEGORIES, MAX_UPLOAD_BYTES } from './materials'
-import { AGENDA_VIEWS, TEXT_SIZES, THEMES } from './preferences'
+import { AGENDA_VIEWS, EMAIL_MODES, EXAM_REMINDERS, NOTIFICATION_CATEGORIES, TASK_REMINDERS, TEXT_SIZES, THEMES, TIME_PATTERN } from './preferences'
 import { ROLES } from './roles'
 
 export const googleLoginRequest = z.object({
@@ -261,13 +261,33 @@ export const createAnnouncementRequest = z.object({
   sendEmail: z.boolean().default(false),
 })
 
+const perCategory = <T extends z.ZodType>(value: T) =>
+  z.strictObject(Object.fromEntries(NOTIFICATION_CATEGORIES.map((c) => [c, value])) as Record<(typeof NOTIFICATION_CATEGORIES)[number], T>)
+const hhmm = z.string().regex(TIME_PATTERN, 'use HH:MM')
+
+/** Bloco completo (a tela manda tudo de uma vez; a API substitui o bloco anterior). */
+export const notificationPreferencesSchema = z.strictObject({
+  email: perCategory(z.enum(EMAIL_MODES)),
+  push: perCategory(z.boolean()),
+  quiet: z.strictObject({ enabled: z.boolean(), start: hhmm, end: hhmm }),
+  reminders: z.strictObject({ exam: z.array(z.enum(EXAM_REMINDERS)).max(3), task: z.array(z.enum(TASK_REMINDERS)).max(2) }),
+  digest: z.strictObject({ tomorrow: z.boolean(), email: z.boolean(), push: z.boolean() }),
+})
+
 export const preferencesRequest = z.strictObject({
-  notifyEmail: z.boolean().optional(),
+  notifications: notificationPreferencesSchema.optional(),
   theme: z.enum(THEMES).optional(),
   textSize: z.enum(TEXT_SIZES).optional(),
   agendaView: z.enum(AGENDA_VIEWS).optional(),
 })
 
 export type PreferencesRequest = z.infer<typeof preferencesRequest>
+
+/** Inscrição de push do navegador (PushSubscription.toJSON()). */
+export const pushSubscribeRequest = z.object({
+  endpoint: z.url('endpoint is required').max(1000).startsWith('https://'),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+})
+export type PushSubscribeRequest = z.infer<typeof pushSubscribeRequest>
 
 export type CreateAnnouncementRequest = z.infer<typeof createAnnouncementRequest>

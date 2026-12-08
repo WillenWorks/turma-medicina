@@ -4,7 +4,7 @@ import { preferencesRequest } from '@turma/shared/schemas'
 
 describe('resolvePreferences', () => {
   it('nada guardado → padrões (agenda semanal, tema automático, texto normal)', () => {
-    expect(resolvePreferences({})).toEqual({ theme: 'auto', textSize: 'normal', agendaView: 'semana' })
+    expect(resolvePreferences({})).toMatchObject({ theme: 'auto', textSize: 'normal', agendaView: 'semana' })
     expect(resolvePreferences(null)).toEqual(DEFAULT_PREFERENCES)
   })
 
@@ -34,7 +34,7 @@ describe('mergePreferences', () => {
 describe('preferencesRequest', () => {
   it('aceita parte das preferências', () => {
     expect(preferencesRequest.parse({ theme: 'claro' })).toEqual({ theme: 'claro' })
-    expect(preferencesRequest.parse({ notifyEmail: false })).toEqual({ notifyEmail: false })
+    expect(preferencesRequest.safeParse({ notifyEmail: false }).success).toBe(false)
   })
 
   it('recusa valores e chaves desconhecidos', () => {

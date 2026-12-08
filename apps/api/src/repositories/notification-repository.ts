@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, like, lte, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, like, lte, ne, or, sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { announcements, classGroups, events, notifications, studentGroups, taskCompletions, tasks, users } from '../db/schema'
 
@@ -7,8 +7,11 @@ export type NewNotification = typeof notifications.$inferInsert
 export interface Recipient {
   id: string
   email: string
-  notifyEmail: boolean
+  /** JSON guardado; ler com resolvePreferences (canais, silêncio, lembretes). */
+  preferences: unknown
 }
+
+const recipientColumns = { id: users.id, email: users.email, preferences: users.preferences }
 
 const MAX_EMAIL_ATTEMPTS = 3
 
@@ -17,7 +20,7 @@ export class DefaultNotificationRepository {
 
   /** Alunos com conta que pertencem ao grupo (ou todos, se grupo nulo/período). */
   async audience(groupId: string | null): Promise<Recipient[]> {
-    const columns = { id: users.id, email: users.email, notifyEmail: users.notifyEmail }
+    const columns = recipientColumns
     const isPeriod = groupId
       ? (await this.db.select({ kind: classGroups.kind }).from(classGroups).where(eq(classGroups.id, groupId)))[0]?.kind === 'periodo'
       : true
@@ -37,7 +40,7 @@ export class DefaultNotificationRepository {
   /** Admin, líder e vice: recebem os avisos de todas as turmas. */
   leadership(): Promise<Recipient[]> {
     return this.db
-      .select({ id: users.id, email: users.email, notifyEmail: users.notifyEmail })
+      .select(recipientColumns)
       .from(users)
       .where(and(isNull(users.deletedAt), inArray(users.role, ['admin', 'lider', 'vice_lider'])))
   }
@@ -45,16 +48,60 @@ export class DefaultNotificationRepository {
   usersByStudentIds(studentIds: string[]): Promise<Recipient[]> {
     if (studentIds.length === 0) return Promise.resolve([])
     return this.db
-      .select({ id: users.id, email: users.email, notifyEmail: users.notifyEmail })
+      .select(recipientColumns)
       .from(users)
       .where(and(isNull(users.deletedAt), inArray(users.studentId, studentIds)))
   }
 
   /** Insere em lote; lembrete repetido (mesma chave) é ignorado em silêncio. */
-  async insertMany(rows: NewNotification[]): Promise<string[]> {
+  async insertMany(rows: NewNotification[]): Promise<{ userId: string; pushStatus: string }[]> {
     if (rows.length === 0) return []
-    const inserted = await this.db.insert(notifications).values(rows).onConflictDoNothing().returning({ userId: notifications.userId })
-    return inserted.map((r) => r.userId)
+    return this.db.insert(notifications).values(rows).onConflictDoNothing().returning({ userId: notifications.userId, pushStatus: notifications.pushStatus })
+  }
+
+  /** Push a enviar agora: pendentes e os guardados pelo silêncio noturno que já podem sair. */
+  pushQueue(now: Date, limit: number) {
+    return this.db
+      .select({ id: notifications.id, userId: notifications.userId, title: notifications.title, body: notifications.body, link: notifications.link, attempts: notifications.pushAttempts })
+      .from(notifications)
+      .where(
+        and(
+          isNull(notifications.deletedAt),
+          or(eq(notifications.pushStatus, 'pending'), and(eq(notifications.pushStatus, 'held'), lte(notifications.pushAfter, now))),
+        ),
+      )
+      .orderBy(asc(notifications.createdAt))
+      .limit(limit)
+  }
+
+  async markPush(id: string, status: 'sent' | 'skipped' | 'failed' | 'pending', attempts: number): Promise<void> {
+    await this.db.update(notifications).set({ pushStatus: status, pushAttempts: attempts }).where(eq(notifications.id, id))
+  }
+
+  /** Pessoas que ainda não receberam o resumo de hoje (data local). */
+  digestCandidates(today: string) {
+    return this.db
+      .select({ id: users.id, email: users.email, preferences: users.preferences })
+      .from(users)
+      .where(and(isNull(users.deletedAt), or(isNull(users.lastDigestOn), ne(users.lastDigestOn, today))))
+  }
+
+  /** Avisos que a pessoa pediu para receber por e-mail só no resumo. */
+  heldForDigest(userId: string) {
+    return this.db
+      .select({ id: notifications.id, title: notifications.title })
+      .from(notifications)
+      .where(and(eq(notifications.userId, userId), eq(notifications.emailStatus, 'digest'), isNull(notifications.deletedAt)))
+      .orderBy(asc(notifications.createdAt))
+  }
+
+  async markDigested(ids: string[]): Promise<void> {
+    if (ids.length === 0) return
+    await this.db.update(notifications).set({ emailStatus: 'sent', emailSentAt: new Date() }).where(inArray(notifications.id, ids))
+  }
+
+  async setLastDigest(userId: string, date: string): Promise<void> {
+    await this.db.update(users).set({ lastDigestOn: date }).where(eq(users.id, userId))
   }
 
   async list(userId: string, offset: number, limit: number) {
@@ -134,27 +181,23 @@ export class DefaultNotificationRepository {
       .where(and(isNull(notifications.deletedAt), like(notifications.dedupeKey, `${prefix}%`)))
   }
 
-  async setNotifyEmail(userId: string, enabled: boolean): Promise<void> {
-    await this.db.update(users).set({ notifyEmail: enabled }).where(eq(users.id, userId))
-  }
-
   async insertAnnouncement(values: typeof announcements.$inferInsert): Promise<string> {
     const [row] = await this.db.insert(announcements).values(values).returning({ id: announcements.id })
     if (!row) throw new Error('insert announcements não retornou linha')
     return row.id
   }
 
-  /** Provas/trabalhos da turma nas próximas 72 h. */
-  upcomingExams(now: Date, until: Date) {
+  /** Provas/trabalhos da turma entre `from` e `until` (`from` no passado pega os de dia inteiro em andamento). */
+  upcomingExams(from: Date, until: Date) {
     return this.db
-      .select({ id: events.id, type: events.type, title: events.title, startsAt: events.startsAt, groupId: events.groupId })
+      .select({ id: events.id, type: events.type, title: events.title, startsAt: events.startsAt, allDay: events.allDay, groupId: events.groupId })
       .from(events)
       .where(
         and(
           isNull(events.deletedAt),
           eq(events.visibility, 'turma'),
           inArray(events.type, ['prova', 'trabalho']),
-          gt(events.startsAt, now),
+          gt(events.startsAt, from),
           lte(events.startsAt, until),
         ),
       )

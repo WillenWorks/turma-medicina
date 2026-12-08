@@ -95,3 +95,46 @@ async function staleWhileRevalidate(event) {
   }
   return update
 }
+
+// ---- Push (spec 0013) ----------------------------------------------------------------
+// A API manda { title, body, link, tag, unread } (apps/api/src/services/push-sender.ts).
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch (e) {
+    data = { title: event.data ? event.data.text() : 'Medicina 2026–2032' }
+  }
+  const tasks = [
+    self.registration.showNotification(data.title || 'Medicina 2026–2032', {
+      body: data.body || '',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: data.tag,
+      lang: 'pt-BR',
+      data: { link: data.link || '/avisos' },
+    }),
+  ]
+  if (typeof data.unread === 'number' && self.navigator.setAppBadge) {
+    tasks.push(data.unread > 0 ? self.navigator.setAppBadge(data.unread) : self.navigator.clearAppBadge())
+  }
+  event.waitUntil(Promise.all(tasks).catch(() => undefined))
+})
+
+// Tocar na notificação: usa a aba/app já aberto (se houver) e vai para o link do aviso.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const link = (event.notification.data && event.notification.data.link) || '/avisos'
+  const target = new URL(link, self.location.origin).href
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin)
+      if (open) {
+        await open.focus()
+        return open.navigate(target).catch(() => open.postMessage({ type: 'navigate', link }))
+      }
+      return self.clients.openWindow(target)
+    })(),
+  )
+})
