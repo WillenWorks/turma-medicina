@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "students:sql": "tsx src/scripts/students-sql.ts",
-    "vapid": "tsx src/scripts/vapid.ts"
+    "vapid": "tsx src/scripts/vapid.ts",
+    "backup:restore": "tsx src/scripts/restore-backup.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

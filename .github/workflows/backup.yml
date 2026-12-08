@@ -1,0 +1,60 @@
+# Backup diário do banco (spec 0014). Ver docs/backup.md para restaurar.
+name: Backup do banco
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # 06:00 UTC = 03:00 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Dump do schema public (pg_dump 17)
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_DATABASE_URL" || { echo "::error::Segredo BACKUP_DATABASE_URL não configurado"; exit 1; }
+          docker run --rm -e PGURL="$BACKUP_DATABASE_URL" -v "$PWD:/out" postgres:17-alpine \
+            sh -c 'pg_dump "$PGURL" --schema=public --format=custom --no-owner --no-privileges --file=/out/turma.dump'
+          echo "Tamanho: $(du -h turma.dump | cut -f1)"
+
+      - name: Conferir o conteúdo
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD:/out" postgres:17-alpine pg_restore --list /out/turma.dump > lista.txt
+          for t in users students events tasks class_logs notifications schema_migrations; do
+            grep -q "TABLE DATA public $t " lista.txt || { echo "::error::Tabela $t ausente no dump"; exit 1; }
+          done
+          echo "Itens no dump: $(wc -l < lista.txt)"
+
+      - name: Cifrar (AES-256)
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE" || { echo "::error::Segredo BACKUP_PASSPHRASE não configurado"; exit 1; }
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output turma.dump.gpg turma.dump
+          rm -f turma.dump lista.txt
+          echo "STAMP=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+          # Domingo: guarda por 90 dias; nos outros dias, 30.
+          if [ "$(date -u +%u)" = "7" ]; then echo "KEEP=90" >> "$GITHUB_ENV"; else echo "KEEP=30" >> "$GITHUB_ENV"; fi
+
+      - name: Guardar como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ env.STAMP }}-${{ github.run_number }}
+          path: turma.dump.gpg
+          retention-days: ${{ env.KEEP }}
+          if-no-files-found: error
+          compression-level: 0
