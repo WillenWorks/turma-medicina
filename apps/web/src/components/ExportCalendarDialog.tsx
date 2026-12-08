@@ -27,7 +27,7 @@ export function ExportCalendarDialog({ onClose }: { onClose: () => void }) {
       </label>
 
       <section className="rounded-lg border border-line p-4">
-        <h3 className="font-sans font-bold text-emerald-900">1. Baixar arquivo (.ics)</h3>
+        <h3 className="font-sans font-bold text-brand-strong">1. Baixar arquivo (.ics)</h3>
         <p className="mt-1 text-sm text-ink-muted">
           Suas aulas, provas, prazos de tarefas e compromissos dos próximos 4 meses. Abra o arquivo no celular ou importe no Google Agenda
           (Configurações → Importar e exportar). É uma cópia: mudanças posteriores não chegam.
@@ -38,7 +38,7 @@ export function ExportCalendarDialog({ onClose }: { onClose: () => void }) {
       </section>
 
       <section className="mt-3 rounded-lg border border-line p-4">
-        <h3 className="font-sans font-bold text-emerald-900">2. Assinar (atualiza sozinho)</h3>
+        <h3 className="font-sans font-bold text-brand-strong">2. Assinar (atualiza sozinho)</h3>
         <p className="mt-1 text-sm text-ink-muted">
           No Google Agenda (computador): Outras agendas → <strong>+</strong> → Do URL → cole o link. O link é pessoal: quem tiver ele vê a sua agenda.
           Gerar um novo invalida o anterior.

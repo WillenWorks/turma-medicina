@@ -62,7 +62,7 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-emerald-900 bg-[radial-gradient(ellipse_at_top,_#14705a_0%,_#0b3b30_55%,_#072a22_100%)] px-4 py-10">
-      <div className="w-full max-w-sm rounded-2xl border border-gold-500/40 bg-ivory px-6 pt-6 pb-8 shadow-2xl">
+      <div className="w-full max-w-sm rounded-2xl border border-gold-500/40 bg-page px-6 pt-6 pb-8 shadow-2xl">
         <div className="text-center">
           <Brasao size={150} className="mx-auto -mt-2" />
           <h1 className="mt-3 text-3xl">Medicina 2026–2032</h1>
@@ -72,7 +72,7 @@ export function LoginPage() {
         {sentTo ? (
           <form onSubmit={verifyCode} className="mt-6">
             <p className="text-sm">
-              Enviamos um código de 6 números para <strong className="break-all text-emerald-800">{sentTo}</strong>. Veja também a caixa de spam.
+              Enviamos um código de 6 números para <strong className="break-all text-brand">{sentTo}</strong>. Veja também a caixa de spam.
             </p>
             <label className="label mt-4" htmlFor="code">Código</label>
             <input
@@ -107,7 +107,7 @@ export function LoginPage() {
         ) : (
           <form onSubmit={requestCode} className="mt-6">
             <label className="label" htmlFor="email">E-mail institucional</label>
-            <div className="flex items-stretch overflow-hidden rounded-lg border border-line bg-white focus-within:border-teal-500">
+            <div className="flex items-stretch overflow-hidden rounded-lg border border-line bg-surface focus-within:border-teal-500">
               <input
                 id="email"
                 name="email"

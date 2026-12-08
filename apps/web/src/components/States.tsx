@@ -14,7 +14,7 @@ export function EmptyState({ title, children, icon }: { title: string; children?
   return (
     <div className="rounded-[var(--radius-card)] border border-dashed border-gold-300 bg-gold-100/40 px-5 py-8 text-center">
       {icon && <div className="mx-auto mb-3 flex justify-center text-gold-700">{icon}</div>}
-      <p className="font-semibold text-emerald-900">{title}</p>
+      <p className="font-semibold text-brand-strong">{title}</p>
       {children && <div className="mt-1 text-sm text-ink-muted">{children}</div>}
     </div>
   )

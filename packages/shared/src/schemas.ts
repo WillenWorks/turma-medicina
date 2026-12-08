@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { EVENT_TYPES, SESSION_STATUSES, SLOT_KINDS, VISIBILITIES } from './academic'
+import { AGENDA_VIEWS, TEXT_SIZES, THEMES } from './preferences'
 import { ROLES } from './roles'
 
 export const googleLoginRequest = z.object({
@@ -231,6 +232,13 @@ export const createAnnouncementRequest = z.object({
   sendEmail: z.boolean().default(false),
 })
 
-export const preferencesRequest = z.object({ notifyEmail: z.boolean() })
+export const preferencesRequest = z.strictObject({
+  notifyEmail: z.boolean().optional(),
+  theme: z.enum(THEMES).optional(),
+  textSize: z.enum(TEXT_SIZES).optional(),
+  agendaView: z.enum(AGENDA_VIEWS).optional(),
+})
+
+export type PreferencesRequest = z.infer<typeof preferencesRequest>
 
 export type CreateAnnouncementRequest = z.infer<typeof createAnnouncementRequest>

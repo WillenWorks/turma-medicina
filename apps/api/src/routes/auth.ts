@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import type { MeResponse } from '@turma/shared'
+import { resolvePreferences, type MeResponse } from '@turma/shared'
 import { claimRequest, devLoginRequest, emailCodeRequest, emailVerifyRequest, googleLoginRequest } from '@turma/shared/schemas'
 import type { Container } from '../container'
 import { AppError } from '../lib/errors'
@@ -61,7 +61,7 @@ export function authRoutes(app: FastifyInstance, c: Container) {
       : null
     return {
       status: await c.authManager.statusOf(fresh),
-      user: { id: fresh.id, email: fresh.email, name: fresh.name, avatarUrl: fresh.avatarUrl, role: fresh.role, notifyEmail: fresh.notifyEmail ?? true },
+      user: { id: fresh.id, email: fresh.email, name: fresh.name, avatarUrl: fresh.avatarUrl, role: fresh.role, notifyEmail: fresh.notifyEmail ?? true, preferences: resolvePreferences(fresh.preferences) },
       student,
     }
   })

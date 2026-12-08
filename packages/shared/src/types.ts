@@ -1,4 +1,5 @@
 import type { EventType, GroupKind, SessionStatus, SlotKind, Visibility } from './academic'
+import type { Preferences } from './preferences'
 import type { Role } from './roles'
 
 export type AuthStatus = 'active' | 'needs_claim' | 'pending_approval'
@@ -12,6 +13,7 @@ export interface MeResponse {
     avatarUrl: string | null
     role: Role
     notifyEmail: boolean
+    preferences: Preferences
   }
   student: {
     id: string

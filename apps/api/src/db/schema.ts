@@ -1,5 +1,5 @@
 // Espelha migrations/*.sql — a migração SQL é a fonte de verdade.
-import { boolean, date, integer, pgTable, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, date, integer, jsonb, pgTable, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 const tz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 
@@ -58,6 +58,7 @@ export const users = pgTable('users', {
   lastLoginAt: tz('last_login_at'),
   calendarTokenHash: text('calendar_token_hash'),
   notifyEmail: boolean('notify_email').notNull().default(true),
+  preferences: jsonb('preferences').$type<Record<string, unknown>>().notNull().default({}),
 })
 
 export const sessions = pgTable('sessions', {

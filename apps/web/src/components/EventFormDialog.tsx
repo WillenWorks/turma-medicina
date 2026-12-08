@@ -103,7 +103,7 @@ export function EventFormDialog({ onClose, role, defaultDate, event, onSaved }: 
           <fieldset className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-parchment p-1">
             <legend className="sr-only">Para quem</legend>
             {(['turma', 'pessoal'] as const).map((v) => (
-              <label key={v} className={`btn cursor-pointer text-sm ${visibility === v ? 'bg-white text-emerald-800 shadow' : 'text-ink-muted'}`}>
+              <label key={v} className={`btn cursor-pointer text-sm ${visibility === v ? 'bg-surface text-brand shadow' : 'text-ink-muted'}`}>
                 <input type="radio" name="visibility" value={v} checked={visibility === v} onChange={() => changeVisibility(v)} className="sr-only" />
                 {v === 'turma' ? 'Para a turma' : 'Só para mim'}
               </label>

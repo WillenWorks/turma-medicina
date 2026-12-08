@@ -57,7 +57,7 @@ export function CommentThread({ targetType, targetId, placeholder = 'Escreva um 
         {q.data?.map((c) => (
           <li key={c.id} className={`rounded-lg px-3 py-2 ${c.mine ? 'bg-teal-100/60' : 'bg-parchment/70'}`}>
             <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-              <span className="font-semibold text-emerald-900">{c.author.name}</span>
+              <span className="font-semibold text-brand-strong">{c.author.name}</span>
               <RoleBadge role={c.author.role} />
               <span className="text-xs text-ink-muted">
                 {timeAgo(c.createdAt)}

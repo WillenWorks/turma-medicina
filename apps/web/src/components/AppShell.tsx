@@ -76,7 +76,7 @@ export function AppShell() {
       <div className="flex min-h-dvh flex-col">
         <header className="sticky top-0 z-10 flex items-center gap-3 bg-emerald-900 px-4 py-3 text-ivory shadow md:hidden">
           <Brasao size={32} />
-          <p className="font-display text-lg font-bold text-gold-300">Medicina 2026–2032</p>
+          <p className="min-w-0 truncate font-display text-lg font-bold whitespace-nowrap text-gold-300">Medicina 2026–2032</p>
           {subgroup && <span className="ml-auto rounded-full bg-emerald-700 px-2.5 py-0.5 text-sm font-semibold text-gold-300">{subgroup}</span>}
           <Link to="/avisos" className={`relative flex size-11 items-center justify-center rounded-full hover:bg-emerald-800 ${subgroup ? '' : 'ml-auto'}`} aria-label={unread ? `Avisos: ${unread} não lidos` : 'Avisos'}>
             <Bell size={22} className="text-gold-300" aria-hidden />
@@ -92,7 +92,7 @@ export function AppShell() {
 
         <nav
           aria-label="Principal"
-          className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+          className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
         >
           {NAV.map(({ to, label, icon: Icon, end }) => (
             <NavLink
@@ -100,7 +100,7 @@ export function AppShell() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${isActive ? 'text-emerald-700' : 'text-ink-muted'}`
+                `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${isActive ? 'text-brand' : 'text-ink-muted'}`
               }
             >
               {({ isActive }) => (

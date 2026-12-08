@@ -6,7 +6,7 @@
 
 | # | Spec | Conteúdo | Depende de | Status |
 |---|---|---|---|---|
-| 1 | `0008` | **Configurações** (tela + preferências salvas na conta), **modo claro/escuro/automático**, **tamanho do texto** | — | a fazer |
+| 1 | `0008` | **Configurações** (tela + preferências salvas na conta), **modo claro/escuro/automático**, **tamanho do texto** | — | ✅ publicado 08/12 |
 | 2 | `0009` | **Materiais por disciplina**: categorias, editar, **upload de arquivos pequenos** (≤ 10 MB, Supabase Storage); livros e arquivos grandes continuam por link do Drive | — | a fazer |
 | 3 | `0010` | **Agenda**: visões Lista / Dia / Semana / Mês, **filtro por disciplina**, **busca** (provas, tarefas, materiais) | 0008 (visão padrão) | a fazer |
 | 4 | `0011` | **Edição segura**: **desfazer** ao apagar, **histórico de alterações**, **duplicar** prova/evento/tarefa | 0007 | a fazer |

@@ -8,6 +8,16 @@
     <link rel="icon" type="image/png" href="/brasao-64.png" />
     <link rel="apple-touch-icon" href="/brasao-192.png" />
     <title>Medicina Unifacvest 2026–2032</title>
+    <script>
+      // Aparência salva (spec 0008) antes do site carregar: evita piscar branco no modo escuro.
+      try {
+        var a = JSON.parse(localStorage.getItem('turma:aparencia') || '{}')
+        var dark = a.theme === 'escuro' || (a.theme !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) document.documentElement.classList.add('dark')
+        var size = { grande: '112.5%', extra: '125%' }[a.textSize]
+        if (size) document.documentElement.style.fontSize = size
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

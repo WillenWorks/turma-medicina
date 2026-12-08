@@ -25,7 +25,7 @@ export function DisciplinesPage() {
                 {d.professors.map((p) => (
                   <li key={`${p.name}-${p.groupCode}`} className="flex items-center justify-between gap-2">
                     <span>{p.name}</span>
-                    {p.groupCode && <span className="rounded-full bg-teal-100 px-2 text-xs font-semibold leading-5 text-emerald-800">{p.groupCode}</span>}
+                    {p.groupCode && <span className="rounded-full bg-teal-100 px-2 text-xs font-semibold leading-5 text-brand">{p.groupCode}</span>}
                   </li>
                 ))}
               </ul>

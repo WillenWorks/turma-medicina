@@ -9,6 +9,7 @@ import { AdminManager } from './managers/admin-manager'
 import { CalendarManager } from './managers/calendar-manager'
 import { CommentManager } from './managers/comment-manager'
 import { NotificationManager } from './managers/notification-manager'
+import { PreferencesManager } from './managers/preferences-manager'
 import { DefaultNotificationRepository } from './repositories/notification-repository'
 import { EmailLoginManager } from './managers/email-login-manager'
 import { DefaultEmailCodeRepository } from './repositories/email-code-repository'
@@ -55,7 +56,8 @@ export function createContainer(config: AppConfig) {
         : new DisabledMailer()
 
   const realtime = new SessionEvents()
-  const notificationManager = new NotificationManager(new DefaultNotificationRepository(db), catalogRepo, mailer, realtime, config.WEB_ORIGIN)
+  const notificationRepo = new DefaultNotificationRepository(db)
+  const notificationManager = new NotificationManager(notificationRepo, catalogRepo, mailer, realtime, config.WEB_ORIGIN)
   const sessionManager = new SessionManager(agendaRepo, scheduleRepo, catalogRepo, roomRepo, new DefaultWorkGroupRepository(db), realtime, notificationManager)
   const taskRepo = new DefaultTaskRepository(db)
   const materialRepo = new DefaultMaterialRepository(db)
@@ -93,6 +95,7 @@ export function createContainer(config: AppConfig) {
     adminManager: new AdminManager(new DefaultAdminRepository(db), users, students, catalogRepo),
     eventManager: new EventManager(eventRepo, catalogRepo, notificationManager),
     notificationManager,
+    preferencesManager: new PreferencesManager(users, notificationRepo),
     commentManager: new CommentManager(new DefaultCommentRepository(db), taskRepo, eventRepo, catalogRepo, sessionManager),
     calendarManager: new CalendarManager(agendaManager, taskManager, catalogRepo, users, config.PUBLIC_API_URL),
   }

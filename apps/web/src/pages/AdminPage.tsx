@@ -33,7 +33,7 @@ export function AdminPage() {
             type="button"
             aria-selected={tab === t.id}
             onClick={() => setParams({ aba: t.id })}
-            className={`btn min-h-10 flex-1 text-sm whitespace-nowrap ${tab === t.id ? 'bg-white text-emerald-800 shadow' : 'text-ink-muted'}`}
+            className={`btn min-h-10 flex-1 text-sm whitespace-nowrap ${tab === t.id ? 'bg-surface text-brand shadow' : 'text-ink-muted'}`}
           >
             {t.label}
           </button>
@@ -197,7 +197,7 @@ function RosterTab() {
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p>
-          <strong className="text-emerald-800">{joined}</strong> de {q.data?.length ?? 0} alunos já entraram.
+          <strong className="text-brand">{joined}</strong> de {q.data?.length ?? 0} alunos já entraram.
         </p>
         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
           <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} className="size-5 accent-emerald-700" />
@@ -212,7 +212,7 @@ function RosterTab() {
               {titleCase(s.nome)} <RoleBadge role={s.role} />
             </span>
             <span className="text-ink-muted tabular-nums">{s.codigo}</span>
-            {s.subgroupCode && <span className="rounded-full bg-teal-100 px-2 text-xs font-semibold leading-5 text-emerald-800">{s.subgroupCode}</span>}
+            {s.subgroupCode && <span className="rounded-full bg-teal-100 px-2 text-xs font-semibold leading-5 text-brand">{s.subgroupCode}</span>}
             <label className="sr-only" htmlFor={`sr-${s.id}`}>Papel de {titleCase(s.nome)}</label>
             <select
               id={`sr-${s.id}`}

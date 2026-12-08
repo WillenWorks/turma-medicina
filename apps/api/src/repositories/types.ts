@@ -9,6 +9,8 @@ export interface UserRow {
   role: Role
   studentId: string | null
   notifyEmail?: boolean
+  /** JSON cru guardado (só o que a pessoa mudou); ler com resolvePreferences. */
+  preferences?: Record<string, unknown>
 }
 
 export type NewUser = Omit<UserRow, 'id'>

@@ -57,7 +57,7 @@ export function SessionPage() {
           <h1 className={`mt-1 text-3xl text-ivory ${cancelled ? 'line-through decoration-gold-500' : ''}`}>{s.title}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3 text-sm">
-          <span className="flex items-center gap-1.5 font-semibold text-emerald-800">
+          <span className="flex items-center gap-1.5 font-semibold text-brand">
             <Clock size={16} aria-hidden /> {s.startTime}–{s.endTime}
           </span>
           {s.professorName && (
@@ -70,7 +70,7 @@ export function SessionPage() {
               <MapPin size={16} aria-hidden /> {s.roomName}
             </span>
           )}
-          <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold ${s.audienceOverridden ? 'bg-gold-100 text-gold-700' : 'bg-teal-100 text-emerald-800'}`}>
+          <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold ${s.audienceOverridden ? 'bg-gold-100 text-gold-700' : 'bg-teal-100 text-brand'}`}>
             <Users size={16} aria-hidden /> {s.audience.name}
             {s.audienceOverridden && ' · alterado'}
           </span>
@@ -173,7 +173,7 @@ function GroupCard({ group, session: s, mine = false, onAdd }: { group: WorkGrou
   return (
     <article className={`card p-4 ${mine ? 'ring-2 ring-gold-500' : ''}`} aria-label={group.name}>
       <header className="flex items-center justify-between gap-2">
-        <h3 className="font-sans text-lg font-bold text-emerald-900">
+        <h3 className="font-sans text-lg font-bold text-brand-strong">
           {group.name} {mine && <span className="ml-1 text-xs font-semibold tracking-wide text-gold-700 uppercase">seu grupo</span>}
         </h3>
         <span className="text-sm text-ink-muted">
@@ -189,7 +189,7 @@ function GroupCard({ group, session: s, mine = false, onAdd }: { group: WorkGrou
                 {titleCase(m.nome)}
                 {isMe && <span className="ml-1 text-ink-muted">(você)</span>}
               </span>
-              {m.subgroupCode && <span className="rounded-full bg-teal-100 px-2 text-xs font-semibold leading-5 text-emerald-800">{m.subgroupCode}</span>}
+              {m.subgroupCode && <span className="rounded-full bg-teal-100 px-2 text-xs font-semibold leading-5 text-brand">{m.subgroupCode}</span>}
               {canEdit && !isMe && (
                 <button
                   type="button"
@@ -240,7 +240,7 @@ function LastGroupCard({ session: s, onResult }: { session: SessionDetailRespons
     <div className="card flex flex-wrap items-center gap-3 border-gold-300 bg-gold-100/40 p-4">
       <History size={22} className="text-gold-700" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-emerald-900">Seu último grupo em {s.title.split(' ')[0]} ({last.sessionDate.split('-').reverse().slice(0, 2).join('/')})</p>
+        <p className="font-semibold text-brand-strong">Seu último grupo em {s.title.split(' ')[0]} ({last.sessionDate.split('-').reverse().slice(0, 2).join('/')})</p>
         <p className="text-sm text-ink-muted">
           {others.map((m, i) => (
             <span key={m.studentId} className={free.has(m.studentId) ? '' : 'line-through'}>

@@ -50,7 +50,7 @@ export function StudentPicker({ students, groups, targetGroupId, locked, selecte
               <label className={`flex min-h-12 items-center gap-3 px-3 ${disabled && !checked ? 'opacity-50' : 'cursor-pointer hover:bg-parchment'}`}>
                 <input type="checkbox" className="size-5 accent-emerald-700" checked={checked} disabled={disabled} onChange={() => toggle(s.id)} />
                 <span className="flex-1">{titleCase(s.nome)}</span>
-                {s.subgroupCode && <span className="rounded-full bg-teal-100 px-2 text-xs font-semibold leading-5 text-emerald-800">{s.subgroupCode}</span>}
+                {s.subgroupCode && <span className="rounded-full bg-teal-100 px-2 text-xs font-semibold leading-5 text-brand">{s.subgroupCode}</span>}
                 {isLocked && <Lock size={14} className="text-ink-muted" aria-label="você" />}
               </label>
             </li>

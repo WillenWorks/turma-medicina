@@ -17,9 +17,12 @@ import { ToastProvider } from './components/Toasts'
 import { SchedulePage } from './pages/SchedulePage'
 import { SessionPage } from './pages/SessionPage'
 import { TodayPage } from './pages/TodayPage'
+import { SettingsPage } from './pages/SettingsPage'
+import { useAppearanceSync } from './lib/preferences'
 
 export function App() {
   const me = useMe()
+  useAppearanceSync()
 
   if (me.isLoading) {
     return (
@@ -52,6 +55,7 @@ export function App() {
           <Route path="avisos" element={<NotificationsPage />} />
           <Route path="turma" element={<GroupsPage />} />
           <Route path="mais" element={<MorePage />} />
+          <Route path="configuracoes" element={<SettingsPage />} />
           <Route path="aula" element={<SessionPage />} />
           <Route path="grade" element={<SchedulePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

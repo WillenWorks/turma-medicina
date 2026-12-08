@@ -14,7 +14,7 @@
   --color-emerald-600: #14705a;
   --color-teal-500: #1f8a74;
   --color-teal-100: #d7ede6;
-  --color-gold-700: #8a6d12;
+  --color-gold-700: #806510;
   --color-gold-500: #c9a227;
   --color-gold-300: #e8cf7a;
   --color-gold-100: #f7edc8;
@@ -25,6 +25,12 @@
   --color-line: #e2dccb;
   --color-danger: #a8322a;
 
+  /* Tokens semânticos (spec 0008): mudam no modo escuro. */
+  --color-page: #fbf8ef;
+  --color-surface: #ffffff;
+  --color-brand: #0d4a3c;
+  --color-brand-strong: #0b3b30;
+
   --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-sans: 'Source Sans 3', 'Segoe UI', sans-serif;
 
@@ -32,17 +38,40 @@
   --shadow-card: 0 1px 2px rgb(11 59 48 / 0.06), 0 4px 16px rgb(11 59 48 / 0.06);
 }
 
+/*
+ * Modo escuro: a classe `dark` no <html> (aplicada por lib/preferences.ts e pelo script do index.html) redefine
+ * os tokens. Cabeçalho e botões primários continuam esmeralda; dourados (gold-500/300) não mudam.
+ * Alguns tokens claros são reinterpretados como "fundo suave" no escuro (parchment, teal-100, gold-100) e
+ * gold-700/danger, que só aparecem como texto, ficam mais claros para manter o contraste.
+ */
+html.dark {
+  color-scheme: dark;
+  --color-page: #0b1512;
+  --color-surface: #13211d;
+  --color-parchment: #1b2c27;
+  --color-line: #2c403a;
+  --color-ink: #ece6d6;
+  --color-ink-muted: #a7b3ad;
+  --color-brand: #8fd6c0;
+  --color-brand-strong: #f1ead8;
+  --color-teal-100: #183a32;
+  --color-gold-100: #3b3217;
+  --color-gold-700: #e6c766;
+  --color-danger: #f2948a;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 4px 16px rgb(0 0 0 / 0.25);
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-ivory font-sans text-ink antialiased;
+    @apply bg-page font-sans text-ink antialiased;
   }
   h1,
   h2,
   h3 {
-    @apply font-display font-semibold tracking-tight text-emerald-900;
+    @apply font-display font-semibold tracking-tight text-brand-strong;
   }
   :focus-visible {
     outline: 3px solid var(--color-gold-500);
@@ -59,7 +88,7 @@
 }
 
 @utility card {
-  @apply rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)];
+  @apply rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)];
 }
 @utility btn {
   @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
@@ -68,10 +97,10 @@
   @apply btn bg-emerald-700 text-white hover:bg-emerald-800;
 }
 @utility btn-ghost {
-  @apply btn text-emerald-800 hover:bg-teal-100;
+  @apply btn text-brand hover:bg-teal-100;
 }
 @utility field {
-  @apply min-h-11 w-full rounded-lg border border-line bg-white px-3 text-ink placeholder:text-ink-muted/70 focus:border-teal-500;
+  @apply min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-ink placeholder:text-ink-muted/70 focus:border-teal-500;
 }
 @utility label {
   @apply mb-1 block text-sm font-semibold text-ink;

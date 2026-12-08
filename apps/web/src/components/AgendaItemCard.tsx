@@ -46,7 +46,7 @@ export function AgendaItemCard({ item, compact = false }: { item: AgendaItem; co
           )}
           {item.visibility === 'pessoal' && <span className="rounded bg-parchment px-1.5 py-0.5 text-[10px] text-ink-muted normal-case">só você</span>}
           {compact && (
-            <time className="ml-auto shrink-0 tabular-nums text-emerald-800 normal-case" dateTime={item.startsAt}>
+            <time className="ml-auto shrink-0 tabular-nums text-brand normal-case" dateTime={item.startsAt}>
               {time}
             </time>
           )}
@@ -58,7 +58,7 @@ export function AgendaItemCard({ item, compact = false }: { item: AgendaItem; co
           </span>
         )}
         {!compact && (
-          <time className="absolute top-3 right-3 text-sm font-semibold tabular-nums text-emerald-800" dateTime={item.startsAt}>
+          <time className="absolute top-3 right-3 text-sm font-semibold tabular-nums text-brand" dateTime={item.startsAt}>
             {time}
           </time>
         )}
@@ -77,7 +77,7 @@ export function AgendaItemCard({ item, compact = false }: { item: AgendaItem; co
               {item.roomName}
             </li>
           )}
-          {item.groupCode && <li className="rounded-full bg-teal-100 px-2 text-xs font-semibold leading-5 text-emerald-800">Turma {item.groupCode}</li>}
+          {item.groupCode && <li className="rounded-full bg-teal-100 px-2 text-xs font-semibold leading-5 text-brand">Turma {item.groupCode}</li>}
         </ul>
       )}
       {!compact && item.description && <p className="mt-1.5 text-sm whitespace-pre-line text-ink">{item.description}</p>}

@@ -46,6 +46,7 @@ As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de S
 | `0005` | **Login por código no e-mail** + deploy de teste (Supabase/Render/Vercel) |
 | `0006` | **Central de avisos** (sino, página, toasts), **e-mail** (fila), **lembretes**, botão **WhatsApp**; `/health` toca o banco |
 | (07/12) | Etiquetas de papel com ícones próprios; papel pela matrícula; liderança vê e recebe avisos de toda a turma |
+| `0008` | **Configurações** (Mais → Configurações), **modo claro/escuro/automático**, **tamanho do texto**; preferências em `users.preferences` (JSONB, só o que mudou) |
 | `0007` | **Editar provas/eventos** (antes só apagar); caixas **"Avisar a turma"** e **"Enviar por e-mail"** ao criar/editar eventos e tarefas; aviso de alteração com "nova data (antes: …)"; lembretes voltam a sair quando a data muda |
 
 Telas (`apps/web/src/pages`): Login, Confirmar matrícula, Hoje, Agenda, Aula, Tarefas, Disciplinas, Disciplina,
@@ -116,6 +117,7 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 22 | Etiquetas de papel com **ícones próprios** (escudo + bastão de Asclépio; coroa de louros; meio louro) | Pedido do usuário; identidade visual do brasão |
 | 23 | Identidade visual do **brasão**: esmeralda `#0B3B30`/`#0F5A48`, dourado `#C9A227`, marfim `#FBF8EF`; Cormorant Garamond (títulos) + Source Sans 3 | Pedido do usuário |
 | 24 | **Quem publica escolhe se avisa** (caixas no formulário). Padrão: criar avisa; editar só avisa se a data/prazo mudou; e-mail padrão só para prova/trabalho | A líder errou a data de uma prova e, sem edição, apagou e recriou: a turma recebeu dois "Nova prova" sem saber que a data mudou. Correções de texto não devem gerar spam |
+| 26 | Modo escuro por **tokens semânticos** (`page`, `surface`, `brand`, `brand-strong`) redefinidos em `html.dark`, não por `dark:` em cada componente | ~300 classes de cor; trocar variáveis mantém um só conjunto de classes. Script no `index.html` aplica o tema salvo antes do React (sem piscar) |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
 ---

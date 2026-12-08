@@ -59,7 +59,7 @@ function ToastViewport({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id:
           key={t.id}
           role="status"
           className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border px-4 py-3 shadow-xl ${
-            t.tone === 'error' ? 'border-danger/40 bg-white' : 'border-gold-500/50 bg-emerald-900 text-ivory'
+            t.tone === 'error' ? 'border-danger/40 bg-surface' : 'border-gold-500/50 bg-emerald-900 text-ivory'
           }`}
         >
           <Bell size={18} className={`mt-0.5 shrink-0 ${t.tone === 'error' ? 'text-danger' : 'text-gold-300'}`} aria-hidden />

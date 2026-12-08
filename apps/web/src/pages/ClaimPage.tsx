@@ -42,7 +42,7 @@ export function ClaimPage() {
 
         {pending ? (
           <div className="mt-5 rounded-lg bg-gold-100 p-4">
-            <p className="font-semibold text-emerald-900">Pedido de acesso enviado</p>
+            <p className="font-semibold text-brand-strong">Pedido de acesso enviado</p>
             <p className="mt-1 text-sm text-ink">
               Não conseguimos confirmar sua matrícula automaticamente. O admin da turma vai revisar e liberar seu acesso — normalmente no mesmo dia.
             </p>

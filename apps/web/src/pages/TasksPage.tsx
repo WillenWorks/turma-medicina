@@ -67,7 +67,7 @@ export function TasksPage() {
                 type="button"
                 aria-selected={scope === value}
                 onClick={() => set('escopo', value === 'mine' ? 'minha' : undefined)}
-                className={`btn min-h-10 text-sm ${scope === value ? 'bg-white text-emerald-800 shadow' : 'text-ink-muted'}`}
+                className={`btn min-h-10 text-sm ${scope === value ? 'bg-surface text-brand shadow' : 'text-ink-muted'}`}
               >
                 {label}
               </button>
@@ -82,7 +82,7 @@ export function TasksPage() {
               type="button"
               aria-selected={filter === f.value}
               onClick={() => set('filtro', f.value === 'pendentes' ? undefined : f.value)}
-              className={`btn min-h-10 text-sm ${filter === f.value ? 'bg-white text-emerald-800 shadow' : 'text-ink-muted'}`}
+              className={`btn min-h-10 text-sm ${filter === f.value ? 'bg-surface text-brand shadow' : 'text-ink-muted'}`}
             >
               {f.label}
             </button>

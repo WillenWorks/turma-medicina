@@ -14,6 +14,7 @@ function toRow(r: typeof users.$inferSelect): UserRow {
     role: r.role as Role,
     studentId: r.studentId,
     notifyEmail: r.notifyEmail,
+    preferences: r.preferences,
   }
 }
 
@@ -52,6 +53,10 @@ export class DefaultUserRepository implements UserRepository {
       throw new Error(`usuário ${id} não encontrado`)
     }
     return toRow(r)
+  }
+
+  async setPreferences(id: string, preferences: Record<string, unknown>): Promise<void> {
+    await this.db.update(users).set({ preferences }).where(eq(users.id, id))
   }
 
   async setCalendarTokenHash(id: string, hash: string): Promise<void> {

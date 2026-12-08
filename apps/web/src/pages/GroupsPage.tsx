@@ -34,7 +34,7 @@ export function GroupsPage() {
                 ?.filter((s) => s.parentId === t.id)
                 .map((s) => (
                   <details key={s.id} open={mine.has(s.id)} className={`rounded-lg border p-3 ${mine.has(s.id) ? 'border-gold-500 bg-gold-100/40' : 'border-line'}`}>
-                    <summary className="flex min-h-11 cursor-pointer items-center justify-between font-semibold text-emerald-900">
+                    <summary className="flex min-h-11 cursor-pointer items-center justify-between font-semibold text-brand-strong">
                       {s.code} {mine.has(s.id) && <span className="text-xs text-gold-700">sua subturma</span>}
                       <span className="text-sm text-ink-muted">{s.members.length}</span>
                     </summary>

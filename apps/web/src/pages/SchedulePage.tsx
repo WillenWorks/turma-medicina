@@ -62,7 +62,7 @@ export function SchedulePage() {
                 <ul className="divide-y divide-line">
                   {items.map((s) => (
                     <li key={s.id} className="flex items-center gap-3 py-2">
-                      <span className="w-24 shrink-0 text-sm font-semibold tabular-nums text-emerald-800">
+                      <span className="w-24 shrink-0 text-sm font-semibold tabular-nums text-brand">
                         {s.startTime}–{s.endTime}
                       </span>
                       <span className="h-8 w-1 shrink-0 rounded" style={{ backgroundColor: s.color ?? 'var(--color-teal-500)' }} aria-hidden />
@@ -258,7 +258,7 @@ function DeleteSlotDialog({ slot, onClose }: { slot: ScheduleSlotResponse; onClo
         <FormError error={remove.error} />
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="btn-ghost">Cancelar</button>
-          <button type="submit" disabled={remove.isPending} className="btn bg-danger text-white hover:bg-danger/90">Remover</button>
+          <button type="submit" disabled={remove.isPending} className="btn bg-danger text-surface hover:bg-danger/90">Remover</button>
         </div>
       </form>
     </Dialog>

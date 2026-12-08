@@ -51,7 +51,7 @@ export function DisciplineDetailPage() {
             <ol className="relative space-y-4 border-l-2 border-gold-300 pl-5">
               {d.logs.map((log) => (
                 <li key={log.id} className="relative">
-                  <span className="absolute top-1.5 -left-[27px] size-3 rounded-full border-2 border-white bg-gold-500" aria-hidden />
+                  <span className="absolute top-1.5 -left-[27px] size-3 rounded-full border-2 border-surface bg-gold-500" aria-hidden />
                   <p className="text-xs font-bold tracking-wide text-gold-700 uppercase first-letter:uppercase">{formatDayLong(log.classDate)}</p>
                   <p className="mt-0.5 whitespace-pre-line">{log.summary}</p>
                   {log.slotId && (

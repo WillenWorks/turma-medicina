@@ -51,7 +51,7 @@ export function TaskCard({ task, canManage = false, onEdit }: { task: TaskRespon
           aria-label={task.done ? `Desmarcar "${task.title}"` : `Marcar "${task.title}" como feita`}
           onClick={() => toggle.mutate(!task.done)}
           className={`mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-            task.done ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-line bg-white text-transparent hover:border-teal-500'
+            task.done ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-line bg-surface text-transparent hover:border-teal-500'
           }`}
         >
           <Check size={22} strokeWidth={3} />
@@ -59,7 +59,7 @@ export function TaskCard({ task, canManage = false, onEdit }: { task: TaskRespon
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold tracking-wide uppercase" style={{ color }}>
             {task.disciplineShortName ?? 'Geral'}
-            {task.groupCode && <span className="rounded-full bg-teal-100 px-2 text-[11px] leading-5 text-emerald-800 normal-case">Turma {task.groupCode}</span>}
+            {task.groupCode && <span className="rounded-full bg-teal-100 px-2 text-[11px] leading-5 text-brand normal-case">Turma {task.groupCode}</span>}
           </p>
           <h3 className={`font-sans text-base font-semibold break-words ${task.done ? 'text-ink-muted line-through' : 'text-ink'}`}>{task.title}</h3>
           {due && <p className={`text-sm ${due.tone}`}>{due.text}</p>}

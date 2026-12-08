@@ -31,7 +31,7 @@ export function notificationRoutes(app: FastifyInstance, c: Container) {
 
   app.post('/me/preferences', async (request) => {
     const user = requireActive(request)
-    return c.notificationManager.setEmailPreference(user, parse(preferencesRequest, request.body).notifyEmail)
+    return c.preferencesManager.update(user, parse(preferencesRequest, request.body))
   })
 
   /** Server-Sent Events por pessoa: "chegou aviso novo" → o site mostra o toast. */

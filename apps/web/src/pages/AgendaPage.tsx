@@ -68,7 +68,7 @@ export function AgendaPage() {
       </header>
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        <div className="flex items-center rounded-lg border border-line bg-white">
+        <div className="flex items-center rounded-lg border border-line bg-surface">
           <button type="button" className="btn-ghost px-3" aria-label="Semana anterior" onClick={() => setParam('semana', addDays(weekStart, -7))}>
             <ChevronLeft size={20} />
           </button>
@@ -117,7 +117,7 @@ export function AgendaPage() {
                 <section key={day} aria-label={`${weekday} ${dm}`} className="min-w-0">
                   <h2
                     className={`mb-2 flex items-baseline gap-2 border-b-2 pb-1 font-sans text-sm font-bold uppercase ${
-                      isToday ? 'border-gold-500 text-emerald-800' : 'border-line text-ink-muted'
+                      isToday ? 'border-gold-500 text-brand' : 'border-line text-ink-muted'
                     }`}
                   >
                     {weekday} <span className="font-display text-xl normal-case">{dm}</span>

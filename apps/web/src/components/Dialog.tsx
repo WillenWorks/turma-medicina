@@ -13,7 +13,7 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
   }, [open])
 
   return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby={titleId} className="m-auto w-[min(100%-2rem,32rem)] rounded-2xl p-0 backdrop:bg-emerald-950/60">
+    <dialog ref={ref} onClose={onClose} aria-labelledby={titleId} className="m-auto w-[min(100%-2rem,32rem)] rounded-2xl bg-surface p-0 text-ink backdrop:bg-emerald-950/60">
       {open && (
         <div className="max-h-[85dvh] overflow-y-auto p-5">
           <div className="mb-4 flex items-center justify-between gap-3">

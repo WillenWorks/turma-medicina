@@ -136,11 +136,6 @@ export class NotificationManager {
     return { ok: true }
   }
 
-  async setEmailPreference(user: UserRow, enabled: boolean) {
-    await this.repo.setNotifyEmail(user.id, enabled)
-    return { notifyEmail: enabled }
-  }
-
   subscribe(userId: string, listener: () => void) {
     return this.events.subscribe(userChannel(userId), listener)
   }

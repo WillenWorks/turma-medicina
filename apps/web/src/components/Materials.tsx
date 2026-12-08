@@ -25,7 +25,7 @@ export function MaterialList({ materials, canManage }: { materials: MaterialResp
               href={m.url}
               target="_blank"
               rel="noreferrer noopener"
-              className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-emerald-800 hover:border-teal-500"
+              className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-brand hover:border-teal-500"
             >
               <Icon size={16} className="shrink-0 text-gold-700" aria-hidden />
               <span className="truncate">{m.title}</span>

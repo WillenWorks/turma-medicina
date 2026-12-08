@@ -85,7 +85,7 @@ export function NotificationsPage() {
                 <Icon size={18} aria-hidden />
               </span>
               <button type="button" onClick={() => open(n)} className="min-w-0 flex-1 text-left">
-                <p className={`break-words ${n.read ? 'text-ink' : 'font-semibold text-emerald-900'}`}>{n.title}</p>
+                <p className={`break-words ${n.read ? 'text-ink' : 'font-semibold text-brand-strong'}`}>{n.title}</p>
                 {n.body && <p className="mt-0.5 text-sm whitespace-pre-line text-ink-muted">{n.body}</p>}
                 <p className="mt-1 text-xs text-ink-muted">{timeAgo(n.createdAt)}</p>
               </button>
