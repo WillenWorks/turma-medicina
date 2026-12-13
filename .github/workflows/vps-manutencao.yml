@@ -78,6 +78,26 @@ jobs:
           chmod 600 ~/.ssh/chave
           [ -n "$VPS_HOST" ] && [ -s ~/.ssh/chave ] && [ -s ~/.ssh/known_hosts ] || { echo "::error::faltam VPS_HOST, chave SSH ou VPS_KNOWN_HOSTS"; exit 1; }
 
+      - name: Conferir o par de chaves do deploy
+        if: inputs.acao == 'diagnostico'
+        env:
+          DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_SSH_KEY }}
+          DEPLOY_PUBLIC_KEY: ${{ secrets.VPS_DEPLOY_PUBLIC_KEY }}
+        run: |
+          set -u
+          d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$d/k"; chmod 600 "$d/k"
+          printf '%s\n' "$DEPLOY_PUBLIC_KEY" > "$d/p.pub"
+          if ssh-keygen -y -P '' -f "$d/k" > "$d/k.pub" 2>"$d/err"; then
+            echo "VPS_DEPLOY_SSH_KEY    → $(ssh-keygen -lf "$d/k.pub")"
+          else
+            echo "::warning::VPS_DEPLOY_SSH_KEY não abre sem senha (tem passphrase ou está incompleta): $(head -c 200 "$d/err")"
+          fi
+          echo "VPS_DEPLOY_PUBLIC_KEY → $(ssh-keygen -lf "$d/p.pub" 2>&1)"
+          if [ -s "$d/k.pub" ] && [ "$(ssh-keygen -lf "$d/k.pub" | cut -d' ' -f2)" != "$(ssh-keygen -lf "$d/p.pub" 2>/dev/null | cut -d' ' -f2)" ]; then
+            echo "::warning::as duas chaves do deploy NÃO formam um par"
+          fi
+
       - name: Separar os segredos da ação
         env:
           DEPLOY_PUBLIC_KEY: ${{ secrets.VPS_DEPLOY_PUBLIC_KEY }}

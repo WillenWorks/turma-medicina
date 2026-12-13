@@ -57,6 +57,11 @@ diagnostico() {
   log "Firewall (ufw)"; ufw status 2>/dev/null | head -20 || echo "ufw ausente"
   log "SSH"; sshd -T 2>/dev/null | grep -Ei '^(port|permitrootlogin|passwordauthentication) ' || true
   log "Usuário deploy"; id deploy 2>/dev/null || echo "não existe"
+  if [ -d /home/deploy ]; then
+    ls -ld /home/deploy /home/deploy/.ssh /home/deploy/.ssh/authorized_keys 2>&1 | sed 's/^/  /'
+    [ -s /home/deploy/.ssh/authorized_keys ] && ssh-keygen -lf /home/deploy/.ssh/authorized_keys 2>&1 | sed 's/^/  chave autorizada: /'
+    passwd -S deploy 2>/dev/null | sed 's/^/  conta: /'
+  fi
   log "Containers"; command -v docker >/dev/null && docker ps --format '  {{.Names}}  {{.Image}}  {{.Status}}' || echo "docker ausente"
   log "Portas escutando"; ss -ltnp | awk 'NR>1 {print "  " $4 "  " $6}' | sort -u
   log "Ambientes"
