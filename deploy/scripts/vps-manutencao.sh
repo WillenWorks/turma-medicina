@@ -27,6 +27,26 @@ segredo() { [ -s "$SEGREDOS/$1" ] && cat "$SEGREDOS/$1"; }
 dominio() { case "$1" in prod) echo t1.memorymed.cloud ;; dev) echo dev.memorymed.cloud ;; *) die "ambiente inválido: $1" ;; esac; }
 porta()   { case "$1" in prod) echo 3401 ;; dev) echo 3402 ;; esac; }
 
+# Recarrega o nginx e confirma que os workers foram trocados. Em 13/12 o `systemctl reload nginx` desta VPS
+# terminava sem erro mas não recarregava (workers de 11/12); o HUP no MainPID é o que o reload faria.
+recarregar_nginx() {
+  nginx -t
+  local mp antes depois pidf
+  mp=$(systemctl show -p MainPID --value nginx)
+  [ -n "$mp" ] && [ "$mp" != 0 ] || die "nginx não está rodando pelo systemd"
+  pidf=$(cat /run/nginx.pid 2>/dev/null || echo "?")
+  [ "$pidf" = "$mp" ] || echo "  aviso: /run/nginx.pid ($pidf) difere do MainPID do systemd ($mp)"
+  antes=$(pgrep -P "$mp" | sort | tr '\n' ' ')
+  kill -HUP "$mp"
+  local i
+  for i in $(seq 1 10); do
+    sleep 1
+    depois=$(pgrep -P "$mp" | sort | tr '\n' ' ')
+    [ -n "$depois" ] && [ "$depois" != "$antes" ] && { echo "  nginx recarregado (workers: $depois)"; return 0; }
+  done
+  die "o nginx não trocou os workers depois do HUP"
+}
+
 diagnostico() {
   log "Sistema"; . /etc/os-release; echo "$PRETTY_NAME · $(uname -r) · uptime $(uptime -p)"
   free -h | sed -n '1,2p'; df -h / | tail -1
@@ -133,7 +153,8 @@ APT
 
   log "Recarregar o nginx quando o certbot renovar"
   install -d /etc/letsencrypt/renewal-hooks/deploy
-  printf '#!/bin/sh\nsystemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+  # HUP direto no processo principal: nesta VPS o `systemctl reload nginx` não recarrega (ver recarregar_nginx).
+  printf '#!/bin/sh\nnginx -t -q && kill -HUP "$(systemctl show -p MainPID --value nginx)"\n' > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
   chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
   cp "$AQUI/nginx/logrotate-turma" /etc/logrotate.d/turma-nginx
   diagnostico
@@ -186,7 +207,7 @@ server {
 }
 NGINX
     ln -sfn "$site" "/etc/nginx/sites-enabled/turma-$env.conf"
-    nginx -t && systemctl reload nginx
+    recarregar_nginx
     # O reload é assíncrono: confere que o nginx já responde o desafio para este domínio antes de chamar o certbot.
     mkdir -p /var/www/certbot/.well-known/acme-challenge
     echo ok > /var/www/certbot/.well-known/acme-challenge/turma-teste
@@ -216,7 +237,7 @@ NGINX
   log "Vhost do nginx"
   "$AQUI/scripts/render-nginx.sh" "$env" "$dom" "$port" "$AQUI/nginx/turma-site.conf.template" > "$site"
   ln -sfn "$site" "/etc/nginx/sites-enabled/turma-$env.conf"
-  nginx -t && systemctl reload nginx
+  recarregar_nginx
   echo "Pronto: https://$dom (o site aparece no próximo deploy do branch $( [ "$env" = prod ] && echo main || echo dev ))"
 }
 
