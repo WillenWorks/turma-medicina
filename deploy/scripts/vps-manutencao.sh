@@ -27,6 +27,26 @@ segredo() { [ -s "$SEGREDOS/$1" ] && cat "$SEGREDOS/$1"; }
 dominio() { case "$1" in prod) echo t1.memorymed.cloud ;; dev) echo dev.memorymed.cloud ;; *) die "ambiente inválido: $1" ;; esac; }
 porta()   { case "$1" in prod) echo 3401 ;; dev) echo 3402 ;; esac; }
 
+# Recarrega o nginx e confirma que os workers foram trocados. Em 13/12 o `systemctl reload nginx` desta VPS
+# terminava sem erro mas não recarregava (workers de 11/12); o HUP no MainPID é o que o reload faria.
+recarregar_nginx() {
+  nginx -t
+  local mp antes depois pidf
+  mp=$(systemctl show -p MainPID --value nginx)
+  [ -n "$mp" ] && [ "$mp" != 0 ] || die "nginx não está rodando pelo systemd"
+  pidf=$(cat /run/nginx.pid 2>/dev/null || echo "?")
+  [ "$pidf" = "$mp" ] || echo "  aviso: /run/nginx.pid ($pidf) difere do MainPID do systemd ($mp)"
+  antes=$(pgrep -P "$mp" | sort | tr '\n' ' ')
+  kill -HUP "$mp"
+  local i
+  for i in $(seq 1 10); do
+    sleep 1
+    depois=$(pgrep -P "$mp" | sort | tr '\n' ' ')
+    [ -n "$depois" ] && [ "$depois" != "$antes" ] && { echo "  nginx recarregado (workers: $depois)"; return 0; }
+  done
+  die "o nginx não trocou os workers depois do HUP"
+}
+
 diagnostico() {
   log "Sistema"; . /etc/os-release; echo "$PRETTY_NAME · $(uname -r) · uptime $(uptime -p)"
   free -h | sed -n '1,2p'; df -h / | tail -1
@@ -37,6 +57,11 @@ diagnostico() {
   log "Firewall (ufw)"; ufw status 2>/dev/null | head -20 || echo "ufw ausente"
   log "SSH"; sshd -T 2>/dev/null | grep -Ei '^(port|permitrootlogin|passwordauthentication) ' || true
   log "Usuário deploy"; id deploy 2>/dev/null || echo "não existe"
+  if [ -d /home/deploy ]; then
+    ls -ld /home/deploy /home/deploy/.ssh /home/deploy/.ssh/authorized_keys 2>&1 | sed 's/^/  /'
+    [ -s /home/deploy/.ssh/authorized_keys ] && ssh-keygen -lf /home/deploy/.ssh/authorized_keys 2>&1 | sed 's/^/  chave autorizada: /'
+    passwd -S deploy 2>/dev/null | sed 's/^/  conta: /'
+  fi
   log "Containers"; command -v docker >/dev/null && docker ps --format '  {{.Names}}  {{.Image}}  {{.Status}}' || echo "docker ausente"
   log "Portas escutando"; ss -ltnp | awk 'NR>1 {print "  " $4 "  " $6}' | sort -u
   log "Ambientes"
@@ -45,6 +70,23 @@ diagnostico() {
     echo "  $e: $(cat "$BASE/$e/release.env" 2>/dev/null || echo 'sem deploy') · site → $(readlink "$BASE/$e/web/current" 2>/dev/null || echo '-')"
     p=$(porta $e); curl -fsS --max-time 3 "http://127.0.0.1:$p/health" >/dev/null 2>&1 && echo "    /health ok" || echo "    /health sem resposta"
   done
+  log "nginx (arquivos, listen e server_name)"
+  if command -v nginx >/dev/null; then
+    nginx -T 2>/dev/null | grep -E '^# configuration file|^\s*(listen|server_name|include|return)\b' | grep -v 'mime.types\|fastcgi\|snippets/' | sed 's/^\s*/  /' | head -80
+  fi
+  log "nginx em execução"
+  systemctl show -p MainPID -p ExecMainStartTimestamp nginx 2>/dev/null | sed 's/^/  /'
+  ps -o pid,ppid,lstart,args -C nginx 2>/dev/null | sed 's/^/  /' | head -8
+  for h in t1.memorymed.cloud dev.memorymed.cloud; do
+    echo "  GET http://127.0.0.1/.well-known/acme-challenge/x  Host: $h"
+    curl -sS -o /dev/null -D - --max-time 3 -H "Host: $h" http://127.0.0.1/.well-known/acme-challenge/x 2>&1 | grep -Ei '^(HTTP|location|server)' | sed 's/^/    /'
+  done
+  ls -ld /var/www/certbot /var/www/certbot/.well-known 2>&1 | sed 's/^/  /'
+  echo "  /run/nginx.pid: $(cat /run/nginx.pid 2>/dev/null || echo ausente)"
+  echo "  error.log (sinais, reload, emerg/alert/crit):"
+  grep -hE 'signal|reconfigur|\[(emerg|alert|crit)\]' /var/log/nginx/error.log 2>/dev/null | tail -15 | cut -c1-220 | sed 's/^/    /'
+  grep -E '^\s*(pid|user|worker_processes)\b' /etc/nginx/nginx.conf | sed 's/^/  nginx.conf: /'
+  systemctl cat nginx 2>/dev/null | grep -E '^(ExecReload|ExecStart|PIDFile)=' | sed 's/^/  unit: /'
   log "Certificados"; command -v certbot >/dev/null && certbot certificates 2>/dev/null | grep -E 'Certificate Name|Expiry' || true
   log "Backups"
   systemctl list-timers 'turma-*' --no-pager 2>/dev/null || true
@@ -56,11 +98,19 @@ preparar_vps() {
   export DEBIAN_FRONTEND=noninteractive
   log "Pacotes"
   apt-get update -q
-  apt-get install -y -q ca-certificates curl ufw fail2ban unattended-upgrades nginx certbot apache2-utils restic rclone openssl
+  # Só o que falta: o que já existe (nginx, certbot, Docker dos outros apps) não é trocado nem duplicado.
+  local pacotes=(ca-certificates curl apache2-utils openssl)
+  for p in ufw fail2ban unattended-upgrades restic rclone; do dpkg -s "$p" >/dev/null 2>&1 || pacotes+=("$p"); done
+  command -v nginx >/dev/null || pacotes+=(nginx)
+  command -v certbot >/dev/null || pacotes+=(certbot)
   if ! command -v docker >/dev/null; then
     # Pacotes do próprio Ubuntu: recebem as atualizações de segurança do unattended-upgrades.
-    apt-get install -y -q docker.io docker-compose-v2
+    pacotes+=(docker.io docker-compose-v2)
+  elif ! docker compose version >/dev/null 2>&1; then
+    if dpkg -s docker-ce >/dev/null 2>&1; then pacotes+=(docker-compose-plugin); else pacotes+=(docker-compose-v2); fi
   fi
+  echo "Instalando: ${pacotes[*]}"
+  apt-get install -y -q --no-upgrade "${pacotes[@]}"
   systemctl enable --now docker nginx fail2ban
 
   log "Usuário deploy (sem senha, só a chave do GitHub Actions; grupo docker)"
@@ -88,6 +138,7 @@ preparar_vps() {
   ufw status
 
   log "fail2ban (sshd)"
+  ls /etc/fail2ban/jail.d/ 2>/dev/null | sed 's/^/  já existe: /'
   cat > /etc/fail2ban/jail.d/turma-sshd.local <<JAIL
 [sshd]
 enabled = true
@@ -112,7 +163,8 @@ APT
 
   log "Recarregar o nginx quando o certbot renovar"
   install -d /etc/letsencrypt/renewal-hooks/deploy
-  printf '#!/bin/sh\nsystemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+  # HUP direto no processo principal: nesta VPS o `systemctl reload nginx` não recarrega (ver recarregar_nginx).
+  printf '#!/bin/sh\nnginx -t -q && kill -HUP "$(systemctl show -p MainPID --value nginx)"\n' > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
   chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
   cp "$AQUI/nginx/logrotate-turma" /etc/logrotate.d/turma-nginx
   diagnostico
@@ -165,7 +217,19 @@ server {
 }
 NGINX
     ln -sfn "$site" "/etc/nginx/sites-enabled/turma-$env.conf"
-    nginx -t && systemctl reload nginx
+    recarregar_nginx
+    # O reload é assíncrono: confere que o nginx já responde o desafio para este domínio antes de chamar o certbot.
+    mkdir -p /var/www/certbot/.well-known/acme-challenge
+    echo ok > /var/www/certbot/.well-known/acme-challenge/turma-teste
+    local i pronto=nao
+    for i in $(seq 1 15); do
+      if curl -fsS --max-time 3 -H "Host: $dom" http://127.0.0.1/.well-known/acme-challenge/turma-teste 2>/dev/null | grep -q ok; then
+        pronto=sim; break
+      fi
+      sleep 1
+    done
+    rm -f /var/www/certbot/.well-known/acme-challenge/turma-teste
+    [ "$pronto" = sim ] || die "o nginx não está servindo o desafio do certbot para $dom"
     local email=${CERTBOT_EMAIL:-}
     if [ -n "$email" ]; then reg=(--email "$email"); else reg=(--register-unsafely-without-email); fi
     certbot certonly --webroot -w /var/www/certbot -d "$dom" --non-interactive --agree-tos "${reg[@]}"
@@ -183,7 +247,7 @@ NGINX
   log "Vhost do nginx"
   "$AQUI/scripts/render-nginx.sh" "$env" "$dom" "$port" "$AQUI/nginx/turma-site.conf.template" > "$site"
   ln -sfn "$site" "/etc/nginx/sites-enabled/turma-$env.conf"
-  nginx -t && systemctl reload nginx
+  recarregar_nginx
   echo "Pronto: https://$dom (o site aparece no próximo deploy do branch $( [ "$env" = prod ] && echo main || echo dev ))"
 }
 
@@ -234,9 +298,27 @@ case "$ACAO" in
   testar-restauracao)
     ok=0; systemctl start turma-restore-test.service || ok=$?
     journalctl -u turma-restore-test.service -n 40 --no-pager -o cat --since '-30min'; exit $ok ;;
+  importar-alunos)
+    # Lista real de alunos (LGPD): vem do segredo ALUNOS_CSV, fica só durante a importação e é apagada no fim.
+    cd "$BASE/prod" || die "prod não configurado"
+    arq=$(mktemp -p "$BASE/prod" alunos.XXXXXX.csv)
+    trap 'rm -f "$arq"' EXIT
+    segredo alunos_csv > "$arq" || die "segredo ALUNOS_CSV vazio (Environment production)"
+    chown deploy:deploy "$arq"; chmod 600 "$arq"
+    echo "  linhas no CSV (sem o cabeçalho): $(( $(grep -c . "$arq") - 1 ))"
+    sudo -u deploy ./dc run --rm -v "$arq:/import/alunos.csv:ro" migrate node apps/api/dist/import-students.js /import/alunos.csv ;;
   alunos-ficticios)
     cd "$BASE/dev" || die "dev não configurado"
     sudo -u deploy ./dc run --rm -v "$BASE/dev/demo:/demo:ro" migrate node apps/api/dist/import-students.js /demo/alunos-ficticios.csv ;;
   endurecer-ssh) endurecer_ssh ;;
+  reiniciar-nginx)
+    # Só quando o reload não basta (ex.: mudou a chave de uma zona limit_req). Derruba as conexões por ~1 s em todos os sites.
+    nginx -t
+    systemctl restart nginx
+    sleep 2
+    systemctl is-active nginx
+    for h in anaheimhub.com api.patanet.app.br app.patanet.app.br t1.memorymed.cloud dev.memorymed.cloud; do
+      printf '  %-22s http %s\n' "$h" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: $h" http://127.0.0.1/)"
+    done ;;
   *) die "ação desconhecida: $ACAO" ;;
 esac

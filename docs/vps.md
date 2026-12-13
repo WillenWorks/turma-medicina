@@ -53,10 +53,11 @@ Materiais). Depois *VPS — manutenção* → `migrar-do-supabase` (marque *subs
 O script para a API da VPS, restaura como `turma_owner`, confere as contagens **tabela a tabela** (falha se
 qualquer uma divergir), aplica migrações pendentes, copia os arquivos e sobe a API.
 
-**Virada (combinar antes com o Willen):** aviso de manutenção no site antigo → `migrar-do-supabase` com
-*substituir* → conferir o site novo → redirecionar o Vercel (301 para `https://t1.memorymed.cloud`) → manter o
-Render repassando o link `.ics` por um tempo → atualizar `PrivacyPage.tsx`/`help/content.ts` (dados passam a ficar
-no Brasil, na VPS da Hostinger) → depois de 30 dias estável, backup final e apagar o projeto Supabase.
+**Virada feita em 13/12/2026, começando do zero** (decisão do Willen: sem trazer dados do Supabase). O t1 recebeu as
+migrações, o seed e a lista de alunos (código, nome e turma, lidos uma vez do Supabase e importados pela ação
+`importar-alunos`, com o segredo `ALUNOS_CSV` apagado logo depois). O Vercel só redireciona (301) para o t1 e serve um
+`sw.js` que apaga o app antigo instalado nos celulares. Pendências: backup diário (`RCLONE_CONF` → `configurar-backup`;
+por enquanto só o backup semanal da Hostinger), ambiente dev, desligar Render, Supabase e o `backup.yml` antigo.
 
 ## Backup e restauração
 - **Diário 03:30 (Brasília)**, `turma-backup.timer` (root): `pg_dump` do schema public + contagens por tabela +

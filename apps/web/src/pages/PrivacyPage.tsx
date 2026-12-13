@@ -77,10 +77,10 @@ export function PrivacyPage() {
 
       <Section title="6. Onde os dados ficam e segurança">
         <p>
-          Banco de dados e arquivos no <strong>Supabase</strong> e aplicação no <strong>Render</strong> (servidores nos EUA); site no{' '}
-          <strong>Vercel</strong>; e-mails pelo <strong>Brevo</strong>; notificações no celular pelo serviço de push do seu navegador (Google,
-          Apple ou Mozilla). Toda a comunicação é cifrada (HTTPS), os dados ficam cifrados no disco e há uma cópia de segurança diária
-          cifrada.
+          Site, aplicação, banco de dados e arquivos num servidor próprio da turma (<strong>VPS da Hostinger</strong>, no{' '}
+          <strong>Brasil</strong>); e-mails pelo <strong>Brevo</strong>; notificações no celular pelo serviço de push do seu navegador (Google,
+          Apple ou Mozilla). Toda a comunicação é cifrada (HTTPS), o banco de dados não fica exposto na internet e há cópia de segurança do
+          servidor.
         </p>
         <p>
           As mensagens do mural <strong>não</strong> são criptografadas de ponta a ponta: ficam no banco de dados do site, com acesso restrito.
