@@ -147,6 +147,7 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 40 | **Postgres próprio por app**, sem porta, rede sem internet; `turma_owner` (migrações) separado de `turma_api` (só DML, `BYPASSRLS`) | Isolamento entre apps e menor estrago se a API for comprometida. `BYPASSRLS` mantém o comportamento de antes (a API era dona das tabelas, que ignora RLS) |
 | 41 | **Arquivos de Materiais no disco da VPS** (`STORAGE_DRIVER=local`, links assinados pela API) | Sem Supabase Storage; o mesmo código do desenvolvimento, já testado; entram no backup diário |
 | 42 | **Backup restic → Google Drive** (grátis) com teste de restauração mensal automático | Restrição de custo zero; restic cifra e desduplica; backup não testado não conta |
+| 43 | **Virada para a VPS começando do zero** (13/12/2026): só a lista de alunos foi copiada; o resto é recadastrado | Cortar o vínculo com Supabase e Render de uma vez; o uso real ainda era pequeno |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
 ---

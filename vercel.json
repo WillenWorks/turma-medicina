@@ -1,36 +1,20 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm ci --include=dev",
-  "buildCommand": "npm run build:vercel",
+  "installCommand": "echo sem-dependencias",
+  "buildCommand": "mkdir -p dist && cp apps/web/vercel-redirect/sw.js dist/sw.js",
   "outputDirectory": "dist",
-  "rewrites": [
+  "redirects": [
     {
-      "source": "/api/:path*",
-      "destination": "https://turma-medicina-api.onrender.com/:path*"
-    },
-    {
-      "source": "/((?!api/|assets/).*)",
-      "destination": "/index.html"
+      "source": "/((?!sw\\.js$).*)",
+      "destination": "https://t1.memorymed.cloud/$1",
+      "permanent": true
     }
   ],
   "headers": [
     {
       "source": "/sw.js",
       "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=0, must-revalidate"
-        }
-      ]
-    },
-    {
-      "source": "/manifest.webmanifest",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/manifest+json"
-        },
         {
           "key": "Cache-Control",
           "value": "public, max-age=0, must-revalidate"
