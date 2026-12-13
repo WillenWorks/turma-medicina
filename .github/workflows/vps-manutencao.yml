@@ -24,6 +24,7 @@ on:
           - alunos-ficticios
           - migrar-do-supabase
           - endurecer-ssh
+          - reiniciar-nginx
         default: diagnostico
       ambiente:
         description: Ambiente (configurar-ambiente)

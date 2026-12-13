@@ -297,5 +297,14 @@ case "$ACAO" in
     cd "$BASE/dev" || die "dev não configurado"
     sudo -u deploy ./dc run --rm -v "$BASE/dev/demo:/demo:ro" migrate node apps/api/dist/import-students.js /demo/alunos-ficticios.csv ;;
   endurecer-ssh) endurecer_ssh ;;
+  reiniciar-nginx)
+    # Só quando o reload não basta (ex.: mudou a chave de uma zona limit_req). Derruba as conexões por ~1 s em todos os sites.
+    nginx -t
+    systemctl restart nginx
+    sleep 2
+    systemctl is-active nginx
+    for h in anaheimhub.com api.patanet.app.br app.patanet.app.br t1.memorymed.cloud dev.memorymed.cloud; do
+      printf '  %-22s http %s\n' "$h" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: $h" http://127.0.0.1/)"
+    done ;;
   *) die "ação desconhecida: $ACAO" ;;
 esac
