@@ -5,11 +5,11 @@ import { Dialog } from './Dialog'
 /**
  * Aviso "site em construção" + apoio via Pix. Abre sozinho uma vez por aparelho e depois só pelo
  * botão discreto (barra lateral no computador, "Mais" no celular). O QR é estático (public/apoio-pix.svg),
- * gerado a partir do mesmo payload Pix do portal Gundam; o "copia e cola" serve para quem está no celular.
+ * mesma chave Pix do portal Gundam, com a identificação "MemoryMed - Aquele Cafezinho"; o "copia e cola" serve para quem está no celular.
  */
 export const PIX_KEY = '9ca1a9a1-885f-47c6-9911-fda7e2dfe309' // gitleaks:allow (chave Pix aleatória, pública por natureza)
 export const PIX_PAYLOAD =
-  '00020126920014BR.GOV.BCB.PIX01369ca1a9a1-885f-47c6-9911-fda7e2dfe3090230Anaheim Hub - Aquele cafezinho5204000053039865802BR5924Willen Leolatto Carneiro6009SAO PAULO62140510ZRgLn3K9h563046EEE'
+  '00020101021126900014br.gov.bcb.pix01369ca1a9a1-885f-47c6-9911-fda7e2dfe3090228MemoryMed - Aquele Cafezinho5204000053039865802BR5924Willen Leolatto Carneiro6009SAO PAULO62070503***6304274B'
 
 export const SEEN_KEY = 'turma:aviso-construcao-visto'
 

@@ -24,12 +24,13 @@ describe('aviso de site em construção', () => {
     expect(screen.queryByText('Site em construção')).not.toBeInTheDocument()
   })
 
-  it('usa o mesmo payload Pix do portal Gundam (CRC válido)', () => {
+  it('payload Pix com CRC válido e identificação MemoryMed', () => {
     let crc = 0xffff
     for (const ch of PIX_PAYLOAD.slice(0, -4)) {
       crc ^= ch.charCodeAt(0) << 8
       for (let i = 0; i < 8; i++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff
     }
     expect(crc.toString(16).toUpperCase().padStart(4, '0')).toBe(PIX_PAYLOAD.slice(-4))
+    expect(PIX_PAYLOAD).toContain('MemoryMed - Aquele Cafezinho')
   })
 })
