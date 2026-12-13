@@ -1,7 +1,7 @@
 # Registro do projeto — Site da Turma Medicina Unifacvest 2026–2032
 
 > Documento de retomada: escopo, arquitetura, decisões (com o porquê), operação, armadilhas e pendências.
-> Última atualização: 08/12/2026 · spec 0007 · 120 testes de API + 7 de web passando.
+> Última atualização: 13/12/2026 · spec 0020 (VPS) · 120 testes de API + 7 de web passando.
 >
 > **Para retomar:** leia este arquivo, depois `CLAUDE.md` (regras de trabalho) e as specs em `.planning/specs/`.
 
@@ -58,6 +58,7 @@ As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de S
 | `0016` | **Revisão espaçada**: cartão "Revisar hoje" em Hoje (aulas de 1 dia, 1 semana e 1 mês atrás, com o diário), marcar revisado; Configurações → Estudo |
 | `0018` | **Mural dos grupos** (`/grupos`): um mural por turma, subturma, **divisão** (nova, montada pela liderança em Turma → Divisões, ex.: inglês por nível) e **grupo de estudo** (qualquer aluno cria; sem liderança interna; fim por data, à mão ou após 60 dias sem postagens). Postagens + respostas, fixar (3), silenciar, **denúncia oculta na hora** e fila da liderança (Admin → Denúncias, só itens denunciados); termo de uso + aviso de privacidade (`/privacidade`, beta) aceitos antes do uso; **exclusão definitiva** (apagados 30 dias; murais encerrados 6 meses); atalho "Abrir mural deste grupo" na aula |
 | `0019` | **Central de ajuda** (`/ajuda`, abre sem login): o site do ponto de vista do aluno em tópicos, busca sem acento, link por pergunta |
+| `0020` | **Hospedagem própria na VPS** (infra pronta, virada pendente): imagem Docker no GHCR, Compose por ambiente com Postgres 18, nginx do host, CI com audit/gitleaks/Trivy, deploy com volta automática, backup restic → Google Drive com teste de restauração, migração do Supabase — `docs/vps.md` |
 | `0007` | **Editar provas/eventos** (antes só apagar); caixas **"Avisar a turma"** e **"Enviar por e-mail"** ao criar/editar eventos e tarefas; aviso de alteração com "nova data (antes: …)"; lembretes voltam a sair quando a data muda |
 
 Telas (`apps/web/src/pages`): Login, Confirmar matrícula, Hoje, Agenda, Aula, Tarefas, Disciplinas, Disciplina,
@@ -141,6 +142,11 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 35 | Aviso do mural **sem o texto** da postagem; mural fora da cópia offline e do service worker | Nada apagado sobra em avisos, e-mail, push ou no aparelho |
 | 36 | **Responsável pelos dados: Willen Leolatto** (admin do site); conteúdo publicado é responsabilidade de quem escreveu; termo em **versão beta** (`TERMS_VERSION`, nova versão = novo aceite) | Decisão do usuário em 08/12/2026 |
 | 37 | Divisão = `class_groups.kind = 'divisao'` (abaixo do período) e o **importador de alunos só refaz turma/subturma** | Vira público de aulas e avisos sem código novo; reimportar não apaga as divisões |
+| 38 | **Sair de Vercel + Render + Supabase para a VPS Hostinger** (Campinas/BR), padrão comum a todos os apps da VPS (proposta aprovada em 13/12/2026, sem nada que gere custo) | Render dorme, Supabase pausa e ambos ficam nos EUA; dados no Brasil ajudam na LGPD; base para o MemoryMed multi-tenant. Domínios neutros: `t1.memorymed.cloud` (produção) e `dev.memorymed.cloud` (homologação com senha e só dados fictícios) |
+| 39 | **Imagem montada no GitHub e publicada no GHCR**; a VPS só baixa e troca; deploy com usuário `deploy` (não root) | Build na VPS competia por memória com o portal gundam; tag = SHA permite voltar versão em segundos |
+| 40 | **Postgres próprio por app**, sem porta, rede sem internet; `turma_owner` (migrações) separado de `turma_api` (só DML, `BYPASSRLS`) | Isolamento entre apps e menor estrago se a API for comprometida. `BYPASSRLS` mantém o comportamento de antes (a API era dona das tabelas, que ignora RLS) |
+| 41 | **Arquivos de Materiais no disco da VPS** (`STORAGE_DRIVER=local`, links assinados pela API) | Sem Supabase Storage; o mesmo código do desenvolvimento, já testado; entram no backup diário |
+| 42 | **Backup restic → Google Drive** (grátis) com teste de restauração mensal automático | Restrição de custo zero; restic cifra e desduplica; backup não testado não conta |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
 ---
@@ -240,6 +246,12 @@ do Claude, que roda como `postgres` — tem acesso às tabelas desde a migraçã
 
 **Concluído em 08/12/2026:** UptimeRobot (conferido nos logs: checagem a cada 5 min); épico de qualidade de vida (0008–0013), backup (0014), testes/CI (0015),
 revisão espaçada (0016) — com isso as Fases 1–4 do plano estão entregues.
+
+**Migração para a VPS (spec 0020, `docs/vps.md`):** infraestrutura pronta no repositório em 13/12/2026.
+Falta o Willen criar os segredos/variáveis no GitHub e rodar *VPS — manutenção* (preparar → ambientes → backup);
+depois ensaio da migração, **virada combinada** (redirecionar Vercel, manter Render só para o `.ics`), atualizar
+o aviso de privacidade e a Central de ajuda (dados no Brasil) e, após 30 dias, apagar o Supabase. Login root da
+VPS só fecha depois que o deploy do portal gundam deixar de usar root.
 
 **Técnicos (quando o uso pedir):**
 - **"Excluir minha conta"** pelo próprio site (LGPD; adiado pelo usuário em 08/12 — por ora o admin atende o pedido).

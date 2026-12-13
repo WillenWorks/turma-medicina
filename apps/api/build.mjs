@@ -6,13 +6,20 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 const external = Object.keys(pkg.dependencies).filter((d) => d !== '@turma/shared')
 
 await build({
-  entryPoints: ['src/server.ts', 'src/db/migrate.ts', 'src/db/seed.ts'],
+  entryPoints: [
+    'src/server.ts',
+    'src/db/migrate.ts',
+    'src/db/seed.ts',
+    // Ferramentas usadas na VPS (deploy/scripts): alunos fictícios no dev e cópia dos arquivos do Supabase.
+    'src/scripts/import-students.ts',
+    'src/scripts/copy-storage-to-disk.ts',
+  ],
   outdir: 'dist',
   entryNames: '[name]',
   bundle: true,
   platform: 'node',
   format: 'esm',
-  target: 'node22',
+  target: 'node24',
   external,
   sourcemap: true,
   logLevel: 'info',

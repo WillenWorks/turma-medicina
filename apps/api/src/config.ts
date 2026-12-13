@@ -47,12 +47,14 @@ const schema = z.object({
   SUPABASE_URL: z.string().default(''),
   SUPABASE_SERVICE_ROLE_KEY: z.string().default(''),
   STORAGE_BUCKET: z.string().default('materiais'),
+  /** auto (Supabase se configurado; disco só em dev) | supabase | local (VPS: pasta num volume) | off. */
+  STORAGE_DRIVER: z.enum(['auto', 'supabase', 'local', 'off']).default('auto'),
   /** Push (spec 0013): gerar com `npm run vapid -w @turma/api`. Sem as chaves, push fica desligado. */
   VAPID_PUBLIC_KEY: z.string().default(''),
   VAPID_PRIVATE_KEY: z.string().default(''),
   /** Contato do remetente exigido pelos serviços de push (endereço do site ou mailto:). Padrão: WEB_ORIGIN. */
   VAPID_SUBJECT: z.string().default(''),
-  /** Só em desenvolvimento, quando não há Supabase: pasta local dos arquivos. */
+  /** Pasta dos arquivos quando o armazenamento é local (desenvolvimento ou VPS). */
   LOCAL_UPLOAD_DIR: z.string().default(resolve(import.meta.dirname, '../../../data/uploads')),
 })
 

@@ -1,0 +1,242 @@
+#!/bin/bash
+# Manutenção da VPS para a turma. Chamado pelo workflow "VPS — manutenção" como root, a partir de uma cópia
+# temporária da pasta deploy/ (com os segredos em $SEGREDOS, apagados ao final). Cada ação é idempotente.
+#
+# Ações:
+#   diagnostico              só lê: versões, serviços, firewall, containers, certificados, backups
+#   preparar-vps             usuário deploy, Docker, ufw, fail2ban, unattended-upgrades, nginx/certbot, restic/rclone
+#   configurar-ambiente ENV  pastas, .env e db.env, vhost nginx + certificado, senha do dev, logrotate
+#   configurar-backup        restic + rclone (Google Drive), timers diário e mensal (teste de restauração)
+#   backup-agora | testar-restauracao
+#   alunos-ficticios         importa deploy/demo/alunos-ficticios.csv no DEV (nunca na produção)
+#   endurecer-ssh            PermitRootLogin no + só chave. NÃO rodar antes de o portal deixar de usar root.
+#
+# NÃO faz: virada de DNS/produção, desligar o portal, mexer na configuração do portal.
+set -euo pipefail
+
+ACAO=${1:?ação}
+ALVO=${2:-}
+AQUI=$(cd "$(dirname "$0")/.." && pwd)        # .../deploy
+SEGREDOS=${SEGREDOS:-$AQUI/../segredos}
+BASE=/srv/turma-medicina
+SSH_PORT=${VPS_SSH_PORT:-22}
+log() { printf '\n==> %s\n' "$*"; }
+die() { printf '✖ %s\n' "$*" >&2; exit 1; }
+segredo() { [ -s "$SEGREDOS/$1" ] && cat "$SEGREDOS/$1"; }
+
+dominio() { case "$1" in prod) echo t1.memorymed.cloud ;; dev) echo dev.memorymed.cloud ;; *) die "ambiente inválido: $1" ;; esac; }
+porta()   { case "$1" in prod) echo 3401 ;; dev) echo 3402 ;; esac; }
+
+diagnostico() {
+  log "Sistema"; . /etc/os-release; echo "$PRETTY_NAME · $(uname -r) · uptime $(uptime -p)"
+  free -h | sed -n '1,2p'; df -h / | tail -1
+  log "Serviços"
+  for s in nginx docker fail2ban unattended-upgrades turma-backup.timer turma-restore-test.timer; do
+    printf '  %-26s %s\n' "$s" "$(systemctl is-active "$s" 2>/dev/null || true)"
+  done
+  log "Firewall (ufw)"; ufw status 2>/dev/null | head -20 || echo "ufw ausente"
+  log "SSH"; sshd -T 2>/dev/null | grep -Ei '^(port|permitrootlogin|passwordauthentication) ' || true
+  log "Usuário deploy"; id deploy 2>/dev/null || echo "não existe"
+  log "Containers"; command -v docker >/dev/null && docker ps --format '  {{.Names}}  {{.Image}}  {{.Status}}' || echo "docker ausente"
+  log "Portas escutando"; ss -ltnp | awk 'NR>1 {print "  " $4 "  " $6}' | sort -u
+  log "Ambientes"
+  for e in prod dev; do
+    [ -d "$BASE/$e" ] || { echo "  $e: não configurado"; continue; }
+    echo "  $e: $(cat "$BASE/$e/release.env" 2>/dev/null || echo 'sem deploy') · site → $(readlink "$BASE/$e/web/current" 2>/dev/null || echo '-')"
+    p=$(porta $e); curl -fsS --max-time 3 "http://127.0.0.1:$p/health" >/dev/null 2>&1 && echo "    /health ok" || echo "    /health sem resposta"
+  done
+  log "Certificados"; command -v certbot >/dev/null && certbot certificates 2>/dev/null | grep -E 'Certificate Name|Expiry' || true
+  log "Backups"
+  systemctl list-timers 'turma-*' --no-pager 2>/dev/null || true
+  journalctl -u turma-backup.service -n 3 --no-pager -o cat 2>/dev/null || true
+  journalctl -u turma-restore-test.service -n 3 --no-pager -o cat 2>/dev/null || true
+}
+
+preparar_vps() {
+  export DEBIAN_FRONTEND=noninteractive
+  log "Pacotes"
+  apt-get update -q
+  apt-get install -y -q ca-certificates curl ufw fail2ban unattended-upgrades nginx certbot apache2-utils restic rclone openssl
+  if ! command -v docker >/dev/null; then
+    # Pacotes do próprio Ubuntu: recebem as atualizações de segurança do unattended-upgrades.
+    apt-get install -y -q docker.io docker-compose-v2
+  fi
+  systemctl enable --now docker nginx fail2ban
+
+  log "Usuário deploy (sem senha, só a chave do GitHub Actions; grupo docker)"
+  id deploy >/dev/null 2>&1 || useradd --create-home --shell /bin/bash deploy
+  passwd -l deploy >/dev/null
+  usermod -aG docker deploy
+  install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+  if chave=$(segredo deploy_public_key); then
+    printf 'no-port-forwarding,no-agent-forwarding,no-X11-forwarding %s\n' "$chave" > /home/deploy/.ssh/authorized_keys
+    chown deploy:deploy /home/deploy/.ssh/authorized_keys && chmod 600 /home/deploy/.ssh/authorized_keys
+  else
+    echo "! segredo VPS_DEPLOY_PUBLIC_KEY vazio: authorized_keys do deploy não foi gravado"
+  fi
+  install -d -m 755 -o deploy -g deploy "$BASE"
+  install -d -m 755 /var/www/certbot /etc/nginx/snippets
+  install -d -m 700 /var/backups/turma
+
+  log "Firewall (ufw): SSH na porta $SSH_PORT, 80 e 443. O firewall do painel Hostinger continua valendo."
+  ufw default deny incoming >/dev/null
+  ufw default allow outgoing >/dev/null
+  ufw allow "$SSH_PORT/tcp" >/dev/null
+  ufw allow 80/tcp >/dev/null
+  ufw allow 443/tcp >/dev/null
+  ufw --force enable >/dev/null
+  ufw status
+
+  log "fail2ban (sshd)"
+  cat > /etc/fail2ban/jail.d/turma-sshd.local <<JAIL
+[sshd]
+enabled = true
+port = $SSH_PORT
+maxretry = 5
+findtime = 10m
+bantime = 1h
+JAIL
+  systemctl restart fail2ban
+
+  log "Atualizações automáticas só de segurança (sem reinício automático: o portal roda fora do Docker)"
+  cat > /etc/apt/apt.conf.d/20auto-upgrades <<'APT'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+APT
+  cat > /etc/apt/apt.conf.d/52turma-unattended <<'APT'
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+APT
+  systemctl enable --now unattended-upgrades
+
+  log "Recarregar o nginx quando o certbot renovar"
+  install -d /etc/letsencrypt/renewal-hooks/deploy
+  printf '#!/bin/sh\nsystemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+  chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+  cp "$AQUI/nginx/logrotate-turma" /etc/logrotate.d/turma-nginx
+  diagnostico
+}
+
+configurar_ambiente() {
+  local env=$1 dom port dir
+  dom=$(dominio "$env"); port=$(porta "$env"); dir=$BASE/$env
+  id deploy >/dev/null 2>&1 || die "rode antes acao=preparar-vps"
+
+  log "Pastas e arquivos do Compose em $dir"
+  install -d -m 755 -o deploy -g deploy "$dir" "$dir/web" "$dir/web/releases" "$dir/demo"
+  install -d -m 700 -o deploy -g deploy "$dir/backups"
+  cp -r "$AQUI/compose.yml" "$AQUI/dc" "$AQUI/db-init" "$AQUI/scripts" "$dir/"
+  [ "$env" = dev ] && cp "$AQUI/demo/alunos-ficticios.csv" "$dir/demo/"
+  if [ ! -e "$dir/web/current" ]; then
+    install -d -m 755 "$dir/web/releases/aguardando"
+    printf '<!doctype html><meta charset="utf-8"><title>Em preparação</title><p>Site em preparação.</p>\n' > "$dir/web/releases/aguardando/index.html"
+    ln -sfn releases/aguardando "$dir/web/current"
+  fi
+
+  log ".env da API (segredo API_ENV do GitHub Environment)"
+  if conteudo=$(segredo api_env); then
+    printf '%s\n' "$conteudo" > "$dir/.env"
+  elif [ ! -f "$dir/.env" ]; then
+    die "segredo API_ENV vazio e $dir/.env não existe"
+  fi
+  if [ "$env" = dev ] && grep -q '^ADMIN_EMAILS=.*,' "$dir/.env"; then echo "! dev: confira se ADMIN_EMAILS tem só quem testa"; fi
+
+  log "db.env (senhas geradas aqui na primeira vez; ficam só na VPS e no backup cifrado)"
+  if [ ! -f "$dir/db.env" ]; then
+    printf 'POSTGRES_PASSWORD=%s\nTURMA_OWNER_PASSWORD=%s\nTURMA_API_PASSWORD=%s\nAPI_PORT=%s\n' \
+      "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$port" > "$dir/db.env"
+  fi
+  chown -R deploy:deploy "$dir"
+  chmod 600 "$dir/.env" "$dir/db.env"
+
+  log "Certificado TLS de $dom"
+  cp "$AQUI/nginx/turma-seguranca.conf" /etc/nginx/snippets/turma-seguranca.conf
+  local site=/etc/nginx/sites-available/turma-$env.conf
+  if [ ! -f "/etc/letsencrypt/live/$dom/fullchain.pem" ]; then
+    # Só o desafio do Let's Encrypt na porta 80 até existir o certificado.
+    cat > "$site" <<NGINX
+server {
+    listen 80;
+    listen [::]:80;
+    server_name $dom;
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 503; }
+}
+NGINX
+    ln -sfn "$site" "/etc/nginx/sites-enabled/turma-$env.conf"
+    nginx -t && systemctl reload nginx
+    local email=${CERTBOT_EMAIL:-}
+    if [ -n "$email" ]; then reg=(--email "$email"); else reg=(--register-unsafely-without-email); fi
+    certbot certonly --webroot -w /var/www/certbot -d "$dom" --non-interactive --agree-tos "${reg[@]}"
+  fi
+
+  if [ "$env" = dev ]; then
+    log "Senha do nginx no dev (segredos DEV_BASIC_AUTH_USER / DEV_BASIC_AUTH_PASSWORD)"
+    local u p
+    u=$(segredo dev_basic_user) || die "segredo DEV_BASIC_AUTH_USER vazio"
+    p=$(segredo dev_basic_password) || die "segredo DEV_BASIC_AUTH_PASSWORD vazio"
+    printf '%s\n' "$p" | htpasswd -i -c -B /etc/nginx/turma-dev.htpasswd "$u" 2>/dev/null
+    chown root:www-data /etc/nginx/turma-dev.htpasswd && chmod 640 /etc/nginx/turma-dev.htpasswd
+  fi
+
+  log "Vhost do nginx"
+  "$AQUI/scripts/render-nginx.sh" "$env" "$dom" "$port" "$AQUI/nginx/turma-site.conf.template" > "$site"
+  ln -sfn "$site" "/etc/nginx/sites-enabled/turma-$env.conf"
+  nginx -t && systemctl reload nginx
+  echo "Pronto: https://$dom (o site aparece no próximo deploy do branch $( [ "$env" = prod ] && echo main || echo dev ))"
+}
+
+configurar_backup() {
+  log "restic + rclone (Google Drive)"
+  install -d -m 700 /root/.config/turma-backup /var/backups/turma
+  segredo restic_password > /root/.config/turma-backup/restic-pass || die "segredo RESTIC_PASSWORD vazio"
+  segredo rclone_conf > /root/.config/turma-backup/rclone.conf || die "segredo RCLONE_CONF vazio"
+  chmod 600 /root/.config/turma-backup/*
+  local remote=${RCLONE_REMOTE:-gdrive}
+  grep -q "^\[$remote\]" /root/.config/turma-backup/rclone.conf || die "RCLONE_CONF não tem o remote [$remote]"
+  cat > /etc/turma-backup.env <<ENV
+RESTIC_REPOSITORY=rclone:$remote:memorymed-backups/turma-medicina
+RESTIC_PASSWORD_FILE=/root/.config/turma-backup/restic-pass
+RCLONE_CONFIG=/root/.config/turma-backup/rclone.conf
+ENV
+  chmod 600 /etc/turma-backup.env
+  install -m 750 "$AQUI/backup/turma-backup.sh" /usr/local/sbin/turma-backup
+  install -m 750 "$AQUI/backup/turma-restore-test.sh" /usr/local/sbin/turma-restore-test
+  cp "$AQUI"/systemd/turma-*.service "$AQUI"/systemd/turma-*.timer /etc/systemd/system/
+  set -a; . /etc/turma-backup.env; set +a
+  restic cat config >/dev/null 2>&1 || restic init
+  systemctl daemon-reload
+  systemctl enable --now turma-backup.timer turma-restore-test.timer
+  systemctl list-timers 'turma-*' --no-pager
+}
+
+endurecer_ssh() {
+  [ "${CONFIRMO_PORTAL_SEM_ROOT:-}" = "sim" ] || die "Confirme que o deploy do portal já não usa root (input confirmacao=sim)."
+  [ -s /home/deploy/.ssh/authorized_keys ] || die "o deploy ainda não tem chave: não vou fechar o root"
+  cat > /etc/ssh/sshd_config.d/10-turma-endurecer.conf <<'SSHD'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+SSHD
+  sshd -t && systemctl reload ssh
+  sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication) '
+}
+
+case "$ACAO" in
+  diagnostico) diagnostico ;;
+  preparar-vps) preparar_vps ;;
+  configurar-ambiente) configurar_ambiente "${ALVO:?informe o ambiente (prod ou dev)}" ;;
+  configurar-backup) configurar_backup ;;
+  backup-agora)
+    ok=0; systemctl start turma-backup.service || ok=$?
+    journalctl -u turma-backup.service -n 15 --no-pager -o cat --since '-30min'; exit $ok ;;
+  testar-restauracao)
+    ok=0; systemctl start turma-restore-test.service || ok=$?
+    journalctl -u turma-restore-test.service -n 40 --no-pager -o cat --since '-30min'; exit $ok ;;
+  alunos-ficticios)
+    cd "$BASE/dev" || die "dev não configurado"
+    sudo -u deploy ./dc run --rm -v "$BASE/dev/demo:/demo:ro" migrate node apps/api/dist/import-students.js /demo/alunos-ficticios.csv ;;
+  endurecer-ssh) endurecer_ssh ;;
+  *) die "ação desconhecida: $ACAO" ;;
+esac

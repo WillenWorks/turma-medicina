@@ -1,0 +1,102 @@
+# Turma Medicina na VPS: um projeto Compose por ambiente (/srv/turma-medicina/prod e /srv/turma-medicina/dev).
+# Use pelo atalho ./dc (carrega .env e release.env). Nada aqui publica porta para fora: a API escuta só em
+# 127.0.0.1:${API_PORT} e o nginx do host faz a borda; o Postgres nem porta tem.
+#
+# Arquivos ao lado (todos 600, dono deploy, fora do git):
+#   db.env      POSTGRES_PASSWORD, TURMA_OWNER_PASSWORD, TURMA_API_PASSWORD (hex: entram na URL sem escape), API_PORT
+#   .env        variáveis da API (ver deploy/env.example) — é o único arquivo que o container da API recebe
+#   release.env IMAGE_REF=ghcr.io/willenworks/turma-medicina:<sha> (escrito pelo deploy.sh)
+
+x-hardening: &hardening
+  read_only: true
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+  restart: unless-stopped
+  logging:
+    driver: local
+    options: { max-size: 10m, max-file: '5' }
+
+services:
+  db:
+    <<: *hardening
+    image: postgres:18-alpine
+    # O entrypoint ajusta o dono das pastas e troca para o usuário postgres: só essas capacidades.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_DB: turma_medicina
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no db.env}
+      TURMA_OWNER_PASSWORD: ${TURMA_OWNER_PASSWORD:?defina no db.env}
+      TURMA_API_PASSWORD: ${TURMA_API_PASSWORD:?defina no db.env}
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/run/postgresql:mode=0775,uid=70,gid=70
+      - /tmp
+    shm_size: 128m
+    mem_limit: ${DB_MEM_LIMIT:-512m}
+    cpus: 1.0
+    pids_limit: 200
+    networks: [interna]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d turma_medicina']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *hardening
+    image: ${IMAGE_REF:?rode pelo ./dc ou defina IMAGE_REF}
+    init: true
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      API_PORT: 3333
+      DATABASE_URL: postgres://turma_api:${TURMA_API_PASSWORD}@db:5432/turma_medicina
+      DATABASE_SSL: 'false'
+      STORAGE_DRIVER: local
+      LOCAL_UPLOAD_DIR: /data/uploads
+    ports:
+      - 127.0.0.1:${API_PORT:?defina API_PORT no db.env}:3333
+    volumes:
+      - uploads:/data/uploads
+    tmpfs: [/tmp]
+    mem_limit: ${API_MEM_LIMIT:-512m}
+    cpus: 1.0
+    pids_limit: 200
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [interna, saida]
+
+  # Migrações + seed (idempotentes) num container que roda e sai, antes de trocar a API. Usa o dono do schema.
+  migrate:
+    <<: *hardening
+    restart: 'no'
+    image: ${IMAGE_REF:?rode pelo ./dc ou defina IMAGE_REF}
+    profiles: [ferramentas]
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://turma_owner:${TURMA_OWNER_PASSWORD}@db:5432/turma_medicina
+      DATABASE_SSL: 'false'
+    command: ['sh', '-c', 'node apps/api/dist/migrate.js && node apps/api/dist/seed.js']
+    tmpfs: [/tmp]
+    mem_limit: 256m
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [interna]
+
+volumes:
+  pgdata:
+  uploads:
+
+networks:
+  # Sem saída para a internet: só a API fala com o banco.
+  interna:
+    internal: true
+  # A API precisa sair para o Brevo (e-mail) e os serviços de push.
+  saida: {}
