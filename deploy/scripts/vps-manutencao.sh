@@ -87,6 +87,10 @@ diagnostico() {
   grep -hE 'signal|reconfigur|\[(emerg|alert|crit)\]' /var/log/nginx/error.log 2>/dev/null | tail -15 | cut -c1-220 | sed 's/^/    /'
   grep -E '^\s*(pid|user|worker_processes)\b' /etc/nginx/nginx.conf | sed 's/^/  nginx.conf: /'
   systemctl cat nginx 2>/dev/null | grep -E '^(ExecReload|ExecStart|PIDFile)=' | sed 's/^/  unit: /'
+  log "Site antigo (Vercel) e site novo, vistos de fora"
+  for u in https://turma-medicina.vercel.app/agenda https://turma-medicina.vercel.app/sw.js https://t1.memorymed.cloud/ https://t1.memorymed.cloud/api/health; do
+    printf '  %-48s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 "$u")"
+  done
   log "Certificados"; command -v certbot >/dev/null && certbot certificates 2>/dev/null | grep -E 'Certificate Name|Expiry' || true
   log "Backups"
   systemctl list-timers 'turma-*' --no-pager 2>/dev/null || true
