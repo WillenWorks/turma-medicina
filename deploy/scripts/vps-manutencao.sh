@@ -77,6 +77,11 @@ diagnostico() {
     curl -sS -o /dev/null -D - --max-time 3 -H "Host: $h" http://127.0.0.1/.well-known/acme-challenge/x 2>&1 | grep -Ei '^(HTTP|location|server)' | sed 's/^/    /'
   done
   ls -ld /var/www/certbot /var/www/certbot/.well-known 2>&1 | sed 's/^/  /'
+  echo "  /run/nginx.pid: $(cat /run/nginx.pid 2>/dev/null || echo ausente)"
+  echo "  error.log (sinais, reload, emerg/alert/crit):"
+  grep -hE 'signal|reconfigur|\[(emerg|alert|crit)\]' /var/log/nginx/error.log 2>/dev/null | tail -15 | cut -c1-220 | sed 's/^/    /'
+  grep -E '^\s*(pid|user|worker_processes)\b' /etc/nginx/nginx.conf | sed 's/^/  nginx.conf: /'
+  systemctl cat nginx 2>/dev/null | grep -E '^(ExecReload|ExecStart|PIDFile)=' | sed 's/^/  unit: /'
   log "Certificados"; command -v certbot >/dev/null && certbot certificates 2>/dev/null | grep -E 'Certificate Name|Expiry' || true
   log "Backups"
   systemctl list-timers 'turma-*' --no-pager 2>/dev/null || true
