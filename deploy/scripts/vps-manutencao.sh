@@ -49,6 +49,14 @@ diagnostico() {
   if command -v nginx >/dev/null; then
     nginx -T 2>/dev/null | grep -E '^# configuration file|^\s*(listen|server_name|include|return)\b' | grep -v 'mime.types\|fastcgi\|snippets/' | sed 's/^\s*/  /' | head -80
   fi
+  log "nginx em execução"
+  systemctl show -p MainPID -p ExecMainStartTimestamp nginx 2>/dev/null | sed 's/^/  /'
+  ps -o pid,ppid,lstart,args -C nginx 2>/dev/null | sed 's/^/  /' | head -8
+  for h in t1.memorymed.cloud dev.memorymed.cloud; do
+    echo "  GET http://127.0.0.1/.well-known/acme-challenge/x  Host: $h"
+    curl -sS -o /dev/null -D - --max-time 3 -H "Host: $h" http://127.0.0.1/.well-known/acme-challenge/x 2>&1 | grep -Ei '^(HTTP|location|server)' | sed 's/^/    /'
+  done
+  ls -ld /var/www/certbot /var/www/certbot/.well-known 2>&1 | sed 's/^/  /'
   log "Certificados"; command -v certbot >/dev/null && certbot certificates 2>/dev/null | grep -E 'Certificate Name|Expiry' || true
   log "Backups"
   systemctl list-timers 'turma-*' --no-pager 2>/dev/null || true
