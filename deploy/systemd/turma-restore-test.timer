@@ -1,0 +1,9 @@
+[Unit]
+Description=Teste de restauração no dia 2 de cada mês, 05:00 (Brasília)
+
+[Timer]
+OnCalendar=*-*-02 08:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

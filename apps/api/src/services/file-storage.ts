@@ -63,8 +63,8 @@ export class SupabaseFileStorage implements FileStorage {
 }
 
 /**
- * Só em desenvolvimento: guarda em data/uploads e usa rotas /dev-storage da própria API, com assinatura HMAC
- * para imitar os links assinados do Supabase.
+ * Disco local (desenvolvimento e VPS, `STORAGE_DRIVER=local`): guarda na pasta LOCAL_UPLOAD_DIR e usa as rotas
+ * /dev-storage da própria API, com assinatura HMAC, como os links assinados do Supabase.
  */
 export class LocalDiskStorage implements FileStorage {
   readonly enabled = true
@@ -139,7 +139,7 @@ export class DisabledFileStorage implements FileStorage {
 
 /** Envia, assina, baixa e apaga um arquivo minúsculo: confirma credenciais, bucket e links assinados. */
 export async function storageSelfTest(storage: FileStorage, path: string): Promise<{ ok: boolean; step: string; detail?: string }> {
-  if (!storage.enabled) return { ok: false, step: 'configuração', detail: 'SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY não configuradas.' }
+  if (!storage.enabled) return { ok: false, step: 'configuração', detail: 'Armazenamento desligado: configure STORAGE_DRIVER=local (VPS) ou SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY.' }
   const body = `teste ${new Date().toISOString()}`
   let step = 'link de envio'
   try {

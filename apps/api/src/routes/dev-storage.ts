@@ -12,7 +12,7 @@ const signedQuery = z.object({
   signature: z.string().min(10),
 })
 
-/** Só em desenvolvimento sem Supabase: imita o envio e a leitura por link assinado do Storage. */
+/** Armazenamento local (desenvolvimento e VPS): envio e leitura por link assinado, como o Storage do Supabase. */
 export function devStorageRoutes(storage: LocalDiskStorage) {
   return async (app: FastifyInstance) => {
     app.addContentTypeParser('*', { parseAs: 'buffer', bodyLimit: MAX_UPLOAD_BYTES + 1024 }, (_req, body, done) => done(null, body))

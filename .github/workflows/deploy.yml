@@ -1,0 +1,149 @@
+# Deploy na VPS depois da CI verde (push em dev → dev.memorymed.cloud; push em main → t1.memorymed.cloud).
+# Monta a imagem no GitHub (a VPS não compila nada), publica no GHCR com a tag = SHA do commit e chama
+# deploy/scripts/deploy.sh na VPS por SSH com o usuário `deploy` (não root): backup rápido → migração →
+# API nova → /health → site novo; se a saúde falhar, volta sozinho para a versão anterior.
+#
+# Ligar: variável do repositório VPS_DEPLOY_ENABLED=true (enquanto não existir, o workflow só monta e publica a imagem).
+# Segredos do repositório: VPS_HOST, VPS_KNOWN_HOSTS (saída de `ssh-keyscan -p 22 <ip>`), VPS_DEPLOY_SSH_KEY
+# (chave privada do usuário deploy). Variável opcional VPS_SSH_PORT (padrão 22).
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main, dev]
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Ambiente (republica o último commit do branch correspondente)
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+permissions:
+  contents: read
+
+jobs:
+  imagem:
+    name: Imagem no GHCR
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.vars.outputs.image }}
+      ambiente: ${{ steps.vars.outputs.ambiente }}
+      sha: ${{ steps.vars.outputs.sha }}
+    steps:
+      - name: Qual commit e ambiente
+        id: vars
+        env:
+          EVENT: ${{ github.event_name }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_ENV: ${{ inputs.ambiente }}
+        run: |
+          set -eu
+          if [ "$EVENT" = workflow_dispatch ]; then
+            ambiente=$INPUT_ENV
+            branch=$([ "$ambiente" = prod ] && echo main || echo dev)
+            sha=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" "refs/heads/$branch" | cut -f1)
+          else
+            branch=$RUN_BRANCH; sha=$RUN_SHA
+            ambiente=$([ "$branch" = main ] && echo prod || echo dev)
+          fi
+          [ -n "$sha" ] || { echo "::error::commit não encontrado"; exit 1; }
+          repo=$(echo "ghcr.io/${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          echo "ambiente=$ambiente" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "image=$repo:$sha" >> "$GITHUB_OUTPUT"
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          echo "Ambiente $ambiente · commit $sha"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.vars.outputs.sha }}
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build e publicação
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.vars.outputs.image }}
+            ${{ steps.vars.outputs.repo }}:${{ steps.vars.outputs.ambiente }}
+          build-args: BUILD_ID=${{ steps.vars.outputs.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+
+  vps:
+    name: Deploy na VPS (${{ needs.imagem.outputs.ambiente }})
+    needs: imagem
+    if: vars.VPS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: ${{ needs.imagem.outputs.ambiente == 'prod' && 'production' || 'dev' }}
+      url: ${{ needs.imagem.outputs.ambiente == 'prod' && 'https://t1.memorymed.cloud' || 'https://dev.memorymed.cloud' }}
+    concurrency:
+      group: deploy-vps-${{ needs.imagem.outputs.ambiente }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    env:
+      AMBIENTE: ${{ needs.imagem.outputs.ambiente }}
+      IMAGE: ${{ needs.imagem.outputs.image }}
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_PORT: ${{ vars.VPS_SSH_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.imagem.outputs.sha }}
+      - name: Chave SSH
+        env:
+          KEY: ${{ secrets.VPS_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          [ -n "$VPS_HOST" ] && [ -n "$KEY" ] && [ -n "$KNOWN_HOSTS" ] || { echo "::error::faltam VPS_HOST, VPS_DEPLOY_SSH_KEY ou VPS_KNOWN_HOSTS"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Enviar compose e scripts
+        run: |
+          tar -C deploy -czf - compose.yml dc db-init scripts \
+            | ssh -i ~/.ssh/deploy -p "$VPS_PORT" "deploy@$VPS_HOST" \
+              "test -d /srv/turma-medicina/$AMBIENTE || { echo 'ambiente não configurado: rode VPS — manutenção → configurar-ambiente'; exit 1; }; tar -C /srv/turma-medicina/$AMBIENTE -xzf -"
+      - name: Trocar a versão
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          # O token (válido só durante este job) vai pela entrada padrão; o login no GHCR sai ao final.
+          printf '%s\n' "$TOKEN" | ssh -i ~/.ssh/deploy -p "$VPS_PORT" "deploy@$VPS_HOST" \
+            "read -r t; printf '%s' \"\$t\" | docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null \
+             && /srv/turma-medicina/$AMBIENTE/scripts/deploy.sh '$AMBIENTE' '$IMAGE'; s=\$?; docker logout ghcr.io >/dev/null; exit \$s"
+      - name: Conferir de fora
+        run: |
+          url=$([ "$AMBIENTE" = prod ] && echo https://t1.memorymed.cloud || echo https://dev.memorymed.cloud)
+          if [ "$AMBIENTE" = prod ]; then
+            curl -fsS --retry 5 --retry-delay 3 "$url/api/health"
+          else
+            # dev tem senha no nginx: 401 de fora já prova que o nginx e o certificado respondem.
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$url/")
+            [ "$code" = 401 ] || { echo "::error::esperado 401 do dev, veio $code"; exit 1; }
+          fi
+      - name: Limpar a chave
+        if: always()
+        run: rm -f ~/.ssh/deploy

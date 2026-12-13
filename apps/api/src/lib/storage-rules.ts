@@ -10,3 +10,21 @@ export function quotaError(usedBytes: number, incomingBytes: number): string | n
 
 /** Caminho no bucket só pode ser um que a própria API gerou: "<disciplina|geral>/<uuid>-<nome-seguro>". */
 export const STORAGE_PATH_PATTERN = /^(geral|[0-9a-f-]{36})\/[0-9a-f-]{36}-[a-z0-9-]+(\.[a-z0-9]{1,5})?$/
+
+export type StorageDriver = 'supabase' | 'local' | 'off'
+
+/**
+ * Onde ficam os arquivos de Materiais. `STORAGE_DRIVER=auto` (padrão) mantém o comportamento antigo:
+ * Supabase se houver credenciais; disco local só em desenvolvimento. Na VPS: `STORAGE_DRIVER=local`
+ * (pasta num volume do Docker, links assinados pela própria API).
+ */
+export function pickStorageDriver(opts: {
+  driver: 'auto' | StorageDriver
+  nodeEnv: string
+  hasSupabase: boolean
+}): StorageDriver {
+  if (opts.driver === 'supabase') return opts.hasSupabase ? 'supabase' : 'off'
+  if (opts.driver !== 'auto') return opts.driver
+  if (opts.hasSupabase) return 'supabase'
+  return opts.nodeEnv === 'development' ? 'local' : 'off'
+}
