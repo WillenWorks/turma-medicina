@@ -56,11 +56,19 @@ preparar_vps() {
   export DEBIAN_FRONTEND=noninteractive
   log "Pacotes"
   apt-get update -q
-  apt-get install -y -q ca-certificates curl ufw fail2ban unattended-upgrades nginx certbot apache2-utils restic rclone openssl
+  # Só o que falta: o que já existe (nginx, certbot, Docker dos outros apps) não é trocado nem duplicado.
+  local pacotes=(ca-certificates curl apache2-utils openssl)
+  for p in ufw fail2ban unattended-upgrades restic rclone; do dpkg -s "$p" >/dev/null 2>&1 || pacotes+=("$p"); done
+  command -v nginx >/dev/null || pacotes+=(nginx)
+  command -v certbot >/dev/null || pacotes+=(certbot)
   if ! command -v docker >/dev/null; then
     # Pacotes do próprio Ubuntu: recebem as atualizações de segurança do unattended-upgrades.
-    apt-get install -y -q docker.io docker-compose-v2
+    pacotes+=(docker.io docker-compose-v2)
+  elif ! docker compose version >/dev/null 2>&1; then
+    if dpkg -s docker-ce >/dev/null 2>&1; then pacotes+=(docker-compose-plugin); else pacotes+=(docker-compose-v2); fi
   fi
+  echo "Instalando: ${pacotes[*]}"
+  apt-get install -y -q --no-upgrade "${pacotes[@]}"
   systemctl enable --now docker nginx fail2ban
 
   log "Usuário deploy (sem senha, só a chave do GitHub Actions; grupo docker)"
@@ -88,6 +96,7 @@ preparar_vps() {
   ufw status
 
   log "fail2ban (sshd)"
+  ls /etc/fail2ban/jail.d/ 2>/dev/null | sed 's/^/  já existe: /'
   cat > /etc/fail2ban/jail.d/turma-sshd.local <<JAIL
 [sshd]
 enabled = true
