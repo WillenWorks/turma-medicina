@@ -91,6 +91,19 @@ diagnostico() {
   for u in https://turma-medicina.vercel.app/agenda https://turma-medicina.vercel.app/sw.js https://t1.memorymed.cloud/ https://t1.memorymed.cloud/api/health; do
     printf '  %-48s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 "$u")"
   done
+  log "E-mail na produção (sem mostrar endereços)"
+  if [ -f "$BASE/prod/.env" ]; then
+    grep -q '^BREVO_API_KEY=.\+' "$BASE/prod/.env" && echo "  BREVO_API_KEY: preenchida" || echo "  BREVO_API_KEY: VAZIA"
+    grep -q '^MAIL_FROM=.\+' "$BASE/prod/.env" && echo "  MAIL_FROM: preenchido" || echo "  MAIL_FROM: vazio"
+    c=$(docker ps -q --filter name=turma-prod-api)
+    if [ -n "$c" ]; then
+      echo "  pedidos de código por e-mail nas últimas 24 h (status: quantidade):"
+      docker logs --since 24h "$c" 2>&1 | grep -o '"url":"/auth/email/request"[^}]*"statusCode":[0-9]*' | grep -o '"statusCode":[0-9]*' | sort | uniq -c | sed 's/^/    /'
+      docker logs --since 24h "$c" 2>&1 | grep -c '"responseTime"' | sed 's/^/  respostas registradas: /'
+      echo "  falhas de envio (Brevo):"
+      docker logs --since 24h "$c" 2>&1 | grep -o 'Brevo [0-9]*: [^"\\]*' | sed -E 's/[[:alnum:]._%+-]+@[[:alnum:].-]+/<e-mail>/g' | sort | uniq -c | head -5 | sed 's/^/    /'
+    fi
+  fi
   log "Certificados"; command -v certbot >/dev/null && certbot certificates 2>/dev/null | grep -E 'Certificate Name|Expiry' || true
   log "Backups"
   systemctl list-timers 'turma-*' --no-pager 2>/dev/null || true
