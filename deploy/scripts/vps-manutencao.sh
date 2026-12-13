@@ -298,6 +298,15 @@ case "$ACAO" in
   testar-restauracao)
     ok=0; systemctl start turma-restore-test.service || ok=$?
     journalctl -u turma-restore-test.service -n 40 --no-pager -o cat --since '-30min'; exit $ok ;;
+  importar-alunos)
+    # Lista real de alunos (LGPD): vem do segredo ALUNOS_CSV, fica só durante a importação e é apagada no fim.
+    cd "$BASE/prod" || die "prod não configurado"
+    arq=$(mktemp -p "$BASE/prod" alunos.XXXXXX.csv)
+    trap 'rm -f "$arq"' EXIT
+    segredo alunos_csv > "$arq" || die "segredo ALUNOS_CSV vazio (Environment production)"
+    chown deploy:deploy "$arq"; chmod 600 "$arq"
+    echo "  linhas no CSV (sem o cabeçalho): $(( $(grep -c . "$arq") - 1 ))"
+    sudo -u deploy ./dc run --rm -v "$arq:/import/alunos.csv:ro" migrate node apps/api/dist/import-students.js /import/alunos.csv ;;
   alunos-ficticios)
     cd "$BASE/dev" || die "dev não configurado"
     sudo -u deploy ./dc run --rm -v "$BASE/dev/demo:/demo:ro" migrate node apps/api/dist/import-students.js /demo/alunos-ficticios.csv ;;

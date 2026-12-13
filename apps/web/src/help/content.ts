@@ -334,7 +334,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         id: 'lento',
         q: 'Por que às vezes o site demora para abrir?',
-        a: ['O servidor é gratuito e "dorme" quando ninguém usa; o primeiro acesso depois disso pode levar alguns segundos. Se tiver internet, é só esperar um pouco.'],
+        a: ['O site fica num servidor próprio que não "dorme", então costuma abrir rápido. Se demorar, confira a internet; se continuar lento, avise a liderança.'],
         keywords: 'lento demora carregando servidor',
       },
       {
@@ -362,8 +362,8 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         id: 'dados-onde',
         q: 'Onde os dados ficam?',
-        a: ['Banco de dados e arquivos no Supabase (servidores nos EUA), aplicação no Render (EUA) e site no Vercel. E-mails saem pelo Brevo. Há uma cópia de segurança diária cifrada, guardada por no máximo 90 dias.'],
-        keywords: 'onde servidor supabase render vercel backup eua',
+        a: ['Site, aplicação, banco de dados e arquivos ficam num servidor próprio da turma (VPS da Hostinger), no Brasil. E-mails saem pelo Brevo. Há cópia de segurança do servidor, guardada por no máximo 90 dias.'],
+        keywords: 'onde servidor hostinger vps brasil backup',
       },
       {
         id: 'dados-responsavel',

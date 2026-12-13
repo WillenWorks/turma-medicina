@@ -25,8 +25,9 @@ npm run typecheck && npm run build
 - Mudou o que o aluno vê ou uma regra (prazos, quem vê o quê, dados)? Atualizar a Central de ajuda (`apps/web/src/help/content.ts`)
   e, se tocar em dados pessoais, o aviso de privacidade (`PrivacyPage.tsx`, nova `TERMS_VERSION` se mudar o termo).
 - **Nunca** versionar `.env*` nem `data/private/` (dados pessoais dos alunos — LGPD).
-- Deploy: `git push origin main` (repo `WillenWorks/turma-medicina`) publica no Render (API) e no Vercel (site).
-  Em paralelo (spec 0020, `docs/vps.md`): PR → `dev` → `main`; CI verde publica na VPS (`dev.memorymed.cloud` / `t1.memorymed.cloud`).
+- Deploy (desde 13/12/2026, spec 0020, `docs/vps.md`): PR → `dev` → `main`; CI verde publica na VPS
+  (`t1.memorymed.cloud` = produção; `dev.memorymed.cloud` ainda sem ambiente). Vercel só redireciona o domínio antigo
+  para o t1 (`vercel.json` + `apps/web/vercel-redirect/sw.js`); Render e Supabase não são mais usados.
   Infra da VPS em `deploy/` + `Dockerfile`; nunca restaurar dados reais no dev.
 - Commits terminam com `Co-Authored-By: Claude …` conforme instrução do ambiente.
 
