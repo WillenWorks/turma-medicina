@@ -1,0 +1,5 @@
+#!/bin/sh
+# Atalho do docker compose deste ambiente (db.env e release.env só preenchem o compose.yml; o .env vai para a API): ./dc ps | ./dc logs -f api | ./dc run --rm migrate
+cd "$(dirname "$0")" || exit 1
+[ -f release.env ] || : > release.env
+exec docker compose --project-name "turma-$(basename "$PWD")" --env-file db.env --env-file release.env -f compose.yml "$@"

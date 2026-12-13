@@ -1,0 +1,87 @@
+# Turma Medicina — ambiente __ENV__ (__DOMAIN__). Gerado pelo workflow "VPS — manutenção" a partir de
+# deploy/nginx/turma-site.conf.template; não editar na VPS (a próxima execução sobrescreve).
+# O site é o build estático (web/current → web/releases/<sha>); /api/* vai para a API em 127.0.0.1:__API_PORT__
+# (mesmo domínio = cookie de sessão first-party, como o rewrite do Vercel fazia).
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __DOMAIN__;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name __DOMAIN__;
+
+    ssl_certificate /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+
+    root /srv/turma-medicina/__ENV__/web/current;
+    index index.html;
+
+    # Guardados por 6 meses (Marco Civil, art. 15) — ver /etc/logrotate.d/turma-nginx.
+    access_log /var/log/nginx/turma-__ENV__.access.log;
+    error_log /var/log/nginx/turma-__ENV__.error.log warn;
+
+    # Arquivos de Materiais (≤ 10 MB) sobem por /api/dev-storage.
+    client_max_body_size 11m;
+
+    __AUTH__
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:__API_PORT__/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Sobrescreve (não acrescenta): a API confia no proxy e usa este IP no limite de tentativas.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        # Tempo real dos grupos (SSE): sem buffer e conexão longa.
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+        include /etc/nginx/snippets/turma-seguranca.conf;
+        __NOINDEX__
+    }
+
+    location /assets/ {
+        try_files $uri =404;
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        include /etc/nginx/snippets/turma-seguranca.conf;
+        __NOINDEX__
+    }
+
+    # Muda a cada deploy: o navegador precisa buscar sempre para oferecer "Nova versão — Atualizar".
+    location = /sw.js {
+        add_header Cache-Control "public, max-age=0, must-revalidate";
+        include /etc/nginx/snippets/turma-seguranca.conf;
+        __NOINDEX__
+    }
+
+    location = /manifest.webmanifest {
+        default_type application/manifest+json;
+        add_header Cache-Control "public, max-age=0, must-revalidate";
+        include /etc/nginx/snippets/turma-seguranca.conf;
+        __NOINDEX__
+    }
+
+    # SPA: qualquer rota do site devolve o index.html (que nunca fica em cache).
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "no-cache";
+        include /etc/nginx/snippets/turma-seguranca.conf;
+        __NOINDEX__
+    }
+}

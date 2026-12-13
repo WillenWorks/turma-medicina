@@ -16,7 +16,7 @@ function serviceWorkerVersion(): Plugin {
     },
     closeBundle() {
       const file = resolve(outDir, 'sw.js')
-      const id = (process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 12) || Date.now().toString(36)
+      const id = (process.env.BUILD_ID || process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 12) || Date.now().toString(36)
       writeFileSync(file, readFileSync(file, 'utf8').replaceAll('__BUILD_ID__', id))
     },
   }

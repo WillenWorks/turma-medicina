@@ -1,0 +1,137 @@
+# Manutenção da VPS (manual). Entra como root só para estas tarefas de sistema; o deploy do dia a dia usa o
+# usuário `deploy`. Lógica em deploy/scripts/vps-manutencao.sh. Ordem na primeira vez:
+#   preparar-vps → configurar-ambiente (dev e prod) → configurar-backup → backup-agora → testar-restauracao
+# Segredos do repositório: VPS_HOST, VPS_KNOWN_HOSTS, VPS_ROOT_SSH_KEY, VPS_DEPLOY_PUBLIC_KEY, RESTIC_PASSWORD,
+#   RCLONE_CONF (config do rclone com o remote do Google Drive), DEV_BASIC_AUTH_USER, DEV_BASIC_AUTH_PASSWORD.
+# Segredo por Environment (production / dev): API_ENV (conteúdo do .env da API, ver deploy/env.example).
+# Variáveis: VPS_SSH_PORT (22), CERTBOT_EMAIL, RCLONE_REMOTE (gdrive). Migração: SUPABASE_DB_URL, SUPABASE_URL e
+#   SUPABASE_SERVICE_ROLE_KEY no Environment production.
+name: VPS — manutenção
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: O que fazer
+        type: choice
+        options:
+          - diagnostico
+          - preparar-vps
+          - configurar-ambiente
+          - configurar-backup
+          - backup-agora
+          - testar-restauracao
+          - alunos-ficticios
+          - migrar-do-supabase
+          - endurecer-ssh
+        default: diagnostico
+      ambiente:
+        description: Ambiente (configurar-ambiente)
+        type: choice
+        options: [dev, prod]
+        default: dev
+      substituir:
+        description: migrar-do-supabase — apagar e restaurar de novo se a VPS já tiver dados
+        type: boolean
+        default: false
+      confirmacao:
+        description: endurecer-ssh — digite "sim" só depois que o deploy do portal deixar de usar root
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vps-manutencao
+  cancel-in-progress: false
+
+jobs:
+  manutencao:
+    name: ${{ inputs.acao }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ (inputs.acao == 'migrar-do-supabase' || (inputs.acao == 'configurar-ambiente' && inputs.ambiente == 'prod')) && 'production' || (inputs.acao == 'configurar-ambiente' && 'dev') || '' }}
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_PORT: ${{ vars.VPS_SSH_PORT || '22' }}
+      ACAO: ${{ inputs.acao }}
+      AMBIENTE: ${{ inputs.ambiente }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Chave SSH
+        env:
+          ROOT_KEY: ${{ secrets.VPS_ROOT_SSH_KEY }}
+          DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          if [ "$ACAO" = migrar-do-supabase ]; then
+            # A restauração roda como deploy (dono de /srv/turma-medicina), não como root.
+            printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/chave; echo "SSH_USER=deploy" >> "$GITHUB_ENV"
+          else
+            printf '%s\n' "$ROOT_KEY" > ~/.ssh/chave; echo "SSH_USER=root" >> "$GITHUB_ENV"
+          fi
+          chmod 600 ~/.ssh/chave
+          [ -n "$VPS_HOST" ] && [ -s ~/.ssh/chave ] && [ -s ~/.ssh/known_hosts ] || { echo "::error::faltam VPS_HOST, chave SSH ou VPS_KNOWN_HOSTS"; exit 1; }
+
+      - name: Separar os segredos da ação
+        env:
+          DEPLOY_PUBLIC_KEY: ${{ secrets.VPS_DEPLOY_PUBLIC_KEY }}
+          API_ENV: ${{ secrets.API_ENV }}
+          DEV_BASIC_USER: ${{ secrets.DEV_BASIC_AUTH_USER }}
+          DEV_BASIC_PASSWORD: ${{ secrets.DEV_BASIC_AUTH_PASSWORD }}
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          set -eu
+          umask 077
+          mkdir -p pacote/segredos
+          cp -r deploy pacote/deploy
+          s() { [ -z "$2" ] || printf '%s\n' "$2" > "pacote/segredos/$1"; }
+          case "$ACAO" in
+            preparar-vps) s deploy_public_key "$DEPLOY_PUBLIC_KEY" ;;
+            configurar-ambiente)
+              s api_env "$API_ENV"
+              if [ "$AMBIENTE" = dev ]; then s dev_basic_user "$DEV_BASIC_USER"; s dev_basic_password "$DEV_BASIC_PASSWORD"; fi ;;
+            configurar-backup) s restic_password "$RESTIC_PASSWORD"; s rclone_conf "$RCLONE_CONF" ;;
+          esac
+
+      - name: Executar na VPS
+        if: inputs.acao != 'migrar-do-supabase'
+        env:
+          CERTBOT_EMAIL: ${{ vars.CERTBOT_EMAIL }}
+          RCLONE_REMOTE: ${{ vars.RCLONE_REMOTE || 'gdrive' }}
+          CONFIRMO: ${{ inputs.confirmacao }}
+        run: |
+          set -eu
+          [ "$ACAO" != endurecer-ssh ] || [ "$CONFIRMO" = sim ] || { echo "::error::endurecer-ssh exige confirmacao=sim"; exit 1; }
+          # Pacote (scripts + segredos) numa pasta 700 que some ao final, aconteça o que acontecer.
+          tar -C pacote -czf - . | ssh -i ~/.ssh/chave -p "$VPS_PORT" "$SSH_USER@$VPS_HOST" \
+            "set -e; d=\$(mktemp -d); trap 'rm -rf \"\$d\"' EXIT; tar -C \"\$d\" -xzf -; \
+             VPS_SSH_PORT='$VPS_PORT' CERTBOT_EMAIL='$CERTBOT_EMAIL' RCLONE_REMOTE='$RCLONE_REMOTE' \
+             CONFIRMO_PORTAL_SEM_ROOT='$CONFIRMO' SEGREDOS=\"\$d/segredos\" \
+             bash \"\$d/deploy/scripts/vps-manutencao.sh\" '$ACAO' '$AMBIENTE'"
+
+      - name: Migrar do Supabase para a produção da VPS
+        if: inputs.acao == 'migrar-do-supabase'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUBSTITUIR: ${{ inputs.substituir && 'sim' || 'nao' }}
+        run: |
+          set -eu
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::segredo SUPABASE_DB_URL (Environment production) vazio"; exit 1; }
+          # Os segredos vão pela entrada padrão (nunca na linha de comando da VPS).
+          printf 'SUPABASE_DB_URL=%s\nSUPABASE_URL=%s\nSUPABASE_SERVICE_ROLE_KEY=%s\nSUBSTITUIR=%s\n' \
+            "$SUPABASE_DB_URL" "$SUPABASE_URL" "$SUPABASE_SERVICE_ROLE_KEY" "$SUBSTITUIR" \
+            | ssh -i ~/.ssh/chave -p "$VPS_PORT" "deploy@$VPS_HOST" \
+              "while IFS= read -r l; do export \"\$l\"; done; \
+               /srv/turma-medicina/prod/scripts/restaurar-producao.sh"
+
+      - name: Limpar
+        if: always()
+        run: rm -rf ~/.ssh/chave pacote

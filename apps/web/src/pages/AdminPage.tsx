@@ -256,7 +256,7 @@ function StorageTab() {
     <div className="card max-w-xl space-y-4 p-5">
       {!u.enabled && (
         <p className="rounded-lg bg-gold-100 px-3 py-2 text-sm">
-          Envio de arquivos desligado: falta configurar <code>SUPABASE_URL</code> e <code>SUPABASE_SERVICE_ROLE_KEY</code> no Render. Os links do Drive funcionam normalmente.
+          Envio de arquivos desligado: falta configurar <code>STORAGE_DRIVER=local</code> (servidor próprio) ou <code>SUPABASE_URL</code> e <code>SUPABASE_SERVICE_ROLE_KEY</code>. Os links do Drive funcionam normalmente.
         </p>
       )}
       <div>

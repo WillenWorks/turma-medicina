@@ -23,6 +23,7 @@ import { vapidSubject } from './lib/channel-rules'
 import { DefaultHistoryRepository } from './repositories/history-repository'
 import { DefaultSearchRepository } from './repositories/search-repository'
 import { DisabledFileStorage, LocalDiskStorage, SupabaseFileStorage } from './services/file-storage'
+import { pickStorageDriver } from './lib/storage-rules'
 import { DefaultNotificationRepository } from './repositories/notification-repository'
 import { EmailLoginManager } from './managers/email-login-manager'
 import { DefaultEmailCodeRepository } from './repositories/email-code-repository'
@@ -88,10 +89,15 @@ export function createContainer(config: AppConfig) {
   const eventRepo = new DefaultEventRepository(db)
   const historyManager = new HistoryManager(new DefaultHistoryRepository(db), catalogRepo, eventRepo)
   const taskManager = new TaskManager(taskRepo, materialRepo, catalogRepo, sessionManager, notificationManager, historyManager)
+  const storageDriver = pickStorageDriver({
+    driver: config.STORAGE_DRIVER,
+    nodeEnv: config.NODE_ENV,
+    hasSupabase: Boolean(config.SUPABASE_URL && config.SUPABASE_SERVICE_ROLE_KEY),
+  })
   const fileStorage =
-    config.SUPABASE_URL && config.SUPABASE_SERVICE_ROLE_KEY
+    storageDriver === 'supabase'
       ? new SupabaseFileStorage(config.SUPABASE_URL, config.SUPABASE_SERVICE_ROLE_KEY, config.STORAGE_BUCKET)
-      : config.NODE_ENV === 'development'
+      : storageDriver === 'local'
         ? new LocalDiskStorage(config.LOCAL_UPLOAD_DIR, config.PUBLIC_API_URL, config.SESSION_SECRET)
         : new DisabledFileStorage()
   const agendaManager = new AgendaManager(agendaRepo, catalogRepo, APP_TZ)

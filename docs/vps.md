@@ -1,0 +1,96 @@
+# VPS — operação da turma (spec 0020)
+
+Hospedagem própria na VPS Hostinger (Campinas/BR, `189.24.18.58`), no padrão de todos os apps da VPS:
+um projeto Docker Compose por ambiente, Postgres próprio, nginx do host na borda, imagem montada no GitHub.
+
+| Ambiente | Endereço | Branch | Pasta na VPS | API local |
+|---|---|---|---|---|
+| Produção | https://t1.memorymed.cloud | `main` | `/srv/turma-medicina/prod` | `127.0.0.1:3401` |
+| Homologação | https://dev.memorymed.cloud (com senha) | `dev` | `/srv/turma-medicina/dev` | `127.0.0.1:3402` |
+
+**Homologação só tem dados fictícios** (`deploy/demo/alunos-ficticios.csv`). Nunca restaurar dados reais no dev.
+
+## Fluxo
+1. Branch de trabalho → PR para `dev`. A **CI** roda em todo PR (tipos, testes, Postgres 18, build, `npm audit`,
+   gitleaks, Trivy).
+2. Merge em `dev` → CI verde → **Deploy** monta a imagem, publica no GHCR e troca o dev.
+3. PR `dev` → `main` → CI verde → **Deploy** troca a produção (Environment `production`).
+
+O deploy (`deploy/scripts/deploy.sh`, usuário `deploy`) faz: baixa a imagem → separa o build do site em
+`web/releases/<sha>` → backup rápido do banco (`backups/pre-deploy-*.dump`, 5 últimos) → migrações + seed →
+API nova → `/health` → aponta `web/current` para o build novo. Se `/health` falhar, volta sozinho para a
+imagem anterior (o site nem chega a trocar). **Migrações não são desfeitas**: são sempre para a frente.
+
+## Primeira configuração (uma vez)
+Nada disso gera custo. Em *Settings → Secrets and variables → Actions* do repositório:
+
+1. Chaves SSH (no seu computador): `ssh-keygen -t ed25519 -f turma-deploy -C deploy@turma` (sem senha).
+   - `VPS_DEPLOY_SSH_KEY` = conteúdo de `turma-deploy` · `VPS_DEPLOY_PUBLIC_KEY` = conteúdo de `turma-deploy.pub`
+   - `VPS_ROOT_SSH_KEY` = uma chave privada que entra como root (pode ser a mesma que o deploy do portal usa)
+   - `VPS_HOST` = `189.24.18.58` · `VPS_KNOWN_HOSTS` = saída de `ssh-keyscan -p 22 189.24.18.58`
+2. Variáveis: `CERTBOT_EMAIL` (avisos do Let's Encrypt), `VPS_SSH_PORT` = `22`.
+3. Environments `dev` e `production`, cada um com o segredo **`API_ENV`** = conteúdo do `.env` da API
+   (modelo em `deploy/env.example`; `SESSION_SECRET` diferente em cada um; em produção, as **mesmas chaves VAPID
+   do Render**, senão os celulares inscritos param de receber push). Em `production`, se quiser, marque
+   *Required reviewers* para aprovar cada deploy.
+4. Senha do dev: segredos `DEV_BASIC_AUTH_USER` e `DEV_BASIC_AUTH_PASSWORD`.
+5. Backup no Google Drive (grátis): no seu computador, `rclone config` → novo remote **`gdrive`** do tipo
+   *drive* (escopo `drive.file`) → copie o conteúdo de `rclone config file` para o segredo **`RCLONE_CONF`**.
+   Gere uma senha longa para **`RESTIC_PASSWORD`** e guarde no gerenciador de senhas (sem ela o backup não abre).
+6. *Actions → VPS — manutenção*, nesta ordem: `preparar-vps` → `configurar-ambiente` (dev) →
+   `configurar-ambiente` (prod) → `configurar-backup`.
+7. Crie a variável **`VPS_DEPLOY_ENABLED=true`** e rode *Actions → Deploy* (manual) para dev e prod.
+8. Dev: `VPS — manutenção` → `alunos-ficticios`.
+9. Proteção de branch em `dev` e `main` (*Settings → Branches*): exigir PR e os checks da CI.
+
+> O workflow **Deploy** só dispara sozinho depois que estiver no branch padrão (`main`): é uma regra do
+> `workflow_run` do GitHub. Antes disso, use o disparo manual.
+
+## Migração do Supabase (ensaio e virada)
+Segredos no Environment `production`: `SUPABASE_DB_URL` (pooler de sessão; o usuário `turma_backup` do backup
+antigo serve — precisa ler tudo), `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` (para copiar os arquivos de
+Materiais). Depois *VPS — manutenção* → `migrar-do-supabase` (marque *substituir* para repetir o ensaio).
+O script para a API da VPS, restaura como `turma_owner`, confere as contagens **tabela a tabela** (falha se
+qualquer uma divergir), aplica migrações pendentes, copia os arquivos e sobe a API.
+
+**Virada (combinar antes com o Willen):** aviso de manutenção no site antigo → `migrar-do-supabase` com
+*substituir* → conferir o site novo → redirecionar o Vercel (301 para `https://t1.memorymed.cloud`) → manter o
+Render repassando o link `.ics` por um tempo → atualizar `PrivacyPage.tsx`/`help/content.ts` (dados passam a ficar
+no Brasil, na VPS da Hostinger) → depois de 30 dias estável, backup final e apagar o projeto Supabase.
+
+## Backup e restauração
+- **Diário 03:30 (Brasília)**, `turma-backup.timer` (root): `pg_dump` do schema public + contagens por tabela +
+  `.env`/`db.env`/vhosts + arquivos de Materiais → **restic** (cifrado) → Google Drive
+  (`memorymed-backups/turma-medicina`). Retenção 7 diários, 4 semanais, 6 mensais.
+- **Teste de restauração** todo dia 2 (`turma-restore-test.timer`) e sob demanda (`testar-restauracao`): baixa o
+  último backup, restaura num Postgres descartável sem rede e compara as contagens. Falha = tabela essencial diferente.
+- **Desastre:** na VPS, como root: `set -a; . /etc/turma-backup.env; set +a; restic restore latest --tag turma --target /tmp/r`;
+  depois, como deploy: `SUBSTITUIR=sim ARQUIVO_DUMP=/tmp/r/var/backups/turma/stage/turma-prod.dump
+  ARQUIVO_CONTAGENS=/tmp/r/var/backups/turma/stage/contagens.txt /srv/turma-medicina/prod/scripts/restaurar-producao.sh`.
+  Arquivos: `docker run --rm -i -v turma-prod_uploads:/u postgres:18-alpine tar -C /u -xf - < /tmp/r/.../uploads.tar`.
+- O workflow antigo `backup.yml` (Supabase → artefato do GitHub) continua até o Supabase ser desligado.
+
+## Comandos na VPS (como deploy)
+```bash
+cd /srv/turma-medicina/prod
+./dc ps                     # estado
+./dc logs -f --tail 100 api # logs da API
+./scripts/rollback.sh prod  # volta para a versão anterior (imagem + site; banco não volta)
+./dc exec db psql -U postgres -d turma_medicina   # SQL (só pela VPS; o Postgres não tem porta aberta)
+```
+Não há porta do Postgres aberta, nem em 127.0.0.1: para SQL, entre por SSH e use o `./dc exec` acima.
+
+## Segurança (resumo)
+- Firewall da Hostinger (22/80/443/ICMP) + `ufw` com as mesmas portas. Docker só publica em `127.0.0.1`.
+- SSH: o deploy entra só com chave, sem encaminhamento de portas. **Login root continua ligado** porque o portal
+  gundam faz deploy como root; `endurecer-ssh` só depois de migrar o portal para outro usuário.
+- `fail2ban` no SSH; atualizações de segurança automáticas **sem reinício automático** (o portal roda com PM2 fora
+  do Docker — ligar o reinício só depois de confirmar que ele volta sozinho).
+- Segredos: GitHub (fonte da verdade) → `/srv/turma-medicina/<env>/.env` e `db.env` (600, dono deploy); senhas do
+  banco geradas na VPS e guardadas no backup cifrado.
+
+## Armadilhas
+- `docker compose` direto não acha as variáveis: use sempre `./dc` (carrega `db.env` e `release.env`).
+- Postgres 18 guarda os dados em `/var/lib/postgresql/18/docker` (o volume monta `/var/lib/postgresql`).
+- O usuário do dump do Supabase precisa de `BYPASSRLS` (as tabelas têm RLS sem políticas); o `turma_backup` já usa isso.
+- `deploy.yml` só dispara por `workflow_run` quando está no `main`.

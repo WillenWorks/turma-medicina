@@ -3,7 +3,7 @@
 Site da turma de Medicina Unifacvest 2026–2032 (agenda, tarefas, grupos, avisos). Responder **em português**.
 
 **Antes de qualquer coisa, leia `docs/REGISTRO-DO-PROJETO.md`** — escopo, arquitetura, todas as decisões com o porquê,
-infraestrutura, operação, armadilhas e pendências. Specs em `.planning/specs/` (0001–0019), plano em `.planning/plans/`.
+infraestrutura, operação, armadilhas e pendências. Specs em `.planning/specs/` (0001–0020), plano em `.planning/plans/`.
 
 ## Comandos
 ```bash
@@ -26,6 +26,8 @@ npm run typecheck && npm run build
   e, se tocar em dados pessoais, o aviso de privacidade (`PrivacyPage.tsx`, nova `TERMS_VERSION` se mudar o termo).
 - **Nunca** versionar `.env*` nem `data/private/` (dados pessoais dos alunos — LGPD).
 - Deploy: `git push origin main` (repo `WillenWorks/turma-medicina`) publica no Render (API) e no Vercel (site).
+  Em paralelo (spec 0020, `docs/vps.md`): PR → `dev` → `main`; CI verde publica na VPS (`dev.memorymed.cloud` / `t1.memorymed.cloud`).
+  Infra da VPS em `deploy/` + `Dockerfile`; nunca restaurar dados reais no dev.
 - Commits terminam com `Co-Authored-By: Claude …` conforme instrução do ambiente.
 
 ## Armadilhas rápidas
