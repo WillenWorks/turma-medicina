@@ -182,13 +182,15 @@ NGINX
     # O reload é assíncrono: confere que o nginx já responde o desafio para este domínio antes de chamar o certbot.
     mkdir -p /var/www/certbot/.well-known/acme-challenge
     echo ok > /var/www/certbot/.well-known/acme-challenge/turma-teste
-    local i
+    local i pronto=nao
     for i in $(seq 1 15); do
-      curl -fsS --max-time 3 -H "Host: $dom" http://127.0.0.1/.well-known/acme-challenge/turma-teste 2>/dev/null | grep -q ok && break
+      if curl -fsS --max-time 3 -H "Host: $dom" http://127.0.0.1/.well-known/acme-challenge/turma-teste 2>/dev/null | grep -q ok; then
+        pronto=sim; break
+      fi
       sleep 1
     done
     rm -f /var/www/certbot/.well-known/acme-challenge/turma-teste
-    [ "$i" -lt 15 ] || die "o nginx não está servindo o desafio do certbot para $dom"
+    [ "$pronto" = sim ] || die "o nginx não está servindo o desafio do certbot para $dom"
     local email=${CERTBOT_EMAIL:-}
     if [ -n "$email" ]; then reg=(--email "$email"); else reg=(--register-unsafely-without-email); fi
     certbot certonly --webroot -w /var/www/certbot -d "$dom" --non-interactive --agree-tos "${reg[@]}"
