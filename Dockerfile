@@ -44,8 +44,11 @@ COPY --from=build --chown=root:root /src/apps/api/package.json ./apps/api/packag
 COPY --from=build --chown=root:root /src/apps/api/dist ./apps/api/dist
 COPY --from=build --chown=root:root /src/apps/api/migrations ./apps/api/migrations
 COPY --from=build --chown=root:root /src/apps/web/dist ./web
-# Arquivos de Materiais (volume). O código fica do root e só leitura para o processo.
-RUN mkdir -p /data/uploads && chown node:node /data/uploads
+# Em execução só o node é usado: sai o npm/corepack da imagem base (menos superfície e menos CVEs,
+# ex.: o tar embutido no npm reprovado pelo Trivy). Arquivos de Materiais vão num volume em /data/uploads.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+ && mkdir -p /data/uploads && chown node:node /data/uploads
 USER node
 EXPOSE 3333
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
