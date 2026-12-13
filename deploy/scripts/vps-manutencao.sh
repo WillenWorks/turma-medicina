@@ -45,6 +45,10 @@ diagnostico() {
     echo "  $e: $(cat "$BASE/$e/release.env" 2>/dev/null || echo 'sem deploy') · site → $(readlink "$BASE/$e/web/current" 2>/dev/null || echo '-')"
     p=$(porta $e); curl -fsS --max-time 3 "http://127.0.0.1:$p/health" >/dev/null 2>&1 && echo "    /health ok" || echo "    /health sem resposta"
   done
+  log "nginx (arquivos, listen e server_name)"
+  if command -v nginx >/dev/null; then
+    nginx -T 2>/dev/null | grep -E '^# configuration file|^\s*(listen|server_name|include|return)\b' | grep -v 'mime.types\|fastcgi\|snippets/' | sed 's/^\s*/  /' | head -80
+  fi
   log "Certificados"; command -v certbot >/dev/null && certbot certificates 2>/dev/null | grep -E 'Certificate Name|Expiry' || true
   log "Backups"
   systemctl list-timers 'turma-*' --no-pager 2>/dev/null || true
