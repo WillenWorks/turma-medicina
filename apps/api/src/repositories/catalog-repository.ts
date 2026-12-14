@@ -55,9 +55,9 @@ export class DefaultCatalogRepository {
       return Promise.resolve([])
     }
     return this.db
-      .select({ disciplineId: disciplineProfessors.disciplineId, name: professors.name, groupCode: classGroups.code })
+      .select({ disciplineId: disciplineProfessors.disciplineId, professorId: professors.id, name: professors.name, groupCode: classGroups.code })
       .from(disciplineProfessors)
-      .innerJoin(professors, eq(professors.id, disciplineProfessors.professorId))
+      .innerJoin(professors, and(eq(professors.id, disciplineProfessors.professorId), isNull(professors.deletedAt)))
       .leftJoin(classGroups, eq(classGroups.id, disciplineProfessors.groupId))
       .where(and(inArray(disciplineProfessors.disciplineId, disciplineIds), isNull(disciplineProfessors.deletedAt)))
       .orderBy(asc(classGroups.code), asc(professors.name))
@@ -100,11 +100,7 @@ export class DefaultCatalogRepository {
       return null
     }
     const profs = await this.disciplineProfessors([id])
-    return { ...d, professors: profs.map((p) => ({ name: p.name, groupCode: p.groupCode })) }
-  }
-
-  professors() {
-    return this.db.select({ id: professors.id, name: professors.name }).from(professors).where(isNull(professors.deletedAt)).orderBy(asc(professors.name))
+    return { ...d, professors: profs.map((p) => ({ id: p.professorId, name: p.name, groupCode: p.groupCode })) }
   }
 
   async professorExists(id: string) {

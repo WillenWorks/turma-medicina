@@ -4,6 +4,7 @@ import { MATERIAL_CATEGORIES, MAX_UPLOAD_BYTES } from './materials'
 import { AGENDA_VIEWS, EMAIL_MODES, EXAM_REMINDERS, NOTIFICATION_CATEGORIES, REVIEW_STEPS, TASK_REMINDERS, TEXT_SIZES, THEMES, TIME_PATTERN } from './preferences'
 import { PASSWORD_MAX_LENGTH } from './password'
 import { ROLES } from './roles'
+import { MAX_PROFESSOR_EMAILS, normalizeWhatsapp, PROFESSOR_TITLES } from './professors'
 
 export const googleLoginRequest = z.object({
   credential: z.string().min(1, 'Credencial do Google ausente'),
@@ -354,3 +355,35 @@ export const saveDivisionRequest = z.object({
   name: groupName,
   disciplineId: z.uuid().nullable().optional(), studentIds: studentIdList })
 export type SaveDivisionRequest = z.infer<typeof saveDivisionRequest>
+
+// Professores (spec 0021) ----------------------------------------------------
+export const saveProfessorRequest = z.object({
+  name: z.string().trim().min(3, 'Informe o nome').max(160, 'Nome muito longo'),
+  title: z.enum(PROFESSOR_TITLES).default('professor'),
+  emails: z
+    .array(z.string().trim().toLowerCase().pipe(z.email('E-mail inválido')))
+    .max(MAX_PROFESSOR_EMAILS, `No máximo ${MAX_PROFESSOR_EMAILS} e-mails`)
+    .default([])
+    .transform((list) => [...new Set(list)]),
+  whatsapp: z
+    .string()
+    .trim()
+    .max(30)
+    .nullish()
+    .transform((v, ctx) => {
+      if (!v) return null
+      const n = normalizeWhatsapp(v)
+      if (!n) {
+        ctx.addIssue({ code: 'custom', message: 'WhatsApp inválido: use DDD + número, ex.: (49) 99999-1234' })
+        return z.NEVER
+      }
+      return n
+    }),
+})
+
+export const setProfessorDisciplinesRequest = z.object({
+  links: z.array(z.object({ disciplineId: z.uuid('discipline_id is required'), groupId: z.uuid().nullish() })).max(40),
+})
+
+export type SaveProfessorRequest = z.infer<typeof saveProfessorRequest>
+export type SetProfessorDisciplinesRequest = z.infer<typeof setProfessorDisciplinesRequest>

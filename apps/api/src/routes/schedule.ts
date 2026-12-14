@@ -25,11 +25,6 @@ export function scheduleRoutes(app: FastifyInstance, c: Container) {
     return c.scheduleManager.listSlots()
   })
 
-  app.get('/professors', async (request) => {
-    requireActive(request)
-    return c.scheduleManager.professors()
-  })
-
   app.post('/schedule/slots/create', async (request) => {
     requirePublisher(request)
     return c.scheduleManager.createSlot(parse(createSlotRequest, request.body))

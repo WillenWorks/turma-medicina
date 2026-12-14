@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router'
 import { canPublish, type DisciplineDetailResponse, type TaskResponse } from '@turma/shared'
 import { useMe } from '../auth/useMe'
 import { AddMaterialButton, MaterialList } from '../components/Materials'
+import { ProfessorContactById } from '../components/ProfessorContact'
 import { ErrorState, Skeleton } from '../components/States'
 import { TaskCard } from '../components/TaskCard'
 import { TaskFormDialog } from '../components/TaskFormDialog'
@@ -36,9 +37,18 @@ export function DisciplineDetailPage() {
         <div className="p-5">
           <p className="text-xs font-bold tracking-wider text-ink-muted">{d.code}</p>
           <h1 className="text-3xl md:text-4xl">{d.name}</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            {d.professors.map((p) => `${p.name}${p.groupCode ? ` (${p.groupCode})` : ''}`).join(' · ')}
-          </p>
+          <ul className="mt-3 space-y-2">
+            {d.professors.map((p) => (
+              <li key={`${p.id}-${p.groupCode}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="text-sm">
+                  {p.name}
+                  {p.groupCode && <span className="text-ink-muted"> ({p.groupCode})</span>}
+                </span>
+                <ProfessorContactById id={p.id} disciplineName={d.name} compact />
+              </li>
+            ))}
+          </ul>
+          <Link to="/professores" className="mt-2 inline-block text-sm font-semibold text-brand underline">Todos os professores</Link>
         </div>
       </header>
 

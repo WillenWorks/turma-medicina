@@ -130,8 +130,18 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         id: 'buscar',
         q: 'Como acho uma prova, tarefa ou material?',
-        a: ['Use a lupa (Buscar). Ela procura em provas, tarefas, materiais e disciplinas, sem ligar para acentos.'],
+        a: ['Use a lupa (Buscar). Ela procura em provas, tarefas, materiais, disciplinas e professores, sem ligar para acentos.'],
         keywords: 'busca procurar lupa',
+      },
+      {
+        id: 'contato-professor',
+        q: 'Como falo com um professor?',
+        a: [
+          'Em Professores (no menu Mais, ou o botão "Contatos dos professores" em Disciplinas) estão o e-mail e o WhatsApp de cada professor, quando cadastrados. Os mesmos botões aparecem em cada disciplina e na tela da aula.',
+          'O botão do WhatsApp ou do e-mail abre o aplicativo com uma mensagem pronta ("Olá, professor… Sou [você] e queria conversar sobre a disciplina…"), usando a disciplina de onde você clicou. Nada é enviado sozinho: você revisa e envia.',
+          'Quem cadastra e corrige os contatos e as disciplinas de cada professor é a liderança (líder, vice) e o administrador. Achou um contato errado? Avise a liderança.',
+        ],
+        keywords: 'professor professora contato email e-mail whatsapp telefone mensagem',
       },
     ],
   },

@@ -56,6 +56,11 @@ export function PrivacyPage() {
             com notificação — para o site funcionar.
           </li>
           <li>
+            <strong>Dos professores</strong>: nome, disciplinas, e-mail e WhatsApp de contato — só os que a liderança cadastra a partir de
+            canais divulgados à turma (de preferência o e-mail institucional), para facilitar o contato dos alunos. Ficam visíveis apenas para
+            quem entrou no site; o professor pode pedir correção ou remoção a qualquer momento.
+          </li>
+          <li>
             <strong>Registros técnicos</strong>: tentativas de login com senha errada (por 15 minutos, contra ataques) e registros de erro do
             servidor.
           </li>
