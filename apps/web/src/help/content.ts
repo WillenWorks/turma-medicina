@@ -343,6 +343,15 @@ export const HELP_TOPICS: HelpTopic[] = [
         a: ['Sim, em Configurações: modo claro, escuro ou automático (segue o celular) e tamanho do texto.'],
         keywords: 'tema escuro claro fonte texto tamanho',
       },
+      {
+        id: 'apoio',
+        q: 'O site está em construção? Como posso apoiar?',
+        a: [
+          'Sim: o site ainda está sendo construído e algumas partes podem mudar ou falhar. Se algo não funcionar, avise a liderança.',
+          'Ele é mantido de forma independente (servidor, domínio e e-mails). Qualquer apoio é bem-vindo e é opcional: em "Apoiar o site" (barra lateral no computador ou em Mais no celular) há um QR Code Pix e o Pix copia e cola. O aviso aparece sozinho só na primeira vez em cada aparelho.',
+        ],
+        keywords: 'apoio apoiar doacao doar pix construcao beta',
+      },
     ],
   },
   {

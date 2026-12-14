@@ -6,6 +6,7 @@ import { RoleBadge } from './RoleBadge'
 import { useMe } from '../auth/useMe'
 import { Brasao } from './Brasao'
 import { OfflineBanner, UpdatePrompt, useAppBadge } from './AppStatus'
+import { SupportButton, SupportNoticeOnce } from './SupportNotice'
 
 const NAV = [
   { to: '/', label: 'Hoje', icon: Home, end: true },
@@ -75,6 +76,7 @@ export function AppShell() {
             </p>
           </div>
         )}
+        <SupportButton className="flex items-center gap-2 px-5 pb-4 text-xs text-ivory/60 hover:text-gold-300" />
       </aside>
 
       <div className="flex min-h-dvh flex-col">
@@ -95,6 +97,7 @@ export function AppShell() {
           </Link>
         </header>
 
+        <SupportNoticeOnce />
         <OfflineBanner />
         <UpdatePrompt />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-28 md:px-8 md:pt-8 md:pb-10">
