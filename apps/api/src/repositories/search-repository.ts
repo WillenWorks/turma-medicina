@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, or, sql, type AnyColumn, type SQL } from 'drizzle-orm'
 import type { Db } from '../db/client'
-import { disciplines, events, materials, tasks } from '../db/schema'
+import { disciplines, events, materials, professors, tasks } from '../db/schema'
 
 const NO_MATCH = '00000000-0000-0000-0000-000000000000'
 
@@ -88,6 +88,16 @@ export class DefaultSearchRepository {
       .from(disciplines)
       .where(and(isNull(disciplines.deletedAt), eq(disciplines.termId, termId), matchesAll([disciplines.name, disciplines.shortName, disciplines.code], patterns)))
       .orderBy(asc(disciplines.name))
+      .limit(limit)
+  }
+
+  /** Professores pelo nome (spec 0021); o resultado leva para a página de professores. */
+  professors(patterns: string[], limit: number) {
+    return this.db
+      .select({ id: professors.id, name: professors.name })
+      .from(professors)
+      .where(and(isNull(professors.deletedAt), matchesAll([professors.name], patterns)))
+      .orderBy(asc(professors.name))
       .limit(limit)
   }
 }

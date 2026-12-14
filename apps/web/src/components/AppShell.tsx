@@ -1,4 +1,4 @@
-import { Bell, BookOpen, CalendarCog, CalendarDays, Home, ListChecks, Menu, MessagesSquare, Search, ShieldCheck, Users } from 'lucide-react'
+import { Bell, BookOpen, CalendarCog, CalendarDays, ContactRound, Home, ListChecks, Menu, MessagesSquare, Search, ShieldCheck, Users } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { useNotificationFeed } from '../lib/useNotifications'
 import { canPublish } from '@turma/shared'
@@ -25,6 +25,7 @@ export function AppShell() {
   // No desktop há espaço: a barra lateral mostra também as telas que no celular ficam em Mais.
   const sideNav = [
     ...NAV.filter((n) => n.to !== '/mais'),
+    { to: '/professores', label: 'Professores', icon: ContactRound },
     { to: '/buscar', label: 'Buscar', icon: Search },
     { to: '/avisos', label: 'Avisos', icon: Bell },
     { to: '/grupos', label: 'Grupos', icon: MessagesSquare },

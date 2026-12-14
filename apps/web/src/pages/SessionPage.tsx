@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router'
 import { SLOT_KIND_LABELS, type GroupResponse, type SessionDetailResponse, type WorkGroupResponse } from '@turma/shared'
 import { Dialog, FormError } from '../components/Dialog'
 import { CommentThread } from '../components/CommentThread'
+import { ProfessorContactById } from '../components/ProfessorContact'
 import { SessionNotes } from '../components/SessionNotes'
 import { EmptyState, ErrorState, Skeleton } from '../components/States'
 import { StudentPicker } from '../components/StudentPicker'
@@ -65,6 +66,7 @@ export function SessionPage() {
               <User size={16} aria-hidden /> {s.professorName}
             </span>
           )}
+          {s.disciplineId && <ProfessorContactById id={s.professorId} disciplineName={s.title} compact />}
           {s.roomName && (
             <span className="flex items-center gap-1.5">
               <MapPin size={16} aria-hidden /> {s.roomName}

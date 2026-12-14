@@ -54,6 +54,8 @@ import { GoogleIdentityService } from './services/google-identity-service'
 import { DefaultDivisionRepository } from './repositories/division-repository'
 import { DefaultWallRepository } from './repositories/wall-repository'
 import { WallManager } from './managers/wall-manager'
+import { ProfessorManager } from './managers/professor-manager'
+import { DefaultProfessorRepository } from './repositories/professor-repository'
 
 export function createContainer(config: AppConfig) {
   const { db, pool } = createDb(config.DATABASE_URL, config.DATABASE_SSL)
@@ -135,6 +137,7 @@ export function createContainer(config: AppConfig) {
       log: (msg, err) => console.error(msg, err),
     }),
     catalogManager: new CatalogManager(catalogRepo),
+    professorManager: new ProfessorManager(new DefaultProfessorRepository(db), catalogRepo),
     agendaManager,
     scheduleManager: new ScheduleManager(scheduleRepo, catalogRepo, roomRepo),
     sessionManager,

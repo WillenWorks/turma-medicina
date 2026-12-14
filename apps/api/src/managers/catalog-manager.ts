@@ -29,7 +29,7 @@ export class CatalogManager {
     const profs = await this.repo.disciplineProfessors(list.map((d) => d.id))
     return list.map((d) => ({
       ...d,
-      professors: profs.filter((p) => p.disciplineId === d.id).map((p) => ({ name: p.name, groupCode: p.groupCode })),
+      professors: profs.filter((p) => p.disciplineId === d.id).map((p) => ({ id: p.professorId, name: p.name, groupCode: p.groupCode })),
     }))
   }
 

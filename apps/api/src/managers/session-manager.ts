@@ -127,6 +127,7 @@ export class SessionManager {
       endsAt: localToUtc(date, ctx.endTime, APP_TIMEZONE).toISOString(),
       startTime: ctx.startTime.slice(0, 5),
       endTime: ctx.endTime.slice(0, 5),
+      professorId: ctx.slot.professorId,
       professorName: ctx.slot.professorName,
       roomName: ctx.roomName,
       notes: ctx.session?.notes ?? ctx.slot.notes,
