@@ -84,9 +84,9 @@ diagnostico() {
   ls -ld /var/www/certbot /var/www/certbot/.well-known 2>&1 | sed 's/^/  /'
   echo "  /run/nginx.pid: $(cat /run/nginx.pid 2>/dev/null || echo ausente)"
   echo "  error.log (sinais, reload, emerg/alert/crit):"
-  grep -hE 'signal|reconfigur|\[(emerg|alert|crit)\]' /var/log/nginx/error.log 2>/dev/null | tail -15 | cut -c1-220 | sed 's/^/    /'
-  grep -E '^\s*(pid|user|worker_processes)\b' /etc/nginx/nginx.conf | sed 's/^/  nginx.conf: /'
-  systemctl cat nginx 2>/dev/null | grep -E '^(ExecReload|ExecStart|PIDFile)=' | sed 's/^/  unit: /'
+  grep -hE 'signal|reconfigur|\[(emerg|alert|crit)\]' /var/log/nginx/error.log 2>/dev/null | tail -15 | cut -c1-220 | sed 's/^/    /' || echo '    (nada)'
+  grep -E '^\s*(pid|user|worker_processes)\b' /etc/nginx/nginx.conf | sed 's/^/  nginx.conf: /' || true
+  systemctl cat nginx 2>/dev/null | grep -E '^(ExecReload|ExecStart|PIDFile)=' | sed 's/^/  unit: /' || true
   log "Site antigo (Vercel) e site novo, vistos de fora"
   for u in https://turma-medicina.vercel.app/agenda https://turma-medicina.vercel.app/sw.js https://t1.memorymed.cloud/ https://t1.memorymed.cloud/api/health; do
     printf '  %-48s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 "$u")"

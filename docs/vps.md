@@ -39,7 +39,8 @@ Nada disso gera custo. Em *Settings → Secrets and variables → Actions* do re
    Gere uma senha longa para **`RESTIC_PASSWORD`** e guarde no gerenciador de senhas (sem ela o backup não abre).
 6. *Actions → VPS — manutenção*, nesta ordem: `preparar-vps` → `configurar-ambiente` (dev) →
    `configurar-ambiente` (prod) → `configurar-backup`.
-7. Crie a variável **`VPS_DEPLOY_ENABLED=true`** e rode *Actions → Deploy* (manual) para dev e prod.
+7. Crie a variável **`VPS_DEPLOY_ENABLED=true`** e rode *Actions → Deploy* (manual) para prod. O dev só é publicado depois de criar
+   **`VPS_DEV_DEPLOY_ENABLED=true`** (faça isso só após `configurar-ambiente → dev`); antes, push em `dev` só monta a imagem.
 8. Dev: `VPS — manutenção` → `alunos-ficticios`.
 9. Proteção de branch em `dev` e `main` (*Settings → Branches*): exigir PR e os checks da CI.
 
