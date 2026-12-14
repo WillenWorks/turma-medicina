@@ -4,6 +4,8 @@
 # API nova → /health → site novo; se a saúde falhar, volta sozinho para a versão anterior.
 #
 # Ligar: variável do repositório VPS_DEPLOY_ENABLED=true (enquanto não existir, o workflow só monta e publica a imagem).
+# O dev só é publicado na VPS com VPS_DEV_DEPLOY_ENABLED=true (ligar depois de rodar configurar-ambiente → dev);
+# antes disso, push em dev só monta a imagem, sem marcar o workflow como falho.
 # Segredos do repositório: VPS_HOST, VPS_KNOWN_HOSTS (saída de `ssh-keyscan -p 22 <ip>`), VPS_DEPLOY_SSH_KEY
 # (chave privada do usuário deploy). Variável opcional VPS_SSH_PORT (padrão 22).
 name: Deploy
@@ -89,7 +91,9 @@ jobs:
   vps:
     name: Deploy na VPS (${{ needs.imagem.outputs.ambiente }})
     needs: imagem
-    if: vars.VPS_DEPLOY_ENABLED == 'true'
+    if: >-
+      vars.VPS_DEPLOY_ENABLED == 'true' &&
+      (needs.imagem.outputs.ambiente == 'prod' || vars.VPS_DEV_DEPLOY_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -120,6 +124,8 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # Rede entre o GitHub e a VPS às vezes falha por instantes: espera até 20 s por tentativa e tenta 3 vezes.
+          printf 'Host *\n  ConnectTimeout 20\n  ConnectionAttempts 3\n  ServerAliveInterval 15\n' > ~/.ssh/config
       - name: Enviar compose e scripts
         run: |
           tar -C deploy -czf - compose.yml dc db-init scripts \
