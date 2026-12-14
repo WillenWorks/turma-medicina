@@ -84,9 +84,31 @@ diagnostico() {
   ls -ld /var/www/certbot /var/www/certbot/.well-known 2>&1 | sed 's/^/  /'
   echo "  /run/nginx.pid: $(cat /run/nginx.pid 2>/dev/null || echo ausente)"
   echo "  error.log (sinais, reload, emerg/alert/crit):"
-  grep -hE 'signal|reconfigur|\[(emerg|alert|crit)\]' /var/log/nginx/error.log 2>/dev/null | tail -15 | cut -c1-220 | sed 's/^/    /'
-  grep -E '^\s*(pid|user|worker_processes)\b' /etc/nginx/nginx.conf | sed 's/^/  nginx.conf: /'
-  systemctl cat nginx 2>/dev/null | grep -E '^(ExecReload|ExecStart|PIDFile)=' | sed 's/^/  unit: /'
+  grep -hE 'signal|reconfigur|\[(emerg|alert|crit)\]' /var/log/nginx/error.log 2>/dev/null | tail -15 | cut -c1-220 | sed 's/^/    /' || echo '    (nada)'
+  grep -E '^\s*(pid|user|worker_processes)\b' /etc/nginx/nginx.conf | sed 's/^/  nginx.conf: /' || true
+  systemctl cat nginx 2>/dev/null | grep -E '^(ExecReload|ExecStart|PIDFile)=' | sed 's/^/  unit: /' || true
+  log "Site antigo (Vercel) e site novo, vistos de fora"
+  for u in https://turma-medicina.vercel.app/agenda https://turma-medicina.vercel.app/sw.js https://t1.memorymed.cloud/ https://t1.memorymed.cloud/api/health; do
+    printf '  %-48s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 "$u")"
+  done
+  log "E-mail na produção (sem mostrar endereços)"
+  if [ -f "$BASE/prod/.env" ]; then
+    grep -q '^BREVO_API_KEY=.\+' "$BASE/prod/.env" && echo "  BREVO_API_KEY: preenchida" || echo "  BREVO_API_KEY: VAZIA"
+    grep -q '^MAIL_FROM=.\+' "$BASE/prod/.env" && echo "  MAIL_FROM: preenchido" || echo "  MAIL_FROM: vazio"
+    c=$(docker ps -q --filter name=turma-prod-api)
+    if [ -n "$c" ]; then
+      docker logs --since 24h "$c" > /tmp/turma-api.log 2>&1 || true
+      echo "  pedidos de código por e-mail nas últimas 24 h (status: quantidade):"
+      # O pino registra pedido e resposta em linhas separadas, ligadas pelo reqId.
+      awk '/"url":"\/auth\/email\/request"/ { if (match($0, /"reqId":"[^"]*"/)) ids[substr($0, RSTART, RLENGTH)] = 1; next }
+           /"statusCode":/ { if (match($0, /"reqId":"[^"]*"/) && (substr($0, RSTART, RLENGTH) in ids) && match($0, /"statusCode":[0-9]+/)) print substr($0, RSTART + 13, RLENGTH - 13) }' \
+        /tmp/turma-api.log | sort | uniq -c | sed 's/^/    status /' || true
+      echo "  falhas de envio (Brevo):"
+      { grep -o 'Brevo [0-9]*: [^"\\]*' /tmp/turma-api.log || true; } | sed -E 's/[[:alnum:]._%+-]+@[[:alnum:].-]+/<e-mail>/g' | sort | uniq -c | head -5 | sed 's/^/    /'
+      echo "  linhas de erro (level 50) nas últimas 24 h: $(grep -c '"level":50' /tmp/turma-api.log || true)"
+      rm -f /tmp/turma-api.log
+    fi
+  fi
   log "Certificados"; command -v certbot >/dev/null && certbot certificates 2>/dev/null | grep -E 'Certificate Name|Expiry' || true
   log "Backups"
   systemctl list-timers 'turma-*' --no-pager 2>/dev/null || true

@@ -72,6 +72,7 @@ jobs:
           set -eu
           install -d -m 700 ~/.ssh
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host *\n  ConnectTimeout 20\n  ConnectionAttempts 3\n  ServerAliveInterval 15\n' > ~/.ssh/config
           if [ "$ACAO" = migrar-do-supabase ]; then
             # A restauração roda como deploy (dono de /srv/turma-medicina), não como root.
             printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/chave; echo "SSH_USER=deploy" >> "$GITHUB_ENV"

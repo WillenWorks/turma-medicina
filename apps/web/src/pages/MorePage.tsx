@@ -5,6 +5,7 @@ import { ROLE_LABELS, canPublish } from '@turma/shared'
 import { useMe, useRefreshMe } from '../auth/useMe'
 import { RoleBadge } from '../components/RoleBadge'
 import { InstallApp } from '../components/InstallApp'
+import { SupportButton } from '../components/SupportNotice'
 import { api } from '../lib/api'
 import { clearOfflineData } from '../lib/offline-cache'
 
@@ -60,6 +61,8 @@ export function MorePage() {
         <CircleHelp size={20} aria-hidden /> Como o site funciona
         <span className="ml-auto text-sm font-normal text-ink-muted">ajuda e privacidade</span>
       </a>
+
+      <SupportButton className="mx-auto flex items-center gap-2 text-sm text-ink-muted hover:text-brand" />
 
       {me.user.role === 'admin' && (
         <Link to="/admin" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-brand">
