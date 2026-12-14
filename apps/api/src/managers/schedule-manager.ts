@@ -1,5 +1,5 @@
 import type { CreateSlotRequest, UpdateSlotRequest } from '@turma/shared/schemas'
-import type { ProfessorResponse, ScheduleSlotResponse, SlotKind } from '@turma/shared'
+import type { ScheduleSlotResponse, SlotKind } from '@turma/shared'
 import { todayLocal } from '../lib/today'
 import { AppError } from '../lib/errors'
 import { planSlotChange } from '../lib/schedule-rules'
@@ -25,10 +25,6 @@ export class ScheduleManager {
       startTime: r.startTime.slice(0, 5),
       endTime: r.endTime.slice(0, 5),
     }))
-  }
-
-  async professors(): Promise<ProfessorResponse[]> {
-    return this.catalogRepo.professors()
   }
 
   async createSlot(input: CreateSlotRequest) {

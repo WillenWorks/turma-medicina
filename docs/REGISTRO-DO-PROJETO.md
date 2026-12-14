@@ -59,10 +59,11 @@ As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de S
 | `0018` | **Mural dos grupos** (`/grupos`): um mural por turma, subturma, **divisão** (nova, montada pela liderança em Turma → Divisões, ex.: inglês por nível) e **grupo de estudo** (qualquer aluno cria; sem liderança interna; fim por data, à mão ou após 60 dias sem postagens). Postagens + respostas, fixar (3), silenciar, **denúncia oculta na hora** e fila da liderança (Admin → Denúncias, só itens denunciados); termo de uso + aviso de privacidade (`/privacidade`, beta) aceitos antes do uso; **exclusão definitiva** (apagados 30 dias; murais encerrados 6 meses); atalho "Abrir mural deste grupo" na aula |
 | `0019` | **Central de ajuda** (`/ajuda`, abre sem login): o site do ponto de vista do aluno em tópicos, busca sem acento, link por pergunta |
 | `0020` | **Hospedagem própria na VPS** (infra pronta, virada pendente): imagem Docker no GHCR, Compose por ambiente com Postgres 18, nginx do host, CI com audit/gitleaks/Trivy, deploy com volta automática, backup restic → Google Drive com teste de restauração, migração do Supabase — `docs/vps.md` |
+| `0021` | **Contatos dos professores** (`/professores`): e-mails (vários) e WhatsApp, tratamento, vínculo com várias disciplinas (inteira ou por turma), editados pela liderança/admin; botões WhatsApp/e-mail com mensagem pronta citando a disciplina do clique, também na disciplina e na aula; professores na busca |
 | `0007` | **Editar provas/eventos** (antes só apagar); caixas **"Avisar a turma"** e **"Enviar por e-mail"** ao criar/editar eventos e tarefas; aviso de alteração com "nova data (antes: …)"; lembretes voltam a sair quando a data muda |
 
 Telas (`apps/web/src/pages`): Login, Confirmar matrícula, Hoje, Agenda, Aula, Tarefas, Disciplinas, Disciplina,
-Turma, Avisos, Grade semanal (liderança), Admin, Mais/Perfil, Grupos, Mural, Divisões e Denúncias (liderança),
+Turma, Professores, Avisos, Grade semanal (liderança), Admin, Mais/Perfil, Grupos, Mural, Divisões e Denúncias (liderança),
 Ajuda e Privacidade (públicas).
 
 ---
@@ -148,6 +149,7 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 41 | **Arquivos de Materiais no disco da VPS** (`STORAGE_DRIVER=local`, links assinados pela API) | Sem Supabase Storage; o mesmo código do desenvolvimento, já testado; entram no backup diário |
 | 42 | **Backup restic → Google Drive** (grátis) com teste de restauração mensal automático | Restrição de custo zero; restic cifra e desduplica; backup não testado não conta |
 | 43 | **Virada para a VPS começando do zero** (13/12/2026): só a lista de alunos foi copiada; o resto é recadastrado | Cortar o vínculo com Supabase e Render de uma vez; o uso real ainda era pequeno |
+| 44 | **Contatos de professores só institucionais** (14/12/2026): o cadastro guarda vários e-mails, mas a carga inicial e a orientação são só `@unifacvest.edu.br`; WhatsApp só se o professor divulgou à turma | Decisão do Willen; minimiza dado pessoal de terceiros (LGPD) |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
 ---

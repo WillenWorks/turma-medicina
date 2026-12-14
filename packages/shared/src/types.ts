@@ -2,6 +2,7 @@ import type { EventType, GroupKind, SessionStatus, SlotKind, Visibility } from '
 import type { MaterialCategory } from './materials'
 import type { Preferences } from './preferences'
 import type { Role } from './roles'
+import type { ProfessorTitle } from './professors'
 
 /** `needs_password` (spec 0017) vem antes de tudo: sem senha criada, nada além de criá-la. */
 export type AuthStatus = 'active' | 'needs_password' | 'needs_claim' | 'pending_approval'
@@ -40,7 +41,7 @@ export interface DisciplineResponse {
   name: string
   shortName: string
   color: string
-  professors: { name: string; groupCode: string | null }[]
+  professors: { id: string; name: string; groupCode: string | null }[]
 }
 
 export interface AgendaItem {
@@ -93,6 +94,7 @@ export interface SessionDetailResponse {
   endsAt: string
   startTime: string
   endTime: string
+  professorId: string | null
   professorName: string | null
   roomName: string | null
   notes: string | null
@@ -132,6 +134,22 @@ export interface ScheduleSlotResponse {
 export interface ProfessorResponse {
   id: string
   name: string
+  title: ProfessorTitle
+  /** E-mails de contato (pode ter mais de um). */
+  emails: string[]
+  /** Só dígitos, com DDI (ex.: 5549999991234), ou null. */
+  whatsapp: string | null
+  disciplines: ProfessorDisciplineLink[]
+}
+
+export interface ProfessorDisciplineLink {
+  disciplineId: string
+  disciplineName: string
+  shortName: string
+  color: string
+  /** null = a disciplina toda; senão só aquela turma/subturma. */
+  groupId: string | null
+  groupCode: string | null
 }
 
 export type MaterialKind = 'drive_file' | 'drive_folder' | 'link' | 'file'
@@ -280,6 +298,7 @@ export interface SearchResponse {
     createdAt: string
   }[]
   disciplines: { id: string; name: string; shortName: string; code: string; color: string }[]
+  professors: { id: string; name: string }[]
 }
 
 export const HISTORY_ENTITY_TYPES = ['event', 'task', 'material'] as const

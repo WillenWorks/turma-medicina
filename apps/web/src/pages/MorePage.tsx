@@ -1,4 +1,4 @@
-import { CalendarCog, CircleHelp, Layers, LogOut, MessagesSquare, Settings, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
+import { CalendarCog, CircleHelp, ContactRound, Layers, LogOut, MessagesSquare, Settings, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ROLE_LABELS, canPublish } from '@turma/shared'
@@ -51,6 +51,11 @@ export function MorePage() {
       <Link to="/grupos" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-brand">
         <MessagesSquare size={20} aria-hidden /> Grupos
         <span className="ml-auto text-sm font-normal text-ink-muted">murais e grupos de estudo</span>
+      </Link>
+
+      <Link to="/professores" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-brand">
+        <ContactRound size={20} aria-hidden /> Professores
+        <span className="ml-auto text-sm font-normal text-ink-muted">WhatsApp e e-mail</span>
       </Link>
 
       <Link to="/turma" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-brand">

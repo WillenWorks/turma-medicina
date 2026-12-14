@@ -6,7 +6,7 @@ import type { DefaultSearchRepository } from '../repositories/search-repository'
 import type { UserRow } from '../repositories/types'
 import { userScope } from './scope'
 
-/** Busca em provas/eventos, tarefas, materiais e disciplinas, com o mesmo escopo de turma da agenda (spec 0010). */
+/** Busca em provas/eventos, tarefas, materiais, disciplinas e professores, com o mesmo escopo de turma da agenda (spec 0010). */
 export class SearchManager {
   constructor(
     private readonly searchRepo: DefaultSearchRepository,
@@ -20,11 +20,12 @@ export class SearchManager {
     }
     const patterns = searchWords(term).map(likePattern)
     const [scope, termRow] = await Promise.all([userScope(this.catalogRepo, user), this.catalogRepo.currentTerm()])
-    const [events, tasks, materials, disciplines] = await Promise.all([
+    const [events, tasks, materials, disciplines, professors] = await Promise.all([
       this.searchRepo.events(patterns, scope, user.id, SEARCH_LIMIT_PER_TYPE),
       this.searchRepo.tasks(patterns, scope, SEARCH_LIMIT_PER_TYPE),
       this.searchRepo.materials(patterns, SEARCH_LIMIT_PER_TYPE),
       termRow ? this.searchRepo.disciplines(patterns, termRow.id, SEARCH_LIMIT_PER_TYPE) : Promise.resolve([]),
+      this.searchRepo.professors(patterns, SEARCH_LIMIT_PER_TYPE),
     ])
     return {
       query: term,
@@ -32,6 +33,7 @@ export class SearchManager {
       tasks: tasks.map((t) => ({ ...t, dueAt: t.dueAt?.toISOString() ?? null })),
       materials: materials.map((m) => ({ ...m, kind: m.kind as MaterialKind, category: m.category as MaterialCategory, createdAt: m.createdAt.toISOString() })),
       disciplines,
+      professors,
     }
   }
 }

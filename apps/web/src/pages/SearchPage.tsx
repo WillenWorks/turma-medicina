@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, ExternalLink, FileText, GraduationCap, ListChecks, Search } from 'lucide-react'
+import { BookOpen, ContactRound, ExternalLink, FileText, GraduationCap, ListChecks, Search } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { EVENT_TYPE_LABELS, MATERIAL_CATEGORY_LABELS, type SearchResponse } from '@turma/shared'
@@ -57,7 +57,7 @@ export function SearchPage() {
     placeholderData: (prev) => prev,
   })
   const r = search.data
-  const total = r ? r.events.length + r.tasks.length + r.materials.length + r.disciplines.length : 0
+  const total = r ? r.events.length + r.tasks.length + r.materials.length + r.disciplines.length + r.professors.length : 0
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -91,6 +91,17 @@ export function SearchPage() {
                   <Dot color={d.color} />
                   <span className="min-w-0 flex-1 truncate font-semibold">{d.name}</span>
                   <span className="text-xs text-ink-muted">{d.code}</span>
+                </Link>
+              </li>
+            ))}
+          </Group>
+
+          <Group title="Professores" icon={<ContactRound size={20} className="text-gold-700" aria-hidden />} count={r.professors.length}>
+            {r.professors.map((p) => (
+              <li key={p.id}>
+                <Link to={`/professores?q=${encodeURIComponent(p.name)}`} className={rowClass}>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+                  <span className="text-xs text-ink-muted">contatos</span>
                 </Link>
               </li>
             ))}

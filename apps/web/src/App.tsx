@@ -6,6 +6,7 @@ import { ErrorState } from './components/States'
 import { AdminPage } from './pages/AdminPage'
 import { AgendaPage } from './pages/AgendaPage'
 import { DisciplineDetailPage } from './pages/DisciplineDetailPage'
+import { ProfessorsPage } from './pages/ProfessorsPage'
 import { TasksPage } from './pages/TasksPage'
 import { ClaimPage } from './pages/ClaimPage'
 import { DisciplinesPage } from './pages/DisciplinesPage'
@@ -74,6 +75,7 @@ export function App() {
           <Route path="tarefas" element={<TasksPage />} />
           <Route path="disciplinas" element={<DisciplinesPage />} />
           <Route path="disciplina" element={<DisciplineDetailPage />} />
+          <Route path="professores" element={<ProfessorsPage />} />
           <Route path="admin" element={<AdminPage />} />
           <Route path="avisos" element={<NotificationsPage />} />
           <Route path="turma" element={<GroupsPage />} />
