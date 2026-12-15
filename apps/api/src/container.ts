@@ -151,7 +151,7 @@ export function createContainer(config: AppConfig) {
     eventManager: new EventManager(eventRepo, catalogRepo, notificationManager, historyManager),
     notificationManager,
     pushManager,
-    wallManager: new WallManager(new DefaultWallRepository(db), new DefaultDivisionRepository(db), catalogRepo, notificationManager, realtime),
+    wallManager: new WallManager(new DefaultWallRepository(db), new DefaultDivisionRepository(db), catalogRepo, notificationManager, realtime, fileStorage),
     digestManager: new DigestManager(notificationRepo, users, agendaManager, taskManager, mailer, pushManager, config.WEB_ORIGIN),
     preferencesManager: new PreferencesManager(users),
     reviewManager: new ReviewManager(new DefaultReviewRepository(db), agendaManager),

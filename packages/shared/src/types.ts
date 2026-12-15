@@ -382,7 +382,19 @@ export interface WallPostItem {
   reportedByMe: boolean
   createdAt: string
   editedAt: string | null
+  /** Vazio quando a postagem está oculta para revisão (e a pessoa não é a autora). */
+  attachments: WallAttachmentItem[]
   replies: WallPostItem[]
+}
+
+/** Anexo do mural (spec 0031). `url` é um link assinado e temporário (2 h), só para membros do grupo. */
+export interface WallAttachmentItem {
+  id: string
+  name: string
+  mimeType: string
+  sizeBytes: number
+  image: boolean
+  url: string
 }
 
 export interface WallMember {
@@ -405,6 +417,7 @@ export interface WallReportItem {
   spaceName: string
   authorName: string
   body: string
+  attachments: WallAttachmentItem[]
   reason: string
   note: string | null
   reporterCount: number

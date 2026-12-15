@@ -12,6 +12,7 @@ import {
   type MaterialResponse,
 } from '@turma/shared'
 import { api, apiUrl } from '../lib/api'
+import { uploadFile } from '../lib/upload'
 import { useUndoableDelete } from '../lib/useUndoableDelete'
 import { ChangeHistory } from './ChangeHistory'
 import { Dialog, FormError } from './Dialog'
@@ -107,17 +108,6 @@ export function MaterialList({ materials, canManage, grouped = false }: { materi
 type Target = Record<string, string | null | undefined>
 
 /** Envia o arquivo direto ao Storage (link assinado), com progresso. */
-function uploadFile(url: string, headers: Record<string, string>, file: File, onProgress: (pct: number) => void): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('PUT', url)
-    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v)
-    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100))
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error('O envio do arquivo falhou. Tente de novo.')))
-    xhr.onerror = () => reject(new Error('Sem conexão durante o envio. Tente de novo.'))
-    xhr.send(file)
-  })
-}
 
 function MaterialFormDialog({ target, material, defaultCategory = 'outros', onClose }: { target: Target; material?: MaterialResponse; defaultCategory?: MaterialCategory; onClose: () => void }) {
   const qc = useQueryClient()

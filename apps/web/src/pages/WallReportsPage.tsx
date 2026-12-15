@@ -5,6 +5,7 @@ import { WALL_REPORT_REASON_LABELS } from '@turma/shared/schemas'
 import { useMe } from '../auth/useMe'
 import { FormError } from '../components/Dialog'
 import { EmptyState, ErrorState, Skeleton } from '../components/States'
+import { AttachmentList } from '../components/wall/Attachments'
 import { api } from '../lib/api'
 import { titleCase } from '../lib/format'
 import { timeAgo } from '../lib/wall'
@@ -56,7 +57,8 @@ function ReportCard({ report: r }: { report: WallReportItem }) {
       </p>
       <p className="mt-1 font-semibold text-gold-700">{reasonLabel(r.reason)}</p>
       {r.note && <p className="text-sm">Detalhe: {r.note}</p>}
-      <blockquote className="mt-2 rounded-lg bg-parchment px-3 py-2 break-words whitespace-pre-wrap">{r.body}</blockquote>
+      {r.body && <blockquote className="mt-2 rounded-lg bg-parchment px-3 py-2 break-words whitespace-pre-wrap">{r.body}</blockquote>}
+      <AttachmentList items={r.attachments ?? []} />
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" disabled={resolve.isPending} onClick={() => resolve.mutate('restaurar')} className="btn-ghost border border-line">
           <Check size={16} aria-hidden /> Restaurar
