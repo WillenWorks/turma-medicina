@@ -1,5 +1,9 @@
 # 0022 — Multi-tenant: organizações e turmas (MemoryMed)
 
+> **Decisão do Willen (15/12/2026): o t1 fica isolado — é o único modelo exclusivo e NÃO migra para esta plataforma.**
+> A plataforma vive na branch `plataforma` (o `dev`/`main` seguem sendo só o t1). "Turma 1" abaixo é só a turma padrão
+> do banco da plataforma (slug `t1` herdado do código; trocar antes de lançar), não a produção t1.memorymed.cloud.
+
 > Status: **fases 2a e 2b prontas (15/12/2026)** — schema (0021), isolamento por RLS (0022), turma pelo subdomínio.
 > Pendente: configuração por turma (hoje no `.env`), cadastro de turmas (passo 3 do plano).
 > Plano do produto: <https://claude.ai/artifact/FkAPcnSnFeHBuTXS1c5tbo> (passo 2, aprovado pelo Willen em 15/12/2026).
@@ -52,17 +56,8 @@ dado precisa pertencer a uma turma e nenhuma turma pode ver o dado de outra.
 Configuração por turma que hoje está no `.env` (`ALLOWED_EMAIL_DOMAIN`, `ADMIN_EMAILS`/`LIDER_EMAILS`/`VICE_LIDER_EMAILS`,
 `MAIL_FROM`) passa para `cohorts` na 2b; o `.env` fica como padrão da turma 1.
 
-## Migração do t1 (planejada, NÃO executada)
-A 0021 só acrescenta (tabelas novas, colunas com DEFAULT constante — instantâneo no Postgres 11+, sem reescrever
-tabela — e troca de 3 índices únicos por versões mais permissivas). Nenhuma linha muda de valor. Ela vai para o t1
-pelo fluxo normal quando o Willen abrir o PR `dev` → `main`:
-
-1. Antes: conferir que o dev rodou a 0021 sem erro e que o site do dev funciona igual.
-2. O `deploy.sh` já faz `pre-deploy-*.dump` antes das migrações e volta a imagem se o `/health` falhar.
-3. Conferência depois (na VPS, `./dc exec db psql ...`): contagem por tabela igual à de antes;
-   `SELECT count(*) FROM students WHERE cohort_id <> '00000000-0000-4000-8000-000000000001'` = 0.
-4. Volta: migrações não são desfeitas. Se algo der errado, a API anterior funciona com o banco novo (ela ignora as
-   colunas novas, e os DEFAULTs preenchem as inserções). Restaurar o dump só em último caso.
+## Migração do t1 — CANCELADA (15/12/2026)
+O t1 não migra (decisão acima). O roteiro abaixo fica só como registro do ensaio da migração aditiva.
 
 **Ensaio (15/12, Docker local):** banco no estado do `dev` (migrações 0001–0020 + seed + 16 alunos fictícios) →
 0021 aplicada → contagens de 12 tabelas iguais antes e depois; 0 linhas fora da turma 1; seed e importação de alunos
