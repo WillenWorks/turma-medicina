@@ -19,7 +19,7 @@ export function buildManifest(policy: Pick<CohortPolicy, 'isDefault' | 'displayN
     id: '/',
     name,
     short_name: original ? 'Medicina' : name.length <= 15 ? name : 'MemoryMed',
-    description: original ? 'Agenda, tarefas e materiais da turma de Medicina 2026–2032' : `Agenda, tarefas e materiais da turma ${name}`,
+    description: original ? 'Agenda, tarefas e materiais da turma de Medicina 2026–2032' : `${name}: agenda, tarefas e materiais`,
     lang: 'pt-BR',
     start_url: '/',
     scope: '/',
