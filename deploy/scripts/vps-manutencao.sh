@@ -9,6 +9,7 @@
 #   configurar-backup        restic + rclone (Google Drive), timers diário e mensal (teste de restauração)
 #   backup-agora | testar-restauracao
 #   alunos-ficticios         importa deploy/demo/alunos-ficticios.csv no DEV (nunca na produção)
+#   zerar-banco-dev          APAGA o banco e os arquivos do DEV e recria (migrações, seed, alunos fictícios). Só dev.
 #   endurecer-ssh            PermitRootLogin no + só chave. NÃO rodar antes de o portal deixar de usar root.
 #
 # NÃO faz: virada de DNS/produção, desligar o portal, mexer na configuração do portal.
@@ -332,6 +333,23 @@ case "$ACAO" in
   alunos-ficticios)
     cd "$BASE/dev" || die "dev não configurado"
     sudo -u deploy ./dc run --rm -v "$BASE/dev/demo:/demo:ro" migrate node apps/api/dist/import-students.js /demo/alunos-ficticios.csv ;;
+  zerar-banco-dev)
+    # Só o dev (dados fictícios). Caminho e projeto fixos: não há como apontar para a produção.
+    [ "${CONFIRMO_PORTAL_SEM_ROOT:-}" = "zerar-dev" ] || die "zerar-banco-dev exige confirmacao=zerar-dev"
+    cd "$BASE/dev" || die "dev não configurado"
+    grep -q '^IMAGE_REF=' release.env 2>/dev/null || die "dev sem deploy (release.env vazio)"
+    log "Parando a API e o banco do dev"
+    sudo -u deploy ./dc rm -sf api db
+    log "Apagando os volumes do dev"
+    docker volume rm turma-dev_pgdata turma-dev_uploads
+    log "Banco novo (db-init cria os papéis), migrações e seed"
+    sudo -u deploy ./dc up -d --wait db
+    sudo -u deploy ./dc run --rm migrate
+    sudo -u deploy ./dc up -d --no-deps api
+    log "Alunos fictícios"
+    sudo -u deploy ./dc run --rm -v "$BASE/dev/demo:/demo:ro" migrate node apps/api/dist/import-students.js /demo/alunos-ficticios.csv
+    for i in $(seq 1 30); do curl -fsS --max-time 3 http://127.0.0.1:3402/health >/dev/null 2>&1 && break; sleep 2; done
+    curl -fsS --max-time 3 http://127.0.0.1:3402/health && echo ;;
   endurecer-ssh) endurecer_ssh ;;
   reiniciar-nginx)
     # Só quando o reload não basta (ex.: mudou a chave de uma zona limit_req). Derruba as conexões por ~1 s em todos os sites.

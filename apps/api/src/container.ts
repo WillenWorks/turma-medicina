@@ -56,12 +56,10 @@ import { DefaultWallRepository } from './repositories/wall-repository'
 import { WallManager } from './managers/wall-manager'
 import { ProfessorManager } from './managers/professor-manager'
 import { DefaultProfessorRepository } from './repositories/professor-repository'
-import { DefaultCohortRepository } from './repositories/cohort-repository'
 
 export function createContainer(config: AppConfig) {
   const { db, pool } = createDb(config.DATABASE_URL, config.DATABASE_SSL)
 
-  const cohorts = new DefaultCohortRepository(db)
   const users = new DefaultUserRepository(db)
   const students = new DefaultStudentRepository(db)
   const sessions = new DefaultSessionRepository(db, config.SESSION_TTL_DAYS)
@@ -116,7 +114,6 @@ export function createContainer(config: AppConfig) {
     config,
     db,
     pool,
-    cohorts,
     users,
     students,
     sessions,

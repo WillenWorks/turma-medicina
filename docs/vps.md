@@ -41,7 +41,8 @@ Nada disso gera custo. Em *Settings → Secrets and variables → Actions* do re
    `configurar-ambiente` (prod) → `configurar-backup`.
 7. Crie a variável **`VPS_DEPLOY_ENABLED=true`** e rode *Actions → Deploy* (manual) para prod. O dev só é publicado depois de criar
    **`VPS_DEV_DEPLOY_ENABLED=true`** (faça isso só após `configurar-ambiente → dev`); antes, push em `dev` só monta a imagem.
-8. Dev: `VPS — manutenção` → `alunos-ficticios`. Para entrar no dev sem e-mail, o `API_ENV` do Environment `dev`
+8. Dev: `VPS — manutenção` → `alunos-ficticios`. Para recomeçar o dev do zero: `zerar-banco-dev` com
+   `confirmacao=zerar-dev` (apaga banco e arquivos **só do dev** e recria com migrações, seed e alunos fictícios). Para entrar no dev sem e-mail, o `API_ENV` do Environment `dev`
    tem `DEMO_LOGIN_ENABLED=true`: a tela de entrada mostra "Ambiente de testes" (nome de um aluno fictício, ex.:
    "Ana Ficticia Souza", e-mail qualquer `@unifacvest.edu.br`; e-mails em `ADMIN_EMAILS` entram como admin).
    A API se recusa a subir com essa variável em `t1.memorymed.cloud`.
@@ -84,14 +85,6 @@ cd /srv/turma-medicina/prod
 ./dc exec db psql -U postgres -d turma_medicina   # SQL (só pela VPS; o Postgres não tem porta aberta)
 ```
 Não há porta do Postgres aberta, nem em 127.0.0.1: para SQL, entre por SSH e use o `./dc exec` acima.
-Como `postgres` (superusuário) você vê todas as turmas. Para ver como a API vê uma turma:
-`SET ROLE turma_rls; SELECT set_config('app.cohort_id', '<id da turma>', false);`.
-
-## Multi-tenant (spec 0022)
-Cada dado tem `cohort_id`; a API assume o papel `turma_rls` (sem BYPASSRLS, criado por `db-init/02-papel-rls.sql`, que o
-`deploy.sh` roda a cada deploy) e só enxerga a turma do endereço (`t1.memorymed.cloud` → turma `t1`; `dev` e IP → turma
-padrão `t1`). Sem o papel, a API nova não sobe e o deploy volta sozinho. Depois de uma restauração (`restaurar-producao.sh`),
-rode um deploy para reaplicar as permissões do papel.
 
 ## Segurança (resumo)
 - Firewall da Hostinger (22/80/443/ICMP) + `ufw` com as mesmas portas. Docker só publica em `127.0.0.1`.

@@ -11,34 +11,8 @@ const base = {
   deletedAt: tz('deleted_at'),
 }
 
-/** Dado da turma (spec 0022). DEFAULT provisório = turma 1, até todas as escritas passarem cohort_id. */
-const tenant = {
-  cohortId: uuid('cohort_id').notNull().default(sql`'00000000-0000-4000-8000-000000000001'::uuid`),
-}
-
-export const organizations = pgTable('organizations', {
-  ...base,
-  name: text('name').notNull(),
-  slug: text('slug').notNull(),
-  kind: text('kind').notNull().default('turma'),
-  status: text('status').notNull().default('active'),
-})
-
-export const cohorts = pgTable('cohorts', {
-  ...base,
-  organizationId: uuid('organization_id').notNull(),
-  name: text('name').notNull(),
-  slug: text('slug').notNull(),
-  course: text('course').notNull().default('medicina'),
-  emailDomain: text('email_domain'),
-  timezone: text('timezone').notNull().default('America/Sao_Paulo'),
-  status: text('status').notNull().default('active'),
-  settings: jsonb('settings').$type<Record<string, unknown>>().notNull().default({}),
-})
-
 export const terms = pgTable('terms', {
   ...base,
-  ...tenant,
   label: text('label').notNull(),
   periodNumber: integer('period_number').notNull(),
   startsOn: date('starts_on').notNull(),
@@ -48,7 +22,6 @@ export const terms = pgTable('terms', {
 
 export const classGroups = pgTable('class_groups', {
   ...base,
-  ...tenant,
   termId: uuid('term_id').notNull(),
   parentId: uuid('parent_id'),
   code: text('code').notNull(),
@@ -62,7 +35,6 @@ export const classGroups = pgTable('class_groups', {
 
 export const students = pgTable('students', {
   ...base,
-  ...tenant,
   codigo: text('codigo').notNull(),
   nome: text('nome').notNull(),
   nomeNormalizado: text('nome_normalizado').notNull(),
@@ -74,14 +46,12 @@ export const students = pgTable('students', {
 
 export const studentGroups = pgTable('student_groups', {
   ...base,
-  ...tenant,
   studentId: uuid('student_id').notNull(),
   groupId: uuid('group_id').notNull(),
 })
 
 export const users = pgTable('users', {
   ...base,
-  ...tenant,
   email: text('email').notNull(),
   googleSub: text('google_sub'),
   name: text('name').notNull(),
@@ -108,7 +78,6 @@ export const sessions = pgTable('sessions', {
 
 export const accessRequests = pgTable('access_requests', {
   ...base,
-  ...tenant,
   userId: uuid('user_id').notNull(),
   informedCodigo: text('informed_codigo'),
   reason: text('reason').notNull(),
@@ -119,7 +88,6 @@ export const accessRequests = pgTable('access_requests', {
 
 export const professors = pgTable('professors', {
   ...base,
-  ...tenant,
   name: text('name').notNull(),
   title: text('title').notNull().default('professor'),
   emails: text('emails').array().notNull().default(sql`'{}'::text[]`),
@@ -129,7 +97,6 @@ export const professors = pgTable('professors', {
 
 export const rooms = pgTable('rooms', {
   ...base,
-  ...tenant,
   name: text('name').notNull(),
   building: text('building'),
   notes: text('notes'),
@@ -137,7 +104,6 @@ export const rooms = pgTable('rooms', {
 
 export const disciplines = pgTable('disciplines', {
   ...base,
-  ...tenant,
   termId: uuid('term_id').notNull(),
   code: text('code').notNull(),
   name: text('name').notNull(),
@@ -147,7 +113,6 @@ export const disciplines = pgTable('disciplines', {
 
 export const disciplineProfessors = pgTable('discipline_professors', {
   ...base,
-  ...tenant,
   disciplineId: uuid('discipline_id').notNull(),
   professorId: uuid('professor_id').notNull(),
   groupId: uuid('group_id'),
@@ -156,7 +121,6 @@ export const disciplineProfessors = pgTable('discipline_professors', {
 
 export const scheduleSlots = pgTable('schedule_slots', {
   ...base,
-  ...tenant,
   termId: uuid('term_id').notNull(),
   disciplineId: uuid('discipline_id'),
   groupId: uuid('group_id'),
@@ -174,7 +138,6 @@ export const scheduleSlots = pgTable('schedule_slots', {
 
 export const events = pgTable('events', {
   ...base,
-  ...tenant,
   type: text('type').notNull(),
   title: text('title').notNull(),
   description: text('description'),
@@ -191,7 +154,6 @@ export const events = pgTable('events', {
 
 export const tasks = pgTable('tasks', {
   ...base,
-  ...tenant,
   title: text('title').notNull(),
   description: text('description'),
   dueAt: tz('due_at'),
@@ -204,7 +166,6 @@ export const tasks = pgTable('tasks', {
 
 export const taskCompletions = pgTable('task_completions', {
   ...base,
-  ...tenant,
   taskId: uuid('task_id').notNull(),
   userId: uuid('user_id').notNull(),
   completedAt: tz('completed_at').notNull().defaultNow(),
@@ -212,7 +173,6 @@ export const taskCompletions = pgTable('task_completions', {
 
 export const classLogs = pgTable('class_logs', {
   ...base,
-  ...tenant,
   disciplineId: uuid('discipline_id').notNull(),
   groupId: uuid('group_id'),
   classDate: date('class_date').notNull(),
@@ -224,7 +184,6 @@ export const classLogs = pgTable('class_logs', {
 
 export const classSessions = pgTable('class_sessions', {
   ...base,
-  ...tenant,
   slotId: uuid('slot_id').notNull(),
   sessionDate: date('session_date').notNull(),
   status: text('status').notNull().default('normal'),
@@ -239,7 +198,6 @@ export const classSessions = pgTable('class_sessions', {
 
 export const workGroups = pgTable('work_groups', {
   ...base,
-  ...tenant,
   sessionId: uuid('session_id').notNull(),
   name: text('name').notNull(),
   createdBy: uuid('created_by').notNull(),
@@ -247,7 +205,6 @@ export const workGroups = pgTable('work_groups', {
 
 export const workGroupMembers = pgTable('work_group_members', {
   ...base,
-  ...tenant,
   workGroupId: uuid('work_group_id').notNull(),
   sessionId: uuid('session_id').notNull(),
   studentId: uuid('student_id').notNull(),
@@ -256,7 +213,6 @@ export const workGroupMembers = pgTable('work_group_members', {
 
 export const materials = pgTable('materials', {
   ...base,
-  ...tenant,
   title: text('title').notNull(),
   url: text('url'),
   kind: text('kind').notNull(),
@@ -276,7 +232,6 @@ export const materials = pgTable('materials', {
 
 export const comments = pgTable('comments', {
   ...base,
-  ...tenant,
   targetType: text('target_type').notNull(),
   targetId: text('target_id').notNull(),
   userId: uuid('user_id').notNull(),
@@ -296,7 +251,6 @@ export const emailLoginCodes = pgTable('email_login_codes', {
 
 export const notifications = pgTable('notifications', {
   ...base,
-  ...tenant,
   userId: uuid('user_id').notNull(),
   kind: text('kind').notNull(),
   title: text('title').notNull(),
@@ -325,7 +279,6 @@ export const pushSubscriptions = pgTable('push_subscriptions', {
 
 export const announcements = pgTable('announcements', {
   ...base,
-  ...tenant,
   title: text('title').notNull(),
   body: text('body').notNull(),
   groupId: uuid('group_id'),
@@ -335,7 +288,6 @@ export const announcements = pgTable('announcements', {
 
 export const changeLog = pgTable('change_log', {
   ...base,
-  ...tenant,
   entityType: text('entity_type').notNull(),
   entityId: uuid('entity_id').notNull(),
   userId: uuid('user_id').notNull(),
@@ -346,7 +298,6 @@ export const changeLog = pgTable('change_log', {
 /** Revisão espaçada (spec 0016): marcas "revisado" por pessoa, disciplina, data da aula e etapa. */
 export const reviewMarks = pgTable('review_marks', {
   ...base,
-  ...tenant,
   userId: uuid('user_id').notNull(),
   disciplineId: uuid('discipline_id').notNull(),
   classDate: date('class_date').notNull(),
@@ -368,7 +319,6 @@ export const loginFailures = pgTable('login_failures', {
 // ---- Mural dos grupos (spec 0018) ----
 export const studyGroups = pgTable('study_groups', {
   ...base,
-  ...tenant,
   name: text('name').notNull(),
   disciplineId: uuid('discipline_id'),
   startsOn: date('starts_on').notNull(),
@@ -380,7 +330,6 @@ export const studyGroups = pgTable('study_groups', {
 
 export const studyGroupMembers = pgTable('study_group_members', {
   ...base,
-  ...tenant,
   studyGroupId: uuid('study_group_id').notNull(),
   studentId: uuid('student_id').notNull(),
   addedBy: uuid('added_by').notNull(),
@@ -388,7 +337,6 @@ export const studyGroupMembers = pgTable('study_group_members', {
 
 export const wallPosts = pgTable('wall_posts', {
   ...base,
-  ...tenant,
   spaceType: text('space_type').notNull(),
   spaceId: uuid('space_id').notNull(),
   parentId: uuid('parent_id'),
@@ -402,7 +350,6 @@ export const wallPosts = pgTable('wall_posts', {
 
 export const wallReports = pgTable('wall_reports', {
   ...base,
-  ...tenant,
   postId: uuid('post_id').notNull(),
   reporterId: uuid('reporter_id').notNull(),
   reason: text('reason').notNull(),
@@ -414,7 +361,6 @@ export const wallReports = pgTable('wall_reports', {
 
 export const wallMemberStates = pgTable('wall_member_states', {
   ...base,
-  ...tenant,
   userId: uuid('user_id').notNull(),
   spaceType: text('space_type').notNull(),
   spaceId: uuid('space_id').notNull(),

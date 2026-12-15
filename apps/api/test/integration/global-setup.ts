@@ -36,16 +36,6 @@ export default async function setup(project: TestProject) {
   const client = new pg.Client({ connectionString: url })
   await client.connect()
   const applied = await runMigrations(client, () => undefined)
-  // Papel com RLS, como na VPS (deploy/db-init/02-papel-rls.sql): os testes rodam com o isolamento por turma ligado.
-  await client.query(`
-    DO $$ BEGIN
-      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'turma_rls') THEN
-        CREATE ROLE turma_rls NOLOGIN NOSUPERUSER NOBYPASSRLS;
-      END IF;
-    END $$;
-    GRANT USAGE ON SCHEMA public TO turma_rls;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO turma_rls;
-    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO turma_rls;`)
   await client.end()
 
   const { db, pool } = createDb(url)

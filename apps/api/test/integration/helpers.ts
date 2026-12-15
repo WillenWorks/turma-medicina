@@ -2,19 +2,13 @@ import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { inject } from 'vitest'
 import { loadConfig } from '../../src/config'
 import { createContainer, type Container } from '../../src/container'
-import { TURMA_1_ID } from '../../src/lib/tenant-rules'
 import { classGroups, studentGroups, students, users } from '../../src/db/schema'
 import type { UserRow } from '../../src/repositories/types'
 import type { Role } from '@turma/shared'
 
-/**
- * Container da API ligado ao banco de teste, sem e-mail real nem push (chaves vazias no config do Vitest).
- * Roda com o isolamento por turma ligado (papel turma_rls), na turma 1 quando não há contexto (spec 0022).
- */
+/** Container da API ligado ao banco de teste, sem e-mail real nem push (chaves vazias no config do Vitest). */
 export function testContainer(): Container {
-  const c = createContainer({ ...loadConfig(), DATABASE_URL: inject('databaseUrl'), DATABASE_SSL: false })
-  c.pool.tenant = { rlsRole: 'turma_rls', fallbackCohortId: TURMA_1_ID }
-  return c
+  return createContainer({ ...loadConfig(), DATABASE_URL: inject('databaseUrl'), DATABASE_SSL: false })
 }
 
 let seq = 0

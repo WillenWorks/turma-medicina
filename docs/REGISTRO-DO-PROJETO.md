@@ -151,8 +151,7 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 43 | **Virada para a VPS começando do zero** (13/12/2026): só a lista de alunos foi copiada; o resto é recadastrado | Cortar o vínculo com Supabase e Render de uma vez; o uso real ainda era pequeno |
 | 44 | **Contatos de professores só institucionais** (14/12/2026): o cadastro guarda vários e-mails, mas a carga inicial e a orientação são só `@unifacvest.edu.br`; WhatsApp só se o professor divulgou à turma | Decisão do Willen; minimiza dado pessoal de terceiros (LGPD) |
 | 45 | **Homologação com "modo demonstração"** (15/12/2026): `DEMO_LOGIN_ENABLED` libera entrar sem e-mail no `dev.memorymed.cloud`; a API recusa subir com isso em `t1` | O dev só tem dados fictícios e não envia e-mail; a mesma imagem serve os dois ambientes, então a tela pergunta ao servidor (`GET /auth/options`) |
-| 46 | **Multi-tenant com `cohort_id` em toda tabela da turma** (spec 0022, 15/12/2026), turma 1 com UUID fixo, DEFAULT provisório | Migração só aditiva: o t1 vira a turma 1 sem mudar nenhuma linha e a API atual segue funcionando; o DEFAULT sai quando todas as escritas passarem a turma (fase 2b) |
-| 47 | **Isolamento por turma no banco (RLS)** em vez de filtrar `cohort_id` em cada consulta (spec 0022, fase 2b): turma pelo subdomínio → `AsyncLocalStorage` → `app.cohort_id` por conexão → papel `turma_rls` sem BYPASSRLS | Uma consulta esquecida não vaza (sem contexto não vê nada); ~2.500 linhas de repositórios ficaram como estavam; a API anterior (BYPASSRLS) segue funcionando com o banco novo, então a volta automática do deploy é segura |
+| 46 | **t1 fica isolado: é o único modelo exclusivo** (Willen, 15/12/2026). A plataforma multi-tenant (MemoryMed) é outro produto, na branch `plataforma`, e o t1 **não migra** para ela | Decisão do Willen. Os PRs 14 e 17 (multi-tenant) foram revertidos em `dev`, que volta a ser só a homologação do t1; o banco fictício do dev foi recriado (`zerar-banco-dev`) |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
 ---
@@ -258,10 +257,6 @@ Falta o Willen criar os segredos/variáveis no GitHub e rodar *VPS — manutenç
 depois ensaio da migração, **virada combinada** (redirecionar Vercel, manter Render só para o `.ics`), atualizar
 o aviso de privacidade e a Central de ajuda (dados no Brasil) e, após 30 dias, apagar o Supabase. Login root da
 VPS só fecha depois que o deploy do portal gundam deixar de usar root.
-
-**MemoryMed (plano aprovado em 15/12/2026):** dev ativo em `dev.memorymed.cloud` (dados fictícios); multi-tenant
-fases 2a e 2b prontas (spec 0022: `cohort_id` + RLS por turma, turma pelo subdomínio). Próximo: configuração por turma
-(hoje no `.env`), cadastro self-service, LGPD/backup diário e cobrança.
 
 **Técnicos (quando o uso pedir):**
 - **"Excluir minha conta"** pelo próprio site (LGPD; adiado pelo usuário em 08/12 — por ora o admin atende o pedido).
