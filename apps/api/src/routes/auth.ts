@@ -10,6 +10,7 @@ import {
   setPasswordRequest,
 } from '@turma/shared/schemas'
 import type { Container } from '../container'
+import { demoLoginAllowed } from '../lib/demo-rules'
 import { AppError } from '../lib/errors'
 import { parse } from '../lib/validate'
 import { requireSession, requireUser, SESSION_COOKIE, setSessionCookie } from '../plugins/auth'
@@ -62,8 +63,11 @@ export function authRoutes(app: FastifyInstance, c: Container) {
     return { revoked: await c.passwordManager.revokeOthers(user, session) }
   })
 
+  /** Opções da tela de entrada que dependem do servidor (a mesma imagem serve produção e homologação). */
+  app.get('/auth/options', async () => ({ demo_login: demoLoginAllowed(c.config) }))
+
   app.post('/auth/dev-login', async (request, reply) => {
-    if (c.config.NODE_ENV !== 'development' || !c.config.DEV_LOGIN_ENABLED) {
+    if (!demoLoginAllowed(c.config)) {
       throw new AppError('NOT_FOUND', 'Rota indisponível.')
     }
     const { email, name } = parse(devLoginRequest, request.body)
