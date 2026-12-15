@@ -17,26 +17,67 @@ function significantTokens(name: string): string[] {
     .filter((t) => t.length > 0 && !PARTICLES.has(t))
 }
 
+/** Concatena os tokens de r[start..end) — com e sem partículas ("MARIADACONCEICAO" e "MARIACONCEICAO"). */
+function runVariants(tokens: readonly string[], start: number, end: number): string[] {
+  const run = tokens.slice(start, end)
+  const full = run.join('')
+  const noParticles = run.filter((t) => !PARTICLES.has(t)).join('')
+  return full === noParticles ? [full] : [full, noParticles]
+}
+
 /**
- * O nome do Google costuma ser abreviado ("Willen Carneiro"). Aceitamos quando:
- * mesmo primeiro nome, pelo menos dois nomes, e todos aparecem no nome do relatório.
+ * Tenta casar os tokens do nome informado (g) com trechos contíguos e não sobrepostos do cadastro (r).
+ * Um trecho de g (um ou mais tokens juntos) casa com um trecho de r quando as letras, sem espaços, são iguais —
+ * assim "Mariaeduarda" casa com "MARIA EDUARDA" e vice-versa. O primeiro trecho tem de começar no primeiro nome.
+ * Tokens do cadastro que não forem usados são sobrenomes omitidos (aceitos).
+ */
+function alignTokens(g: readonly string[], r: readonly string[], gi: number, used: readonly boolean[]): boolean {
+  if (gi === g.length) {
+    return true
+  }
+  for (let ge = gi + 1; ge <= g.length; ge++) {
+    const piece = g.slice(gi, ge).join('')
+    const starts = gi === 0 ? [0] : r.map((_, i) => i)
+    for (const rs of starts) {
+      if (used[rs] || PARTICLES.has(r[rs] ?? '')) {
+        continue
+      }
+      for (let re = rs + 1; re <= r.length && !used[re - 1]; re++) {
+        if (PARTICLES.has(r[re - 1] ?? '')) {
+          continue
+        }
+        if (runVariants(r, rs, re).includes(piece)) {
+          const next = used.map((u, i) => u || (i >= rs && i < re))
+          if (alignTokens(g, r, ge, next)) {
+            return true
+          }
+        }
+      }
+    }
+  }
+  return false
+}
+
+/**
+ * O nome do Google costuma ser abreviado ("Willen Carneiro") e o tirado do e-mail junta nomes compostos
+ * ("Mariaeduarda Medeiros"). Aceitamos quando: pelo menos dois nomes, mesmo primeiro nome, e todos os nomes
+ * aparecem no nome do relatório — ignorando acentos, partículas e espaços entre nomes compostos.
+ * Sobrenomes do meio podem faltar. Ambiguidade entre alunos é tratada em findUniqueStudentMatch.
  */
 export function namesCompatible(googleName: string, rosterName: string): boolean {
   const g = significantTokens(googleName)
-  const r = significantTokens(rosterName)
+  const r = normalizeName(rosterName).split(' ').filter((t) => t.length > 0)
   if (g.length < 2 || r.length === 0) {
     return false
   }
-  if (g[0] !== r[0]) {
-    return false
-  }
-  const rest = new Set(r.slice(1))
-  return g.slice(1).every((t) => rest.has(t))
+  return alignTokens(g, r, 0, r.map(() => false))
 }
 
+const compact = (name: string): string => significantTokens(name).join('')
+
 export function findUniqueStudentMatch<T extends { nome: string }>(googleName: string, students: readonly T[]): T | null {
-  const target = normalizeName(googleName)
-  const exact = students.filter((s) => normalizeName(s.nome) === target)
+  const target = compact(googleName)
+  const exact = target ? students.filter((s) => compact(s.nome) === target) : []
   if (exact.length === 1) {
     return exact[0] ?? null
   }
