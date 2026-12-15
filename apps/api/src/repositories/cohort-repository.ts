@@ -1,0 +1,50 @@
+import { and, eq, inArray, isNull } from 'drizzle-orm'
+import type { Db } from '../db/client'
+import { cohorts } from '../db/schema'
+
+export interface CohortRow {
+  id: string
+  organizationId: string
+  name: string
+  slug: string
+  status: string
+}
+
+const LIVE_STATUSES = ['active', 'pilot']
+
+/** Turmas (tabela global). Leitura com cache curto: toda requisição resolve a turma pelo endereço. */
+export class DefaultCohortRepository {
+  private cache = new Map<string, { row: CohortRow | null; at: number }>()
+
+  constructor(
+    private readonly db: Db,
+    private readonly ttlMs = 60_000,
+  ) {}
+
+  async bySlug(slug: string): Promise<CohortRow | null> {
+    const hit = this.cache.get(slug)
+    if (hit && Date.now() - hit.at < this.ttlMs) {
+      return hit.row
+    }
+    const [r] = await this.db
+      .select({ id: cohorts.id, organizationId: cohorts.organizationId, name: cohorts.name, slug: cohorts.slug, status: cohorts.status })
+      .from(cohorts)
+      .where(and(eq(cohorts.slug, slug), isNull(cohorts.deletedAt)))
+    const row = r ?? null
+    this.cache.set(slug, { row, at: Date.now() })
+    return row
+  }
+
+  /** Turmas em uso (ativas ou em piloto): as rotinas em segundo plano rodam uma vez para cada. */
+  async listLive(): Promise<CohortRow[]> {
+    return this.db
+      .select({ id: cohorts.id, organizationId: cohorts.organizationId, name: cohorts.name, slug: cohorts.slug, status: cohorts.status })
+      .from(cohorts)
+      .where(and(inArray(cohorts.status, LIVE_STATUSES), isNull(cohorts.deletedAt)))
+      .orderBy(cohorts.createdAt)
+  }
+}
+
+export function isLiveCohort(c: CohortRow): boolean {
+  return LIVE_STATUSES.includes(c.status)
+}

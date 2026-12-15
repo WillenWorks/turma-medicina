@@ -1,3 +1,4 @@
+import { runDirect, type JobRunner } from '../lib/jobs'
 import { APP_TIMEZONE, KIND_CATEGORY, localDateInZone, resolvePreferences, type NotificationKind, type NotificationResponse, type PaginationData } from '@turma/shared'
 import type { CreateAnnouncementRequest } from '@turma/shared/schemas'
 import { AppError } from '../lib/errors'
@@ -181,12 +182,13 @@ export class NotificationManager {
 
   // ---- Processos em segundo plano ------------------------------------------------
 
-  start(): void {
-    this.timers.push(setInterval(() => void this.runEmailOutbox(), OUTBOX_INTERVAL_MS))
-    this.timers.push(setInterval(() => void this.runPushOutbox(), OUTBOX_INTERVAL_MS))
-    this.timers.push(setInterval(() => void this.runReminders(), REMINDER_INTERVAL_MS))
+  /** `run` executa cada rodada (na API: uma vez por turma, no contexto dela — spec 0022). */
+  start(run: JobRunner = runDirect): void {
+    this.timers.push(setInterval(() => void run(() => this.runEmailOutbox()), OUTBOX_INTERVAL_MS))
+    this.timers.push(setInterval(() => void run(() => this.runPushOutbox()), OUTBOX_INTERVAL_MS))
+    this.timers.push(setInterval(() => void run(() => this.runReminders()), REMINDER_INTERVAL_MS))
     for (const t of this.timers) t.unref()
-    void this.runReminders()
+    void run(() => this.runReminders())
   }
 
   stop(): void {

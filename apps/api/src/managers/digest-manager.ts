@@ -1,3 +1,4 @@
+import { runDirect, type JobRunner } from '../lib/jobs'
 import { addDays, APP_TIMEZONE, localDateInZone, localToUtc, resolvePreferences } from '@turma/shared'
 import { digestSummary, isDigestTime } from '../lib/channel-rules'
 import type { DefaultNotificationRepository } from '../repositories/notification-repository'
@@ -29,8 +30,9 @@ export class DigestManager {
     private readonly log: { error: (obj: unknown, msg: string) => void } = console,
   ) {}
 
-  start(): void {
-    this.timer = setInterval(() => void this.run(), RUN_INTERVAL_MS)
+  /** `run` executa cada rodada (na API: uma vez por turma, no contexto dela — spec 0022). */
+  start(runner: JobRunner = runDirect): void {
+    this.timer = setInterval(() => void runner(() => this.run()), RUN_INTERVAL_MS)
     this.timer.unref()
   }
 

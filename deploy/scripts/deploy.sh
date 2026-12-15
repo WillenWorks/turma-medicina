@@ -62,6 +62,10 @@ fi
 log "Migrações e seed"
 IMAGE_REF="$NEW_IMAGE" ./dc run --rm migrate || die "migração falhou: nada foi trocado (API e site continuam na versão anterior)"
 
+log "Papel com RLS da API (turma_rls)"
+./dc exec -T db psql -q -v ON_ERROR_STOP=1 -U postgres -d turma_medicina < db-init/02-papel-rls.sql \
+  || die "papel turma_rls falhou: nada foi trocado (API e site continuam na versão anterior)"
+
 log "Subindo a API nova"
 IMAGE_REF="$NEW_IMAGE" ./dc up -d --no-deps api >/dev/null
 if ! health; then

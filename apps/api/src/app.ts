@@ -7,6 +7,7 @@ import type { Container } from './container'
 import { keysToCamel, keysToSnake } from '@turma/shared'
 import { AppError } from './lib/errors'
 import { registerAuth } from './plugins/auth'
+import { registerCohort } from './plugins/cohort'
 import { academicRoutes } from './routes/academic'
 import { authRoutes } from './routes/auth'
 import { contentRoutes } from './routes/content'
@@ -61,6 +62,7 @@ export async function buildApp(c: Container) {
     })
   })
 
+  registerCohort(app, c)
   registerAuth(app, c)
   // Toca o banco: o monitor externo que chama /health mantém a API acordada e o Supabase sem pausar.
   app.get('/health', async () => {
