@@ -29,3 +29,11 @@ Chamada principal: pedido do piloto em `https://plataforma.memorymed.cloud/criar
 6. Conteúdo para busca: posts curtos ("como organizar a agenda da turma de Medicina", "modelo de agenda de tutoria/PBL").
 7. Medir: Plausible ou Umami próprio na VPS (sem cookies, dispensa banner) e o funil do Painel da plataforma.
 8. Remetente e contato próprios (`contato@memorymed.cloud`) antes de divulgar em escala.
+
+## Fotos
+Em `deploy/site/fotos/`, todas com a Unsplash License (uso comercial livre, sem custo; crédito opcional, mantido no
+rodapé). Nenhuma mostra marca de instituição; da foto da simulação foi cortada uma placa em inglês.
+- turma-conversando: Vitaly Gariev (unsplash.com/photos/wAgfqXpYqug)
+- aula-expositiva: Vitaly Gariev (6jmCztFHGQM) · simulacao-clinica: Navy Medicine (tz6R39IjUQE)
+- anatomia: Lucia Navarrete (y3tR4_mn6es) · estudo-no-app: Ilyuza Mingazova (HaTIYO87qWQ)
+Quando houver fotos reais de turmas do piloto (com autorização de imagem por escrito), trocar por elas.

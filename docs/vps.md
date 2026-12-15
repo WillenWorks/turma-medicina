@@ -134,4 +134,4 @@ Site estático em `deploy/site/` (HTML e CSS puros, sem JavaScript, sem cookies)
   apontar para a VPS; o `www` já é CNAME da raiz. A ação recusa publicar se o DNS não apontar para a VPS.
 - **Publicar ou atualizar:** *VPS — manutenção* → `publicar-site` (qualquer ambiente; o campo é ignorado), disparado
   pela branch que tem a versão desejada. Na primeira vez, emite o certificado de `memorymed.cloud` e `www`.
-- Mais orientações de conteúdo e marketing em `docs/memorymed-site.md`.
+- Fotos em `deploy/site/fotos` (Unsplash License, crédito no rodapé). Mais orientações de conteúdo e marketing em `docs/memorymed-site.md`.

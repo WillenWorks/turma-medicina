@@ -61,7 +61,7 @@
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--ivory); line-height: 1.6; -webkit-font-smoothing: antialiased; }
-    img { max-width: 100%; display: block; }
+    img { max-width: 100%; height: auto; display: block; }
     a { color: var(--emerald-700); }
     .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
     .skip { position: absolute; left: -999px; } .skip:focus { left: 16px; top: 16px; background: #fff; padding: 8px 12px; z-index: 10; }
@@ -85,13 +85,31 @@
 
     /* Hero */
     .hero { padding: 72px 0 56px; background: radial-gradient(900px 400px at 85% 0%, var(--teal-100), transparent 70%), var(--ivory); }
-    .hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 56px; align-items: center; }
+    .hero .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
     .eyebrow { display: inline-block; font-size: .82rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gold-700); background: var(--gold-100); padding: 5px 12px; border-radius: 999px; }
     h1 { font-size: clamp(2.2rem, 4.6vw, 3.5rem); line-height: 1.08; letter-spacing: -.025em; margin: 18px 0 18px; color: var(--emerald-950); }
     h1 em { font-style: normal; color: var(--teal-500); }
     .lead { font-size: 1.18rem; color: var(--muted); max-width: 34em; margin: 0 0 28px; }
     .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
     .fine { font-size: .9rem; color: var(--muted); margin-top: 14px; }
+
+    /* Foto do topo com o celular por cima */
+    .hero-art { position: relative; justify-self: center; width: 100%; max-width: 600px; padding: 0 0 80px 110px; }
+    .hero-art > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 24px; box-shadow: 0 24px 50px rgb(7 42 34 / .18); }
+    .hero-art .phone { position: absolute; left: 0; bottom: 0; width: 180px; padding: 8px; border-radius: 30px; transform: rotate(-3deg); }
+    .hero-art .screen { border-radius: 22px; }
+    .hero-art .screen .bar { padding: 14px 14px 10px; }
+    .hero-art .screen .body { padding: 10px; gap: 8px; }
+    .hero-art .card:nth-child(n+3) { display: none; }
+
+    /* Fotos da rotina */
+    .photos { grid-template-columns: repeat(3, 1fr); }
+    figure { margin: 0; }
+    figure img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); }
+    figcaption { margin-top: 12px; }
+    figcaption b { display: block; color: var(--emerald-900); font-size: 1.05rem; }
+    figcaption span { color: var(--muted); font-size: .96rem; }
+    .origin-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); margin-bottom: 16px; }
 
     /* Celular ilustrativo */
     .phone { justify-self: center; width: 300px; border-radius: 38px; background: var(--emerald-950); padding: 12px; box-shadow: 0 30px 60px rgb(7 42 34 / .25); }
@@ -183,6 +201,7 @@
       .hero .wrap { grid-template-columns: 1fr; }
       .g4, .plans { grid-template-columns: repeat(2, 1fr); }
       .g3 { grid-template-columns: 1fr 1fr; }
+      .photos { grid-template-columns: 1fr 1fr; }
       nav.links { display: none; }
       header.top .btn { white-space: nowrap; }
       header.top .btn { margin-left: auto; }
@@ -190,9 +209,11 @@
     @media (max-width: 620px) {
       section { padding: 56px 0; }
       .hero { padding-top: 40px; }
-      .g2, .g3, .g4, .plans, .vs { grid-template-columns: 1fr; }
+      .g2, .g3, .g4, .plans, .vs, .photos { grid-template-columns: 1fr; }
       .priv { columns: 1; }
       .phone { width: 270px; }
+      .hero-art { padding: 0; }
+      .hero-art .phone { position: relative; width: 170px; margin: -90px 0 0 12px; }
       .brand span.full { display: none; }
       header.top .btn-sm { padding: 7px 12px; font-size: .85rem; }
     }
@@ -229,6 +250,8 @@
         </div>
         <p class="fine">Sem cartão de crédito. Sem instalar nada da loja. Entrada pelo e-mail institucional.</p>
       </div>
+      <div class="hero-art">
+      <img src="fotos/turma-conversando.jpg" width="1100" height="825" alt="Estudantes conversando entre as aulas, sentados nas bancadas de um anfiteatro">
       <div class="phone" aria-hidden="true">
         <div class="screen">
           <div class="bar"><small>Hoje · terça</small><strong>Medicina · 3º período</strong></div>
@@ -239,6 +262,7 @@
             <div class="card"><b>Caso clínico · Tutoria 4</b><span>16 de 25 concluíram</span><div class="progress"><i></i></div></div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   </section>
@@ -272,7 +296,19 @@
     </div>
   </section>
 
-  <section id="recursos">
+  <section id="rotina">
+    <div class="wrap">
+      <h2>Do anfiteatro ao laboratório, a turma sabe onde precisa estar.</h2>
+      <p class="sub">Medicina não acontece numa sala só. O MemoryMed acompanha a turma em cada tipo de atividade do semestre.</p>
+      <div class="grid photos">
+        <figure><img src="fotos/aula-expositiva.jpg" width="900" height="675" loading="lazy" alt="Professor falando para estudantes sentados em mesas numa sala de aula ampla"><figcaption><b>Aula expositiva</b><span>O diário guarda o resumo da aula e o app sugere quando revisar.</span></figcaption></figure>
+        <figure><img src="fotos/simulacao-clinica.jpg" width="900" height="675" loading="lazy" alt="Estudantes praticando atendimento num simulador de paciente deitado em leito hospitalar"><figcaption><b>Simulação clínica</b><span>Práticas por subturma, cada aluno vê o horário e a sala do seu grupo.</span></figcaption></figure>
+        <figure><img src="fotos/anatomia.jpg" width="900" height="675" loading="lazy" alt="Dois estudantes estudando com um modelo de coluna e esqueleto num laboratório"><figcaption><b>Laboratório e tutoria</b><span>Materiais por disciplina e um mural para cada grupo de estudo.</span></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="recursos">
     <div class="wrap">
       <h2>Tudo o que o semestre pede.</h2>
       <p class="sub">Feito a partir da rotina real de uma turma de Medicina, e não adaptado de um app escolar genérico.</p>
@@ -356,9 +392,12 @@
         <h2>Nasceu dentro de uma turma de Medicina.</h2>
         <p class="sub" style="margin-bottom:0">O MemoryMed começou como o site de uma turma real, feito por um estudante que cansou de procurar a data da prova no grupo. A turma usa todos os dias desde 2026, e cada recurso aqui veio de um pedido dela. Agora a mesma base está aberta para outras turmas.</p>
       </div>
+      <div>
+      <img class="origin-img" src="fotos/estudo-no-app.jpg" width="900" height="675" loading="lazy" alt="Duas estudantes olhando juntas para a tela de um notebook">
       <div class="box">
         <h3 style="margin-top:0">O que o piloto pede em troca</h3>
         <p>Usar de verdade durante o semestre, responder a uma pesquisa curta no meio e no fim, e contar o que falta. As turmas do piloto ajudam a decidir o que vem a seguir.</p>
+      </div>
       </div>
     </div>
   </section>
@@ -391,6 +430,7 @@
 <footer>
   <div class="wrap">
     <span>© 2026 MemoryMed · A central da turma de Medicina</span>
+    <span>Fotos: Vitaly Gariev, Navy Medicine, Lucia Navarrete e Ilyuza Mingazova, via <a href="https://unsplash.com">Unsplash</a></span>
     <span><a href="https://plataforma.memorymed.cloud/privacidade">Privacidade</a> · <a href="https://plataforma.memorymed.cloud/criar-turma">Pedir para minha turma</a></span>
   </div>
 </footer>
