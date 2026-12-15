@@ -150,6 +150,8 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 42 | **Backup restic → Google Drive** (grátis) com teste de restauração mensal automático | Restrição de custo zero; restic cifra e desduplica; backup não testado não conta |
 | 43 | **Virada para a VPS começando do zero** (13/12/2026): só a lista de alunos foi copiada; o resto é recadastrado | Cortar o vínculo com Supabase e Render de uma vez; o uso real ainda era pequeno |
 | 44 | **Contatos de professores só institucionais** (14/12/2026): o cadastro guarda vários e-mails, mas a carga inicial e a orientação são só `@unifacvest.edu.br`; WhatsApp só se o professor divulgou à turma | Decisão do Willen; minimiza dado pessoal de terceiros (LGPD) |
+| 45 | **Homologação com "modo demonstração"** (15/12/2026): `DEMO_LOGIN_ENABLED` libera entrar sem e-mail no `dev.memorymed.cloud`; a API recusa subir com isso em `t1` | O dev só tem dados fictícios e não envia e-mail; a mesma imagem serve os dois ambientes, então a tela pergunta ao servidor (`GET /auth/options`) |
+| 46 | **Multi-tenant com `cohort_id` em toda tabela da turma** (spec 0022, 15/12/2026), turma 1 com UUID fixo, DEFAULT provisório | Migração só aditiva: o t1 vira a turma 1 sem mudar nenhuma linha e a API atual segue funcionando; o DEFAULT sai quando todas as escritas passarem a turma (fase 2b) |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
 ---
@@ -255,6 +257,10 @@ Falta o Willen criar os segredos/variáveis no GitHub e rodar *VPS — manutenç
 depois ensaio da migração, **virada combinada** (redirecionar Vercel, manter Render só para o `.ics`), atualizar
 o aviso de privacidade e a Central de ajuda (dados no Brasil) e, após 30 dias, apagar o Supabase. Login root da
 VPS só fecha depois que o deploy do portal gundam deixar de usar root.
+
+**MemoryMed (plano aprovado em 15/12/2026):** dev ativo em `dev.memorymed.cloud` (dados fictícios); multi-tenant
+fase 2a pronta (spec 0022). Próximo: 2b (turma por subdomínio + repositórios filtrando `cohort_id`), 2c (teste de
+isolamento), depois cadastro self-service, LGPD/backup diário e cobrança.
 
 **Técnicos (quando o uso pedir):**
 - **"Excluir minha conta"** pelo próprio site (LGPD; adiado pelo usuário em 08/12 — por ora o admin atende o pedido).
