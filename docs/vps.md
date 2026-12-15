@@ -7,8 +7,11 @@ um projeto Docker Compose por ambiente, Postgres próprio, nginx do host na bord
 |---|---|---|---|---|
 | Produção | https://t1.memorymed.cloud | `main` | `/srv/turma-medicina/prod` | `127.0.0.1:3401` |
 | Homologação | https://dev.memorymed.cloud (com senha) | `dev` | `/srv/turma-medicina/dev` | `127.0.0.1:3402` |
+| Plataforma (multi-tenant, testes) | https://plataforma.memorymed.cloud (com senha) | `plataforma` | `/srv/turma-medicina/plataforma` | `127.0.0.1:3403` |
 
-**Homologação só tem dados fictícios** (`deploy/demo/alunos-ficticios.csv`). Nunca restaurar dados reais no dev.
+**Homologação e plataforma só têm dados fictícios**. A plataforma publica por disparo manual (*Actions → Deploy*, ambiente
+`plataforma`): o disparo automático (`workflow_run`) só lê o `deploy.yml` do `main`, que não conhece a plataforma.
+ (`deploy/demo/alunos-ficticios.csv`). Nunca restaurar dados reais no dev.
 
 ## Fluxo
 1. Branch de trabalho → PR para `dev`. A **CI** roda em todo PR (tipos, testes, Postgres 18, build, `npm audit`,

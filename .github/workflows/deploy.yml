@@ -20,7 +20,7 @@ on:
       ambiente:
         description: Ambiente (republica o último commit do branch correspondente)
         type: choice
-        options: [dev, prod]
+        options: [dev, prod, plataforma]
         default: dev
 
 permissions:
@@ -53,11 +53,11 @@ jobs:
           set -eu
           if [ "$EVENT" = workflow_dispatch ]; then
             ambiente=$INPUT_ENV
-            branch=$([ "$ambiente" = prod ] && echo main || echo dev)
+            case "$ambiente" in prod) branch=main ;; *) branch=$ambiente ;; esac
             sha=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" "refs/heads/$branch" | cut -f1)
           else
             branch=$RUN_BRANCH; sha=$RUN_SHA
-            ambiente=$([ "$branch" = main ] && echo prod || echo dev)
+            case "$branch" in main) ambiente=prod ;; *) ambiente=$branch ;; esac
           fi
           [ -n "$sha" ] || { echo "::error::commit não encontrado"; exit 1; }
           repo=$(echo "ghcr.io/${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
@@ -97,8 +97,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
-      name: ${{ needs.imagem.outputs.ambiente == 'prod' && 'production' || 'dev' }}
-      url: ${{ needs.imagem.outputs.ambiente == 'prod' && 'https://t1.memorymed.cloud' || 'https://dev.memorymed.cloud' }}
+      name: ${{ needs.imagem.outputs.ambiente == 'prod' && 'production' || needs.imagem.outputs.ambiente }}
+      url: ${{ needs.imagem.outputs.ambiente == 'prod' && 'https://t1.memorymed.cloud' || format('https://{0}.memorymed.cloud', needs.imagem.outputs.ambiente) }}
     concurrency:
       group: deploy-vps-${{ needs.imagem.outputs.ambiente }}
       cancel-in-progress: false
@@ -142,13 +142,13 @@ jobs:
              && /srv/turma-medicina/$AMBIENTE/scripts/deploy.sh '$AMBIENTE' '$IMAGE'; s=\$?; docker logout ghcr.io >/dev/null; exit \$s"
       - name: Conferir de fora
         run: |
-          url=$([ "$AMBIENTE" = prod ] && echo https://t1.memorymed.cloud || echo https://dev.memorymed.cloud)
+          url=$([ "$AMBIENTE" = prod ] && echo https://t1.memorymed.cloud || echo "https://$AMBIENTE.memorymed.cloud")
           if [ "$AMBIENTE" = prod ]; then
             curl -fsS --retry 5 --retry-delay 3 "$url/api/health"
           else
             # dev tem senha no nginx: 401 de fora já prova que o nginx e o certificado respondem.
             code=$(curl -s -o /dev/null -w '%{http_code}' "$url/")
-            [ "$code" = 401 ] || { echo "::error::esperado 401 do dev, veio $code"; exit 1; }
+            [ "$code" = 401 ] || { echo "::error::esperado 401 de $AMBIENTE, veio $code"; exit 1; }
           fi
       - name: Limpar a chave
         if: always()

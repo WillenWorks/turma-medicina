@@ -26,7 +26,7 @@ export const GLOBAL_TABLES = [
 export const RESERVED_SLUGS = new Set([
   'www', 'api', 'app', 'admin', 'dev', 'hml', 'staging', 'test', 'teste', 'demo', 'mail', 'email', 'smtp', 'ftp',
   'static', 'cdn', 'assets', 'status', 'blog', 'ajuda', 'help', 'suporte', 'support', 'login', 'cadastro', 'signup',
-  'memorymed',
+  'memorymed', 'plataforma',
 ])
 
 const SLUG_RE = /^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/

@@ -8,7 +8,7 @@
 #   configurar-ambiente ENV  pastas, .env e db.env, vhost nginx + certificado, senha do dev, logrotate
 #   configurar-backup        restic + rclone (Google Drive), timers diário e mensal (teste de restauração)
 #   backup-agora | testar-restauracao
-#   alunos-ficticios         importa deploy/demo/alunos-ficticios.csv no DEV (nunca na produção)
+#   alunos-ficticios [ENV]   importa deploy/demo/alunos-ficticios.csv no dev (padrão) ou na plataforma (nunca na produção)
 #   endurecer-ssh            PermitRootLogin no + só chave. NÃO rodar antes de o portal deixar de usar root.
 #
 # NÃO faz: virada de DNS/produção, desligar o portal, mexer na configuração do portal.
@@ -24,8 +24,8 @@ log() { printf '\n==> %s\n' "$*"; }
 die() { printf '✖ %s\n' "$*" >&2; exit 1; }
 segredo() { [ -s "$SEGREDOS/$1" ] && cat "$SEGREDOS/$1"; }
 
-dominio() { case "$1" in prod) echo t1.memorymed.cloud ;; dev) echo dev.memorymed.cloud ;; *) die "ambiente inválido: $1" ;; esac; }
-porta()   { case "$1" in prod) echo 3401 ;; dev) echo 3402 ;; esac; }
+dominio() { case "$1" in prod) echo t1.memorymed.cloud ;; dev) echo dev.memorymed.cloud ;; plataforma) echo plataforma.memorymed.cloud ;; *) die "ambiente inválido: $1" ;; esac; }
+porta()   { case "$1" in prod) echo 3401 ;; dev) echo 3402 ;; plataforma) echo 3403 ;; esac; }
 
 # Recarrega o nginx e confirma que os workers foram trocados. Em 13/12 o `systemctl reload nginx` desta VPS
 # terminava sem erro mas não recarregava (workers de 11/12); o HUP no MainPID é o que o reload faria.
@@ -201,7 +201,7 @@ configurar_ambiente() {
   install -d -m 755 -o deploy -g deploy "$dir" "$dir/web" "$dir/web/releases" "$dir/demo"
   install -d -m 700 -o deploy -g deploy "$dir/backups"
   cp -r "$AQUI/compose.yml" "$AQUI/dc" "$AQUI/db-init" "$AQUI/scripts" "$dir/"
-  [ "$env" = dev ] && cp "$AQUI/demo/alunos-ficticios.csv" "$dir/demo/"
+  [ "$env" != prod ] && cp "$AQUI/demo/alunos-ficticios.csv" "$dir/demo/"
   if [ ! -e "$dir/web/current" ]; then
     install -d -m 755 "$dir/web/releases/aguardando"
     printf '<!doctype html><meta charset="utf-8"><title>Em preparação</title><p>Site em preparação.</p>\n' > "$dir/web/releases/aguardando/index.html"
@@ -214,7 +214,7 @@ configurar_ambiente() {
   elif [ ! -f "$dir/.env" ]; then
     die "segredo API_ENV vazio e $dir/.env não existe"
   fi
-  if [ "$env" = dev ] && grep -q '^ADMIN_EMAILS=.*,' "$dir/.env"; then echo "! dev: confira se ADMIN_EMAILS tem só quem testa"; fi
+  if [ "$env" != prod ] && grep -q '^ADMIN_EMAILS=.*,' "$dir/.env"; then echo "! dev: confira se ADMIN_EMAILS tem só quem testa"; fi
 
   log "db.env (senhas geradas aqui na primeira vez; ficam só na VPS e no backup cifrado)"
   if [ ! -f "$dir/db.env" ]; then
@@ -257,8 +257,8 @@ NGINX
     certbot certonly --webroot -w /var/www/certbot -d "$dom" --non-interactive --agree-tos "${reg[@]}"
   fi
 
-  if [ "$env" = dev ]; then
-    log "Senha do nginx no dev (segredos DEV_BASIC_AUTH_USER / DEV_BASIC_AUTH_PASSWORD)"
+  if [ "$env" != prod ]; then
+    log "Senha do nginx no $env (segredos DEV_BASIC_AUTH_USER / DEV_BASIC_AUTH_PASSWORD, a mesma do dev)"
     local u p
     u=$(segredo dev_basic_user) || die "segredo DEV_BASIC_AUTH_USER vazio"
     p=$(segredo dev_basic_password) || die "segredo DEV_BASIC_AUTH_PASSWORD vazio"
@@ -270,7 +270,7 @@ NGINX
   "$AQUI/scripts/render-nginx.sh" "$env" "$dom" "$port" "$AQUI/nginx/turma-site.conf.template" > "$site"
   ln -sfn "$site" "/etc/nginx/sites-enabled/turma-$env.conf"
   recarregar_nginx
-  echo "Pronto: https://$dom (o site aparece no próximo deploy do branch $( [ "$env" = prod ] && echo main || echo dev ))"
+  echo "Pronto: https://$dom (o site aparece no próximo deploy do branch $(case "$env" in prod) echo main ;; *) echo "$env" ;; esac))"
 }
 
 configurar_backup() {
@@ -330,8 +330,9 @@ case "$ACAO" in
     echo "  linhas no CSV (sem o cabeçalho): $(( $(grep -c . "$arq") - 1 ))"
     sudo -u deploy ./dc run --rm -v "$arq:/import/alunos.csv:ro" migrate node apps/api/dist/import-students.js /import/alunos.csv ;;
   alunos-ficticios)
-    cd "$BASE/dev" || die "dev não configurado"
-    sudo -u deploy ./dc run --rm -v "$BASE/dev/demo:/demo:ro" migrate node apps/api/dist/import-students.js /demo/alunos-ficticios.csv ;;
+    alvo=${ALVO:-dev}; [ "$alvo" != prod ] || die "alunos fictícios nunca na produção"
+    cd "$BASE/$alvo" || die "$alvo não configurado"
+    sudo -u deploy ./dc run --rm -v "$BASE/$alvo/demo:/demo:ro" migrate node apps/api/dist/import-students.js /demo/alunos-ficticios.csv ;;
   endurecer-ssh) endurecer_ssh ;;
   reiniciar-nginx)
     # Só quando o reload não basta (ex.: mudou a chave de uma zona limit_req). Derruba as conexões por ~1 s em todos os sites.
@@ -339,7 +340,7 @@ case "$ACAO" in
     systemctl restart nginx
     sleep 2
     systemctl is-active nginx
-    for h in anaheimhub.com api.patanet.app.br app.patanet.app.br t1.memorymed.cloud dev.memorymed.cloud; do
+    for h in anaheimhub.com api.patanet.app.br app.patanet.app.br t1.memorymed.cloud dev.memorymed.cloud plataforma.memorymed.cloud; do
       printf '  %-22s http %s\n' "$h" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: $h" http://127.0.0.1/)"
     done ;;
   *) die "ação desconhecida: $ACAO" ;;

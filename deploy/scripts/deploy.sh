@@ -8,7 +8,7 @@ set -eu
 
 ENV_NAME=${1:?uso: deploy.sh <prod|dev> <imagem:tag>}
 NEW_IMAGE=${2:?uso: deploy.sh <prod|dev> <imagem:tag>}
-case "$ENV_NAME" in prod|dev) ;; *) echo "ambiente inválido: $ENV_NAME" >&2; exit 2 ;; esac
+case "$ENV_NAME" in prod|dev|plataforma) ;; *) echo "ambiente inválido: $ENV_NAME" >&2; exit 2 ;; esac
 BASE=/srv/turma-medicina/$ENV_NAME
 cd "$BASE"
 
