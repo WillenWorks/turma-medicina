@@ -41,6 +41,11 @@ const schema = z.object({
     .string()
     .default('false')
     .transform((v) => v === 'true'),
+  /** Multi-tenant (spec 0022): <slug>.TENANT_BASE_DOMAIN escolhe a turma; outros endereços usam DEFAULT_COHORT_SLUG. */
+  TENANT_BASE_DOMAIN: z.string().default('memorymed.cloud'),
+  DEFAULT_COHORT_SLUG: z.string().default('t1'),
+  /** Papel sem BYPASSRLS que a API assume em cada conexão (VPS: turma_rls). Vazio = sem RLS (só no computador). */
+  DB_RLS_ROLE: z.string().default(''),
   GOOGLE_CLIENT_ID: z.string().default(''),
   /** Preferido: API HTTPS do Brevo (portas SMTP costumam ser bloqueadas em hospedagem gratuita). */
   BREVO_API_KEY: z.string().default(''),

@@ -84,6 +84,14 @@ cd /srv/turma-medicina/prod
 ./dc exec db psql -U postgres -d turma_medicina   # SQL (só pela VPS; o Postgres não tem porta aberta)
 ```
 Não há porta do Postgres aberta, nem em 127.0.0.1: para SQL, entre por SSH e use o `./dc exec` acima.
+Como `postgres` (superusuário) você vê todas as turmas. Para ver como a API vê uma turma:
+`SET ROLE turma_rls; SELECT set_config('app.cohort_id', '<id da turma>', false);`.
+
+## Multi-tenant (spec 0022)
+Cada dado tem `cohort_id`; a API assume o papel `turma_rls` (sem BYPASSRLS, criado por `db-init/02-papel-rls.sql`, que o
+`deploy.sh` roda a cada deploy) e só enxerga a turma do endereço (`t1.memorymed.cloud` → turma `t1`; `dev` e IP → turma
+padrão `t1`). Sem o papel, a API nova não sobe e o deploy volta sozinho. Depois de uma restauração (`restaurar-producao.sh`),
+rode um deploy para reaplicar as permissões do papel.
 
 ## Segurança (resumo)
 - Firewall da Hostinger (22/80/443/ICMP) + `ufw` com as mesmas portas. Docker só publica em `127.0.0.1`.

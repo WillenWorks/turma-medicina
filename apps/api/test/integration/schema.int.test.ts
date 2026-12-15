@@ -82,6 +82,8 @@ describe('multi-tenant (spec 0022)', () => {
         INSERT INTO cohorts (organization_id, name, slug) VALUES (${org.rows[0]!.id}::uuid, 'Turma teste', 'turma-teste') RETURNING id`)
       const other = coh.rows[0]!.id
       for (const cohort of [TURMA_1_ID, other]) {
+        // Com RLS, cada turma só grava no próprio contexto.
+        await tx.execute(sql`SELECT set_config('app.cohort_id', ${cohort}, true)`)
         await tx.execute(sql`INSERT INTO students (cohort_id, codigo, nome, nome_normalizado) VALUES (${cohort}::uuid, 'X-1', 'A', 'a')`)
         await tx.execute(sql`INSERT INTO terms (cohort_id, label, period_number, starts_on) VALUES (${cohort}::uuid, 'X-T', 1, '2030-01-01')`)
         await tx.execute(sql`INSERT INTO professors (cohort_id, name) VALUES (${cohort}::uuid, 'Prof. X')`)

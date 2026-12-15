@@ -8,6 +8,8 @@ export interface UserRow {
   avatarUrl: string | null
   role: Role
   studentId: string | null
+  /** Turma da conta (spec 0022). Opcional só para os testes de regras que montam UserRow à mão. */
+  cohortId?: string
   /** JSON cru guardado (só o que a pessoa mudou); ler com resolvePreferences. */
   preferences?: Record<string, unknown>
 }

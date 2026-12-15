@@ -28,7 +28,8 @@ export function registerAuth(app: FastifyInstance, c: Container) {
     }
     const session = await c.sessions.lookup(token)
     const user = session ? await c.users.byId(session.userId) : null
-    if (!session || !user) {
+    // Conta de outra turma não vale neste endereço (com RLS ela nem aparece; aqui é a segunda trava).
+    if (!session || !user || (user.cohortId && request.cohort && user.cohortId !== request.cohort.id)) {
       return
     }
     request.user = user

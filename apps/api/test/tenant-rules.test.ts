@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cohortSlugFromHost, GLOBAL_TABLES, slugify, TENANT_TABLES, validateSlug } from '../src/lib/tenant-rules'
+import { cohortSlugFromHost, GLOBAL_TABLES, pickCohortSlug, rlsDecision, slugify, TENANT_TABLES, validateSlug } from '../src/lib/tenant-rules'
 
 describe('slug de turma', () => {
   it('aceita minúsculas, números e hífen no meio', () => {
@@ -45,5 +45,26 @@ describe('classificação das tabelas', () => {
     const g = new Set<string>(GLOBAL_TABLES)
     expect(TENANT_TABLES.filter((t) => g.has(t))).toEqual([])
     expect(new Set(TENANT_TABLES).size).toBe(TENANT_TABLES.length)
+  })
+})
+
+describe('turma da requisição', () => {
+  it('subdomínio de turma vence; o resto usa a turma padrão', () => {
+    expect(pickCohortSlug('t2.memorymed.cloud', 'memorymed.cloud', 't1')).toBe('t2')
+    expect(pickCohortSlug('dev.memorymed.cloud', 'memorymed.cloud', 't1')).toBe('t1')
+    expect(pickCohortSlug('127.0.0.1:3402', 'memorymed.cloud', 't1')).toBe('t1')
+  })
+})
+
+describe('isolamento no banco (RLS)', () => {
+  it('usa o papel configurado', () => {
+    expect(rlsDecision({ NODE_ENV: 'production', DB_RLS_ROLE: 'turma_rls' })).toEqual({ role: 'turma_rls' })
+  })
+  it('em produção, vazio é erro; off desliga de propósito', () => {
+    expect(rlsDecision({ NODE_ENV: 'production', DB_RLS_ROLE: '' })).toMatchObject({ role: null, problem: expect.any(String) })
+    expect(rlsDecision({ NODE_ENV: 'production', DB_RLS_ROLE: 'off' })).toEqual({ role: null, problem: null })
+  })
+  it('no computador, vazio só desliga', () => {
+    expect(rlsDecision({ NODE_ENV: 'development', DB_RLS_ROLE: '' })).toEqual({ role: null, problem: null })
   })
 })
