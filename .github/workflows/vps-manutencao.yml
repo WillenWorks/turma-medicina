@@ -28,6 +28,7 @@ on:
           - endurecer-ssh
           - reiniciar-nginx
           - importar-alunos
+          - ativar-turma
         default: diagnostico
       ambiente:
         description: Ambiente (configurar-ambiente)
@@ -39,7 +40,7 @@ on:
         type: boolean
         default: false
       confirmacao:
-        description: endurecer-ssh — digite "sim" só depois que o deploy do portal deixar de usar root
+        description: endurecer-ssh — "sim" só depois que o portal deixar de usar root; ativar-turma — o slug da turma aprovada
         type: string
         default: ''
 
@@ -135,6 +136,10 @@ jobs:
         run: |
           set -eu
           [ "$ACAO" != endurecer-ssh ] || [ "$CONFIRMO" = sim ] || { echo "::error::endurecer-ssh exige confirmacao=sim"; exit 1; }
+          if [ "$ACAO" = ativar-turma ]; then
+            [ "$AMBIENTE" = plataforma ] || { echo "::error::ativar-turma é só da plataforma"; exit 1; }
+            printf '%s' "$CONFIRMO" | grep -Eqx '[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?' || { echo "::error::confirmacao precisa ser o slug da turma"; exit 1; }
+          fi
           # Pacote (scripts + segredos) numa pasta 700 que some ao final, aconteça o que acontecer.
           tar -C pacote -czf - . | ssh -i ~/.ssh/chave -p "$VPS_PORT" "$SSH_USER@$VPS_HOST" \
             "set -e; d=\$(mktemp -d); trap 'rm -rf \"\$d\"' EXIT; tar -C \"\$d\" -xzf -; \

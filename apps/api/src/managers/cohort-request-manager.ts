@@ -131,11 +131,13 @@ export class CohortRequestManager {
     const code = this.deps.generateCode?.() ?? randomCode()
     const id = randomUUID()
     await this.deps.repo.insert({ ...input, id, codeHash: this.hash(id, code), codeExpiresAt: new Date(now.getTime() + CODE_TTL_MS) })
-    await this.deps.mailer.send(
+    const sending = this.deps.mailer.send(
       input.email,
       `${code} é o código para confirmar o pedido da turma — MemoryMed`,
       `Seu código para confirmar o pedido da turma "${input.cohortName}" é: ${code}\n\nEle vale por 10 minutos. Se não foi você que pediu, ignore este e-mail.`,
     )
+    // Ambiente de testes (sem e-mail configurado): o código vai na resposta e a falha de envio não impede o teste.
+    await (this.deps.exposeCode ? sending.catch(() => undefined) : sending)
     return this.deps.exposeCode ? { id, demoCode: code } : { id }
   }
 

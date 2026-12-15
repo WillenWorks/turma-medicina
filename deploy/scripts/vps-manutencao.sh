@@ -9,6 +9,7 @@
 #   configurar-backup        restic + rclone (Google Drive), timers diário e mensal (teste de restauração)
 #   backup-agora | testar-restauracao
 #   alunos-ficticios [ENV]   importa deploy/demo/alunos-ficticios.csv no dev (padrão) ou na plataforma (nunca na produção)
+#   ativar-turma SLUG        plataforma: põe <slug>.plataforma.memorymed.cloud no vhost e no certificado (spec 0023)
 #   endurecer-ssh            PermitRootLogin no + só chave. NÃO rodar antes de o portal deixar de usar root.
 #
 # NÃO faz: virada de DNS/produção, desligar o portal, mexer na configuração do portal.
@@ -267,10 +268,43 @@ NGINX
   fi
 
   log "Vhost do nginx"
-  "$AQUI/scripts/render-nginx.sh" "$env" "$dom" "$port" "$AQUI/nginx/turma-site.conf.template" > "$site"
+  SERVER_NAMES=$(nomes_servidor "$env") "$AQUI/scripts/render-nginx.sh" "$env" "$dom" "$port" "$AQUI/nginx/turma-site.conf.template" > "$site"
   ln -sfn "$site" "/etc/nginx/sites-enabled/turma-$env.conf"
   recarregar_nginx
   echo "Pronto: https://$dom (o site aparece no próximo deploy do branch $(case "$env" in prod) echo main ;; *) echo "$env" ;; esac))"
+}
+
+# Domínio do ambiente + turmas ativadas na plataforma (uma por linha em $BASE/<env>/turmas.txt).
+nomes_servidor() {
+  local env=$1 dom; dom=$(dominio "$env")
+  printf '%s' "$dom"
+  [ -f "$BASE/$env/turmas.txt" ] && sed "s/\$/.$dom/" "$BASE/$env/turmas.txt" | tr '\n' ' ' | sed 's/^/ /; s/ $//'
+  return 0
+}
+
+# Turma aprovada na plataforma (spec 0023): o DNS curinga *.plataforma.memorymed.cloud já aponta para a VPS;
+# falta o nome no vhost e no certificado (HTTP-01, grátis; o certificado da plataforma é expandido).
+ativar_turma() {
+  local env=plataforma slug=$1 dom port dir site nome
+  [[ "$slug" =~ ^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$ ]] || die "slug inválido: $slug"
+  dom=$(dominio "$env"); port=$(porta "$env"); dir=$BASE/$env; site=/etc/nginx/sites-available/turma-$env.conf
+  [ -f "$dir/.env" ] || die "plataforma não configurada"
+  nome="$slug.$dom"
+  getent ahostsv4 "$nome" >/dev/null || die "o DNS de $nome não resolve (falta o registro curinga *.$dom)"
+  log "Vhost com $nome"
+  touch "$dir/turmas.txt"
+  grep -qx "$slug" "$dir/turmas.txt" || echo "$slug" >> "$dir/turmas.txt"
+  chown deploy:deploy "$dir/turmas.txt"
+  SERVER_NAMES=$(nomes_servidor "$env") "$AQUI/scripts/render-nginx.sh" "$env" "$dom" "$port" "$AQUI/nginx/turma-site.conf.template" > "$site"
+  recarregar_nginx
+  log "Certificado de $dom com as turmas"
+  local args=() n email=${CERTBOT_EMAIL:-} reg
+  for n in $(nomes_servidor "$env"); do args+=(-d "$n"); done
+  if [ -n "$email" ]; then reg=(--email "$email"); else reg=(--register-unsafely-without-email); fi
+  certbot certonly --webroot -w /var/www/certbot --cert-name "$dom" --expand "${args[@]}" --non-interactive --agree-tos "${reg[@]}"
+  recarregar_nginx
+  printf '  %s → http %s\n' "$nome" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --resolve "$nome:443:127.0.0.1" "https://$nome/")"
+  echo "Pronto: https://$nome"
 }
 
 configurar_backup() {
@@ -333,6 +367,7 @@ case "$ACAO" in
     alvo=${ALVO:-dev}; [ "$alvo" != prod ] || die "alunos fictícios nunca na produção"
     cd "$BASE/$alvo" || die "$alvo não configurado"
     sudo -u deploy ./dc run --rm -v "$BASE/$alvo/demo:/demo:ro" migrate node apps/api/dist/import-students.js /demo/alunos-ficticios.csv ;;
+  ativar-turma) ativar_turma "${CONFIRMO_PORTAL_SEM_ROOT:?informe o slug da turma em confirmacao}" ;;
   endurecer-ssh) endurecer_ssh ;;
   reiniciar-nginx)
     # Só quando o reload não basta (ex.: mudou a chave de uma zona limit_req). Derruba as conexões por ~1 s em todos os sites.

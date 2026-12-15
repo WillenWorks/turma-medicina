@@ -11,6 +11,13 @@ um projeto Docker Compose por ambiente, Postgres próprio, nginx do host na bord
 
 **Homologação e plataforma só têm dados fictícios**. A plataforma publica por disparo manual (*Actions → Deploy*, ambiente
 `plataforma`): o disparo automático (`workflow_run`) só lê o `deploy.yml` do `main`, que não conhece a plataforma.
+
+**Turmas da plataforma (spec 0023).** No `API_ENV` do Environment `plataforma`: `TENANT_BASE_DOMAIN=plataforma.memorymed.cloud`,
+`COHORT_SIGNUP_ENABLED=true` e `PLATFORM_ADMIN_EMAILS` (quem aprova). O líder pede a turma em
+`https://plataforma.memorymed.cloud/criar-turma`; quem aprova vê a fila em *Mais → Pedidos de turma*. Depois de aprovar,
+rodar *VPS — manutenção* (ref `plataforma`) com `acao=ativar-turma`, `ambiente=plataforma` e `confirmacao=<slug>`: põe
+`<slug>.plataforma.memorymed.cloud` no vhost e expande o certificado (HTTP-01, sem custo). O DNS é o registro curinga
+`*.plataforma.memorymed.cloud` → VPS. As turmas ativadas ficam em `/srv/turma-medicina/plataforma/turmas.txt`.
  (`deploy/demo/alunos-ficticios.csv`). Nunca restaurar dados reais no dev.
 
 ## Fluxo

@@ -29,6 +29,8 @@ import { PublicLayout } from './pages/PublicLayout'
 import { WallPage } from './pages/WallPage'
 import { WallReportsPage } from './pages/WallReportsPage'
 import { WallsPage } from './pages/WallsPage'
+import { CreateCohortPage } from './pages/CreateCohortPage'
+import { PlatformRequestsPage } from './pages/PlatformRequestsPage'
 
 /** Abrem com ou sem login (link na tela de entrada). */
 const PUBLIC_PAGES: Record<string, () => React.JSX.Element> = { '/ajuda': HelpPage, '/privacidade': PrivacyPage }
@@ -37,7 +39,10 @@ export function App() {
   const me = useMe()
   useAppearanceSync()
 
-  const PublicPage = PUBLIC_PAGES[window.location.pathname.replace(/\/+$/, '')]
+  const path = window.location.pathname.replace(/\/+$/, '')
+  // Cadastro de turma (spec 0023): página própria da plataforma, sem a moldura da turma.
+  if (path === '/criar-turma') return <CreateCohortPage />
+  const PublicPage = PUBLIC_PAGES[path]
   if (PublicPage) {
     return (
       <PublicLayout>
@@ -88,6 +93,7 @@ export function App() {
           <Route path="grupos/mural" element={<WallPage />} />
           <Route path="turma/divisoes" element={<DivisionsPage />} />
           <Route path="admin/denuncias" element={<WallReportsPage />} />
+          <Route path="plataforma/pedidos" element={<PlatformRequestsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

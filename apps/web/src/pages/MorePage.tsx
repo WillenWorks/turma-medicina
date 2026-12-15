@@ -1,4 +1,4 @@
-import { CalendarCog, CircleHelp, ContactRound, Layers, LogOut, MessagesSquare, Settings, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
+import { Building2, CalendarCog, CircleHelp, ContactRound, Layers, LogOut, MessagesSquare, Settings, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ROLE_LABELS, canPublish } from '@turma/shared'
@@ -8,11 +8,13 @@ import { InstallApp } from '../components/InstallApp'
 import { SupportButton } from '../components/SupportNotice'
 import { api } from '../lib/api'
 import { clearOfflineData } from '../lib/offline-cache'
+import { usePlatformAdmin } from './PlatformRequestsPage'
 
 export function MorePage() {
   const { data: me } = useMe()
   const refresh = useRefreshMe()
   const qc = useQueryClient()
+  const platformAdmin = usePlatformAdmin()
   if (!me) return null
 
   async function logout() {
@@ -68,6 +70,12 @@ export function MorePage() {
       </a>
 
       <SupportButton className="mx-auto flex items-center gap-2 text-sm text-ink-muted hover:text-brand" />
+
+      {platformAdmin && (
+        <Link to="/plataforma/pedidos" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-brand">
+          <Building2 size={20} aria-hidden /> Pedidos de turma (plataforma)
+        </Link>
+      )}
 
       {me.user.role === 'admin' && (
         <Link to="/admin" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-brand">
