@@ -1,3 +1,6 @@
+import { forCohort } from '../lib/cohort-url'
+import { mailLabel } from '../lib/cohort-policy'
+import { currentPolicy } from '../lib/tenant-context'
 import { runDirect, type JobRunner } from '../lib/jobs'
 import { addDays, APP_TIMEZONE, localDateInZone, localToUtc, resolvePreferences } from '@turma/shared'
 import { digestSummary, isDigestTime } from '../lib/channel-rules'
@@ -78,7 +81,8 @@ export class DigestManager {
 
     // Avisos guardados para o resumo são e-mails: saem por e-mail mesmo se o resumo de amanhã for só push.
     if ((wantsTomorrow && prefs.digest.email) || held.length > 0) {
-      await this.mailer.send(candidate.email, `Resumo — Medicina 2026–2032`, textBody(summary, this.siteUrl), htmlBody(summary, this.siteUrl))
+      const site = forCohort(this.siteUrl)
+      await this.mailer.send(candidate.email, `Resumo — ${mailLabel(currentPolicy())}`, textBody(summary, site), htmlBody(summary, site))
       await this.repo.markDigested(held.map((h) => h.id))
     }
     if (wantsTomorrow && prefs.digest.push) {

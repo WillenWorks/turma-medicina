@@ -1,3 +1,7 @@
+import { escapeHtml } from '../lib/html'
+import { forCohort } from '../lib/cohort-url'
+import { mailLabel } from '../lib/cohort-policy'
+import { currentPolicy } from '../lib/tenant-context'
 import { runDirect, type JobRunner } from '../lib/jobs'
 import { APP_TIMEZONE, KIND_CATEGORY, localDateInZone, resolvePreferences, type NotificationKind, type NotificationResponse, type PaginationData } from '@turma/shared'
 import type { CreateAnnouncementRequest } from '@turma/shared/schemas'
@@ -202,11 +206,12 @@ export class NotificationManager {
     let sent = 0
     try {
       for (const n of await this.repo.pendingEmails(EMAIL_BATCH)) {
-        const link = n.link ? `${this.siteUrl}${n.link}` : this.siteUrl
+        const site = forCohort(this.siteUrl)
+        const link = n.link ? `${site}${n.link}` : site
         try {
           await this.mailer.send(
             n.email,
-            `${n.title} — Medicina 2026–2032`,
+            `${n.title} — ${mailLabel(currentPolicy())}`,
             `${n.title}\n\n${n.body ?? ''}\n\nAbrir no site: ${link}\n\nPara escolher quais avisos chegam por e-mail: Mais → Configurações → Notificações.`,
             `<p><strong>${escapeHtml(n.title)}</strong></p>${n.body ? `<p>${escapeHtml(n.body).replace(/\n/g, '<br>')}</p>` : ''}<p><a href="${link}">Abrir no site da turma</a></p><p style="color:#888;font-size:12px">Para escolher quais avisos chegam por e-mail: Mais → Configurações → Notificações.</p>`,
           )
@@ -310,6 +315,3 @@ export class NotificationManager {
   }
 }
 
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-}

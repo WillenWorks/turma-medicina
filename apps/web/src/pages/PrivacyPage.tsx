@@ -1,23 +1,45 @@
 import type { ReactNode } from 'react'
+import { useAuthOptions } from '../lib/cohort'
 
 /** Termo de uso + aviso de privacidade (versão beta, spec 0018). Mudança de conteúdo = nova versão no servidor. */
 export function PrivacyPage() {
+  const { cohort } = useAuthOptions()
+  // Turmas da plataforma (spec 0027): a turma é a controladora e o MemoryMed, o operador. A turma padrão mantém o texto original.
+  const platform = cohort.isDefault === false
   return (
     <article className="space-y-6 leading-relaxed">
       <header>
         <p className="inline-block rounded-full bg-gold-100 px-3 py-1 text-xs font-bold tracking-wide text-gold-700 uppercase">Versão beta · dezembro de 2026</p>
         <h1 className="mt-3 text-3xl md:text-4xl">Termo de uso e aviso de privacidade</h1>
         <p className="mt-2 text-ink-muted">
-          Do site da turma de Medicina Unifacvest 2026–2032. É um projeto da própria turma, sem fins lucrativos e sem vínculo oficial com a
-          instituição. Este texto é uma primeira versão e pode ser revisado; quando mudar, o site pede um novo aceite.
+          {platform ? (
+            <>
+              Do site da turma <strong>{cohort.name}</strong>, na plataforma MemoryMed. Sem vínculo oficial com a instituição de ensino.
+            </>
+          ) : (
+            <>
+              Do site da turma de Medicina Unifacvest 2026–2032. É um projeto da própria turma, sem fins lucrativos e sem vínculo oficial com a
+              instituição.
+            </>
+          )}{' '}
+          Este texto é uma primeira versão e pode ser revisado; quando mudar, o site pede um novo aceite.
         </p>
       </header>
 
       <Section title="1. Quem é o responsável">
-        <p>
-          O responsável pelo tratamento dos dados (controlador, na LGPD) é o administrador do site, <strong>Willen Leolatto</strong>, aluno da
-          turma. Para qualquer pedido sobre seus dados, fale com ele pessoalmente, pelo grupo da turma ou pela liderança, que encaminha.
-        </p>
+        {platform ? (
+          <p>
+            O responsável pelo tratamento dos dados (controlador, na LGPD) é a turma <strong>{cohort.name}</strong>, representada pela
+            administração da turma no site (quem pediu a criação da turma e quem ela indicar). O <strong>MemoryMed</strong> hospeda e mantém a
+            plataforma e trata os dados só para fazê-la funcionar, seguindo as instruções da turma (operador, na LGPD). Para qualquer pedido sobre
+            seus dados, fale com a administração ou a liderança da sua turma.
+          </p>
+        ) : (
+          <p>
+            O responsável pelo tratamento dos dados (controlador, na LGPD) é o administrador do site, <strong>Willen Leolatto</strong>, aluno da
+            turma. Para qualquer pedido sobre seus dados, fale com ele pessoalmente, pelo grupo da turma ou pela liderança, que encaminha.
+          </p>
+        )}
       </Section>
 
       <Section title="2. Responsabilidade pelo conteúdo">
@@ -48,7 +70,7 @@ export function PrivacyPage() {
             turma entram e para mostrar a agenda certa.
           </li>
           <li>
-            <strong>Da conta</strong>: e-mail institucional, senha (guardada embaralhada, irreversível), aparelhos conectados e preferências — para
+            <strong>Da conta</strong>: e-mail institucional{platform ? ' (ou o e-mail usado num convite da turma)' : ''}, senha (guardada embaralhada, irreversível), aparelhos conectados e preferências — para
             entrar com segurança e lembrar suas escolhas.
           </li>
           <li>
@@ -74,15 +96,17 @@ export function PrivacyPage() {
           <li>Compromissos pessoais e marcações de tarefas e revisões são só seus (tarefas mostram apenas o total de quem concluiu).</li>
           <li>Cada mural é lido só pelos membros dele. A liderança vê apenas itens denunciados.</li>
           <li>
-            O administrador tem acesso técnico ao banco de dados para manter o site funcionando e só o usa para isso ou para atender a um pedido
-            seu ou a uma denúncia.
+            {platform
+              ? 'A administração da turma gerencia a lista de alunos e os acessos. A equipe do MemoryMed tem acesso técnico ao banco de dados para manter a plataforma funcionando e só o usa para isso ou a pedido da turma.'
+              : 'O administrador tem acesso técnico ao banco de dados para manter o site funcionando e só o usa para isso ou para atender a um pedido seu ou a uma denúncia.'}
           </li>
         </ul>
       </Section>
 
       <Section title="6. Onde os dados ficam e segurança">
         <p>
-          Site, aplicação, banco de dados e arquivos num servidor próprio da turma (<strong>VPS da Hostinger</strong>, no{' '}
+          Site, aplicação, banco de dados e arquivos num servidor {platform ? 'da plataforma MemoryMed' : 'próprio da turma'}{' '}
+          (<strong>VPS da Hostinger</strong>, no{' '}
           <strong>Brasil</strong>); e-mails pelo <strong>Brevo</strong>; notificações no celular pelo serviço de push do seu navegador (Google,
           Apple ou Mozilla). Toda a comunicação é cifrada (HTTPS), o banco de dados não fica exposto na internet e há cópia de segurança do
           servidor.
@@ -104,7 +128,7 @@ export function PrivacyPage() {
       <Section title="8. Seus direitos">
         <p>
           Pela LGPD você pode saber quais dados temos, pedir correção, pedir exclusão e retirar o consentimento. A exclusão da conta pelo próprio
-          site ainda está sendo feita; por enquanto, peça ao administrador (item 1).
+          site ainda está sendo feita; por enquanto, peça {platform ? 'à administração da turma' : 'ao administrador'} (item 1).
         </p>
       </Section>
 

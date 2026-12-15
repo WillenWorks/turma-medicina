@@ -1,3 +1,4 @@
+import { useAuthOptions } from '../lib/cohort'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, FileImage, FileSpreadsheet, FileText, Folder, Link2, Paperclip, Pencil, Plus, Presentation, Trash2, Upload } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
@@ -120,6 +121,7 @@ function uploadFile(url: string, headers: Record<string, string>, file: File, on
 }
 
 function MaterialFormDialog({ target, material, defaultCategory = 'outros', onClose }: { target: Target; material?: MaterialResponse; defaultCategory?: MaterialCategory; onClose: () => void }) {
+  const { cohort } = useAuthOptions()
   const qc = useQueryClient()
   const editing = Boolean(material)
   const [mode, setMode] = useState<'link' | 'file'>('link')
@@ -206,7 +208,7 @@ function MaterialFormDialog({ target, material, defaultCategory = 'outros', onCl
             <label className="label" htmlFor="mat-url">Link</label>
             <input id="mat-url" name="url" type="url" required defaultValue={material?.url ?? ''} className="field" placeholder="https://drive.google.com/…" />
             <p className="mt-1 text-xs text-ink-muted">
-              Livros e arquivos grandes: no Drive, Compartilhar → “Qualquer pessoa da Unifacvest com o link” → Copiar link.
+              Livros e arquivos grandes: no Drive, Compartilhar → “Qualquer pessoa da {cohort.isDefault === false ? 'instituição' : 'Unifacvest'} com o link” → Copiar link.
             </p>
           </div>
         ) : editing ? (

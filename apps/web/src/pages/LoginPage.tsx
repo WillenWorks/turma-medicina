@@ -231,7 +231,7 @@ export function LoginPage() {
               {DEV_LOGIN ? 'Modo desenvolvimento' : 'Ambiente de testes (dados fictícios)'}
             </p>
             <label className="label" htmlFor="dev-email">E-mail</label>
-            <input id="dev-email" name="email" type="email" required className="field" defaultValue="teste@unifacvest.edu.br" />
+            <input id="dev-email" name="email" type="email" required className="field" defaultValue={`teste@${cohort.emailDomain ?? 'unifacvest.edu.br'}`} />
             <label className="label mt-2" htmlFor="dev-name">Nome (como no Google)</label>
             <input id="dev-name" name="name" required className="field" placeholder="Ex.: Ana Arruda" />
             <button type="submit" disabled={busy} className="btn-ghost mt-3 w-full border border-line">

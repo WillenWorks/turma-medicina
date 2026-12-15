@@ -16,6 +16,8 @@ export interface CohortInfo {
   crest?: 'logo' | 'default' | 'initials'
   initials?: string
   logoUrl?: string | null
+  /** Turma padrão do endereço (no t1, a única): mantém os textos originais. */
+  isDefault?: boolean
 }
 
 /** Enquanto o servidor não responde (ou sem internet), vale o da turma 1. */
@@ -27,6 +29,7 @@ export const FALLBACK_COHORT: CohortInfo = {
   crest: 'default',
   initials: 'M',
   logoUrl: null,
+  isDefault: true,
 }
 
 export function useAuthOptions() {

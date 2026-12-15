@@ -87,6 +87,7 @@ export function authRoutes(app: FastifyInstance, c: Container) {
             color: policy.color,
             crest: policy.crest,
             initials: policy.initials,
+            isDefault: policy.isDefault,
             logoUrl: policy.logoVersion ? `/cohort/logo?v=${policy.logoVersion}` : null,
           }
         : null,

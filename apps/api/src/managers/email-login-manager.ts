@@ -1,3 +1,5 @@
+import { escapeHtml } from '../lib/html'
+import { mailLabel } from '../lib/cohort-policy'
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto'
 import { AppError } from '../lib/errors'
 import { currentPolicy, isInvited } from '../lib/tenant-context'
@@ -86,9 +88,9 @@ export class EmailLoginManager {
     await this.deps.codes.insert(email, this.hash(email, code), new Date(now.getTime() + CODE_TTL_MS))
     await this.deps.mailer.send(
       email,
-      `${code} é seu código de acesso — Medicina 2026–2032`,
+      `${code} é seu código de acesso — ${mailLabel(currentPolicy())}`,
       `Seu código para entrar no site da turma é: ${code}\n\nEle vale por 10 minutos. Se não foi você que pediu, ignore este e-mail.`,
-      `<p>Seu código para entrar no site da turma Medicina 2026–2032:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p>Vale por 10 minutos. Se não foi você que pediu, ignore este e-mail.</p>`,
+      `<p>Seu código para entrar no site da turma ${escapeHtml(mailLabel(currentPolicy()))}:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p>Vale por 10 minutos. Se não foi você que pediu, ignore este e-mail.</p>`,
     )
   }
 

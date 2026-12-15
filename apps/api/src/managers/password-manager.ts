@@ -1,3 +1,4 @@
+import { mailLabel } from '../lib/cohort-policy'
 import { APP_TIMEZONE, passwordProblem, type AuthStatus } from '@turma/shared'
 import type { SetPasswordRequest } from '@turma/shared/schemas'
 import { AppError } from '../lib/errors'
@@ -120,9 +121,9 @@ export class PasswordManager {
   private async notifyChange(user: UserRow): Promise<void> {
     const when = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: APP_TIMEZONE }).format(this.now())
     const text =
-      `A senha do site da turma Medicina 2026–2032 foi alterada em ${when}. Os outros aparelhos foram desconectados.\n\n` +
+      `A senha do site da turma ${mailLabel(currentPolicy())} foi alterada em ${when}. Os outros aparelhos foram desconectados.\n\n` +
       'Se não foi você, use "Esqueci a senha" na tela de entrada e avise a liderança da turma.'
-    await this.deps.mailer.send(user.email, 'Sua senha foi alterada — Medicina 2026–2032', text).catch((err: unknown) => {
+    await this.deps.mailer.send(user.email, `Sua senha foi alterada — ${mailLabel(currentPolicy())}`, text).catch((err: unknown) => {
       this.deps.log('Falha ao avisar troca de senha', err)
     })
   }

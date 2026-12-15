@@ -1,3 +1,4 @@
+import { forCohort } from '../lib/cohort-url'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
@@ -92,7 +93,7 @@ export class LocalDiskStorage implements FileStorage {
   private url(path: string, seconds: number, action: 'put' | 'get') {
     const expires = Date.now() + seconds * 1000
     const q = new URLSearchParams({ path, expires: String(expires), signature: this.sign(path, expires, action) })
-    return `${this.apiBase}/dev-storage?${q}`
+    return `${forCohort(this.apiBase)}/dev-storage?${q}`
   }
 
   /** Caminho no disco, sem deixar escapar da pasta (o caminho já vem validado pelo padrão, mas por garantia). */

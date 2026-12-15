@@ -19,7 +19,11 @@ export interface CohortPolicy {
   logoVersion: string | null
   /** Brasão: logo enviado, o brasão padrão (só a turma padrão) ou as iniciais. */
   crest: 'logo' | 'default' | 'initials'
+  /** Turma padrão do endereço (no t1, a única): textos originais da Medicina Unifacvest. */
+  isDefault: boolean
   initials: string
+  /** Endereço da turma (https://<slug>.<TENANT_BASE_DOMAIN>); null na turma padrão = usar WEB_ORIGIN. */
+  siteUrl: string | null
 }
 
 const emailList = z.array(z.string().trim().toLowerCase().email()).max(50).default([])
@@ -43,6 +47,7 @@ export interface PolicyEnv {
   LIDER_EMAILS: string[]
   VICE_LIDER_EMAILS: string[]
   DEFAULT_COHORT_SLUG: string
+  TENANT_BASE_DOMAIN?: string
 }
 
 export const DEFAULT_TAGLINE = 'Agenda, turmas e materiais da turma.'
@@ -95,5 +100,12 @@ export function resolveCohortPolicy(
     logoVersion: s.logo ? logoVersion(s.logo) : null,
     crest: s.logo ? 'logo' : isDefault ? 'default' : 'initials',
     initials: initials(s.display_name ?? cohort.name),
+    isDefault,
+    siteUrl: !isDefault && env.TENANT_BASE_DOMAIN ? `https://${cohort.slug}.${env.TENANT_BASE_DOMAIN}` : null,
   }
+}
+
+/** Nome da turma nos e-mails e na agenda (.ics). A turma padrão (t1) mantém o nome original. */
+export function mailLabel(policy: CohortPolicy | null): string {
+  return policy && !policy.isDefault ? policy.displayName : 'Medicina 2026–2032'
 }

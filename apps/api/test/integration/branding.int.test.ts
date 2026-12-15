@@ -47,13 +47,13 @@ const post = (url: string, payload: object, token?: string) =>
   app.inject({ method: 'POST', url, payload, headers: { host }, cookies: token ? { [SESSION_COOKIE]: token } : {} })
 const options = async (h = host) =>
   (await app.inject({ method: 'GET', url: '/auth/options', headers: { host: h } })).json() as {
-    cohort: { name: string; tagline: string; color: string | null; crest: string; initials: string; logo_url: string | null }
+    cohort: { name: string; tagline: string; color: string | null; crest: string; initials: string; logo_url: string | null; is_default: boolean }
   }
 
 describe('marca da turma', () => {
   it('turma nova mostra as iniciais e o verde padrão', async () => {
     const o = await options()
-    expect(o.cohort).toMatchObject({ crest: 'initials', color: null, logo_url: null })
+    expect(o.cohort).toMatchObject({ crest: 'initials', color: null, logo_url: null, is_default: false })
   })
 
   it('só o admin da turma muda a marca', async () => {

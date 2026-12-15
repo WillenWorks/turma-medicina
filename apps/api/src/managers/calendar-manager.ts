@@ -1,3 +1,6 @@
+import { forCohort } from '../lib/cohort-url'
+import { mailLabel } from '../lib/cohort-policy'
+import { currentPolicy } from '../lib/tenant-context'
 import { createHash, randomBytes } from 'node:crypto'
 import { EVENT_TYPE_LABELS, type AgendaItem, type EventType } from '@turma/shared'
 import { AppError } from '../lib/errors'
@@ -63,14 +66,14 @@ export class CalendarManager {
           cancelled: false,
         })),
     ]
-    return buildIcs({ name: `Medicina 2026–2032 — ${user.name.split(' ')[0]}`, now, events })
+    return buildIcs({ name: `${mailLabel(currentPolicy())} — ${user.name.split(' ')[0]}`, now, events })
   }
 
   /** Gera um link novo (o anterior para de funcionar). O token só existe em claro nesta resposta. */
   async createLink(user: UserRow): Promise<{ url: string }> {
     const token = randomBytes(TOKEN_BYTES).toString('base64url')
     await this.users.setCalendarTokenHash(user.id, hashToken(token))
-    return { url: `${this.publicApiUrl}/calendar/feed?token=${token}` }
+    return { url: `${forCohort(this.publicApiUrl)}/calendar/feed?token=${token}` }
   }
 
   async icsForToken(token: string, includeAreaVerde: boolean): Promise<string> {

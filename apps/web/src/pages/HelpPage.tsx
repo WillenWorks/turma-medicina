@@ -2,11 +2,15 @@ import { Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { HELP_TOPICS } from '../help/content'
 import { searchHelp } from '../help/search'
+import { localizeHelp } from '../help/localize'
+import { useAuthOptions } from '../lib/cohort'
 
 /** Central de ajuda (spec 0019): o site do ponto de vista do aluno, em tópicos, com busca sem acento. */
 export function HelpPage() {
   const [query, setQuery] = useState('')
-  const hits = useMemo(() => searchHelp(HELP_TOPICS, query), [query])
+  const { cohort } = useAuthOptions()
+  const topics = useMemo(() => localizeHelp(HELP_TOPICS, cohort), [cohort])
+  const hits = useMemo(() => searchHelp(topics, query), [topics, query])
   const searching = query.trim().length > 0
   const hash = typeof window !== 'undefined' ? window.location.hash.slice(1) : ''
 
@@ -39,13 +43,13 @@ export function HelpPage() {
       ) : (
         <>
           <nav aria-label="Tópicos" className="mt-5 flex flex-wrap gap-2">
-            {HELP_TOPICS.map((t) => (
+            {topics.map((t) => (
               <a key={t.id} href={`#${t.id}`} className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-brand">
                 {t.title}
               </a>
             ))}
           </nav>
-          {HELP_TOPICS.map((t) => (
+          {topics.map((t) => (
             <section key={t.id} id={t.id} aria-labelledby={`t-${t.id}`} className="mt-8 scroll-mt-20">
               <h2 id={`t-${t.id}`} className="mb-3 text-2xl">{t.title}</h2>
               <div className="space-y-2">

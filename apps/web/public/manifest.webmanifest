@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Medicina 2026–2032",
-  "short_name": "Medicina",
-  "description": "Agenda, tarefas e materiais da turma de Medicina Unifacvest 2026–2032",
+  "name": "MemoryMed",
+  "short_name": "MemoryMed",
+  "description": "Agenda, tarefas e materiais da sua turma",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",
