@@ -4,6 +4,8 @@ import type { Container } from '../container'
 import { AppError } from '../lib/errors'
 import { parse } from '../lib/validate'
 import { requireAdmin } from '../plugins/auth'
+import { buildManifest } from '../lib/manifest-rules'
+import { currentPolicy } from '../lib/tenant-context'
 
 const brandingBody = z.object({
   displayName: z.string().max(100).optional(),
@@ -30,4 +32,12 @@ export function brandingRoutes(app: FastifyInstance, c: Container) {
       .header('X-Content-Type-Options', 'nosniff')
       .send(logo.bytes)
   })
+
+  /** Manifesto do app instalado (nome e ícone da turma do endereço). String pronta: as chaves já são snake_case. */
+  app.get('/cohort/manifest', async (_request, reply) =>
+    reply
+      .header('Content-Type', 'application/manifest+json; charset=utf-8')
+      .header('Cache-Control', 'public, max-age=3600')
+      .send(JSON.stringify(buildManifest(currentPolicy()))),
+  )
 }

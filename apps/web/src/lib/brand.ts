@@ -106,6 +106,12 @@ export function useBrandTheme() {
         icon.href = initialsIcon(cohort.initials ?? '?', palette(color).e800)
       }
     }
+    // App instalado: manifesto da turma (nome e ícone) e ícone/nome no iPhone.
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+    if (manifest) manifest.href = apiUrl('/cohort/manifest').toString()
+    const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')
+    if (apple) apple.href = isDefault === false ? '/memorymed-apple-touch.png' : '/apple-touch-icon.png'
+    document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', isDefault === false ? name : 'Medicina')
   }, [name, isDefault, crest, logoUrl, color, cohort.initials])
   useEffect(() => {
     const palette = color ? brandPalette(color) : null

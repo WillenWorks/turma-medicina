@@ -12,3 +12,9 @@ Só na branch `plataforma`. A turma padrão (e o t1, que não recebe esta branch
 - Aba do navegador: título `<turma> · MemoryMed` e ícone = logo da turma ou iniciais (SVG gerado). `index.html` e manifesto da
   branch plataforma passam a "MemoryMed". Ícones do app instalado (PWA) continuam os da turma 1 — pendente.
 - Dica do Drive em materiais e e-mail do modo de testes sem "Unifacvest".
+
+## Ícone do app (pedido do Willen, 15/12)
+- Ícone MemoryMed: monograma "M" desenhado como linha de batimento (dourado sobre verde), em `public/memorymed-*.png`
+  (192, 512, maskable 192/512, apple-touch 180).
+- `GET /cohort/manifest`: manifesto da turma do endereço (nome, cor, ícone MemoryMed); a turma padrão mantém nome e brasão.
+  O site troca o `<link rel="manifest">`, o apple-touch-icon e o título do app no iPhone ao carregar.
