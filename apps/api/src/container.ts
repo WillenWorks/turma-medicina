@@ -59,6 +59,8 @@ import { DefaultProfessorRepository } from './repositories/professor-repository'
 import { DefaultCohortRepository } from './repositories/cohort-repository'
 import { DefaultRosterRepository } from './repositories/roster-repository'
 import { RosterManager } from './managers/roster-manager'
+import { DefaultTermRepository } from './repositories/term-repository'
+import { TermManager } from './managers/term-manager'
 import { InviteManager } from './managers/invite-manager'
 import { BrandingManager } from './managers/branding-manager'
 import { DefaultInviteRepository } from './repositories/invite-repository'
@@ -172,6 +174,7 @@ export function createContainer(config: AppConfig) {
     brandingManager: new BrandingManager(cohorts),
     inviteManager: new InviteManager(new DefaultInviteRepository(db)),
     rosterManager: new RosterManager(new DefaultRosterRepository(db), catalogRepo),
+    termManager: new TermManager(catalogRepo, new DefaultTermRepository(db)),
     generalAccessManager: new GeneralAccessManager({
       login: config.GENERAL_ACCESS_LOGIN,
       setupToken: config.GENERAL_ACCESS_SETUP_TOKEN,

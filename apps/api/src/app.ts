@@ -17,6 +17,7 @@ import { scheduleRoutes } from './routes/schedule'
 import { professorRoutes } from './routes/professors'
 import { platformRoutes } from './routes/platform'
 import { rosterRoutes } from './routes/roster'
+import { termRoutes } from './routes/terms'
 import { inviteRoutes } from './routes/invites'
 import { brandingRoutes } from './routes/branding'
 import { socialRoutes } from './routes/social'
@@ -79,6 +80,7 @@ export async function buildApp(c: Container) {
   professorRoutes(app, c)
   platformRoutes(app, c)
   rosterRoutes(app, c)
+  termRoutes(app, c)
   inviteRoutes(app, c)
   brandingRoutes(app, c)
   contentRoutes(app, c)

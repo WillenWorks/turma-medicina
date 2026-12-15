@@ -143,6 +143,15 @@ export const HELP_TOPICS: HelpTopic[] = [
         ],
         keywords: 'professor professora contato email e-mail whatsapp telefone mensagem',
       },
+      {
+        id: 'novo-periodo',
+        q: 'O que acontece quando a turma passa de período?',
+        a: [
+          'O administrador da turma abre o novo período no site. Você continua na mesma turma e subturma, e a grade semanal do novo período é montada pela liderança.',
+          'O que foi publicado para uma turma ou subturma do período anterior, as disciplinas antigas e os murais do período anterior saem da sua tela. Nada é apagado na hora: os murais de períodos que terminaram são excluídos 6 meses depois do fim.',
+        ],
+        keywords: 'periodo semestre proximo novo passar mudar turma grade',
+      },
     ],
   },
   {

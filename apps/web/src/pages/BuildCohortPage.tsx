@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, CalendarCog, Copy, Link2, Palette, Pencil, Trash2, Upload } from 'lucide-react'
+import { ArrowRightCircle, BookOpen, CalendarCog, Copy, Link2, Palette, Pencil, Trash2, Upload } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { canPublish, type DisciplineResponse } from '@turma/shared'
@@ -51,6 +51,7 @@ export function BuildCohortPage() {
       <DisciplinesSection />
       <ImportSection />
       {me.user.role === 'admin' && <BrandingSection />}
+      {me.user.role === 'admin' && <AdvanceTermSection />}
       {me.user.role === 'admin' && <InvitesSection />}
     </div>
   )
@@ -521,6 +522,102 @@ function BrandingSection() {
       </div>
       {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
       {saved && !error && <p className="mt-3 text-sm text-brand" role="status">Marca salva.</p>}
+    </section>
+  )
+}
+
+interface TermOverview {
+  current: { id: string; label: string; periodNumber: number; startsOn: string }
+  next: { label: string; periodNumber: number }
+  counts: { groups: number; students: number; disciplines: number }
+}
+
+/** Passagem de período (spec 0028): cria o próximo período com as mesmas turmas e alunos. Só o admin. */
+function AdvanceTermSection() {
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['terms-overview'], queryFn: () => api.get<TermOverview>('/terms/overview') })
+  const [open, setOpen] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+  const advance = useMutation({
+    mutationFn: (body: { currentTermId: string; label: string; startsOn: string; copyDisciplines: boolean }) =>
+      api.post<{ groups: number; students: number; disciplines: number }>('/terms/advance', body),
+    onSuccess: (r, body) => {
+      setError(null)
+      setOpen(false)
+      setConfirm(false)
+      setDone(`${body.label} criado: ${r.groups} turmas e subturmas, ${r.students} alunos${r.disciplines ? `, ${r.disciplines} disciplinas` : ''}.`)
+      // O período mudou: tudo o que depende dele precisa ser lido de novo.
+      void qc.invalidateQueries()
+    },
+    onError: (err) => setError(message(err)),
+  })
+
+  if (q.isLoading) return <Skeleton lines={2} />
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+  const o = q.data!
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    advance.mutate({
+      currentTermId: o.current.id,
+      label: String(f.get('label') ?? ''),
+      startsOn: String(f.get('startsOn') ?? ''),
+      copyDisciplines: f.get('copyDisciplines') === 'on',
+    })
+  }
+
+  return (
+    <section className="card p-4">
+      <h2 className="flex items-center gap-2 text-xl">
+        <ArrowRightCircle size={20} aria-hidden /> Passar para o próximo período
+      </h2>
+      <p className="mt-1 text-sm text-ink-muted">
+        Período atual: <strong>{o.current.label}</strong> ({o.counts.groups} turmas e subturmas, {o.counts.students} alunos cursando,{' '}
+        {o.counts.disciplines} disciplinas).
+      </p>
+      {done && <p className="mt-3 rounded-lg bg-teal-100 p-3 text-sm" role="status">{done}</p>}
+      {!open ? (
+        <button type="button" className="btn-ghost mt-3" onClick={() => { setOpen(true); setDone(null) }}>
+          Preparar o próximo período
+        </button>
+      ) : (
+        <form onSubmit={submit} className="mt-3 space-y-3">
+          <ul className="list-disc space-y-1 pl-5 text-sm text-ink-muted">
+            <li>O novo período começa com as mesmas turmas e subturmas, e com os alunos que estão cursando.</li>
+            <li>A grade semanal começa vazia: monte os horários do novo período em Grade semanal.</li>
+            <li>Tudo do período atual fica guardado. O que foi publicado para uma turma ou subturma, as disciplinas e os murais do período atual saem da tela dos alunos; o que foi publicado para todos continua.</li>
+            <li>Não dá para desfazer pelo site.</li>
+          </ul>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="t-label">Nome do novo período</label>
+              <input id="t-label" name="label" className="field" defaultValue={o.next.label} minLength={2} maxLength={60} required />
+            </div>
+            <div>
+              <label className="label" htmlFor="t-start">Começa em</label>
+              <input id="t-start" name="startsOn" type="date" className="field" min={o.current.startsOn} required />
+            </div>
+          </div>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="copyDisciplines" className="mt-1" />
+            <span>Copiar as disciplinas e os professores (sem horários). Deixe desmarcado se as disciplinas mudam.</span>
+          </label>
+          <label className="flex items-start gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-1" />
+            <span>Entendi que a turma inteira passa para o novo período agora.</span>
+          </label>
+          <div className="flex gap-2">
+            <button type="submit" className="btn-primary" disabled={!confirm || advance.isPending}>
+              {advance.isPending ? 'Passando…' : 'Passar de período'}
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>Cancelar</button>
+          </div>
+        </form>
+      )}
+      {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
     </section>
   )
 }
