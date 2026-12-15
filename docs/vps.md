@@ -41,7 +41,10 @@ Nada disso gera custo. Em *Settings → Secrets and variables → Actions* do re
    `configurar-ambiente` (prod) → `configurar-backup`.
 7. Crie a variável **`VPS_DEPLOY_ENABLED=true`** e rode *Actions → Deploy* (manual) para prod. O dev só é publicado depois de criar
    **`VPS_DEV_DEPLOY_ENABLED=true`** (faça isso só após `configurar-ambiente → dev`); antes, push em `dev` só monta a imagem.
-8. Dev: `VPS — manutenção` → `alunos-ficticios`.
+8. Dev: `VPS — manutenção` → `alunos-ficticios`. Para entrar no dev sem e-mail, o `API_ENV` do Environment `dev`
+   tem `DEMO_LOGIN_ENABLED=true`: a tela de entrada mostra "Ambiente de testes" (nome de um aluno fictício, ex.:
+   "Ana Ficticia Souza", e-mail qualquer `@unifacvest.edu.br`; e-mails em `ADMIN_EMAILS` entram como admin).
+   A API se recusa a subir com essa variável em `t1.memorymed.cloud`.
 9. Proteção de branch em `dev` e `main` (*Settings → Branches*): exigir PR e os checks da CI.
 
 > O workflow **Deploy** só dispara sozinho depois que estiver no branch padrão (`main`): é uma regra do
