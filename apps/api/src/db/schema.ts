@@ -72,6 +72,16 @@ export const cohortInvites = pgTable('cohort_invites', {
   revokedAt: tz('revoked_at'),
 })
 
+/** Registro das ações de administração (spec 0029). */
+export const adminAudit = pgTable('admin_audit', {
+  ...base,
+  ...tenant,
+  actorId: uuid('actor_id').notNull(),
+  action: text('action').notNull(),
+  targetId: uuid('target_id'),
+  status: integer('status').notNull(),
+})
+
 export const terms = pgTable('terms', {
   ...base,
   ...tenant,

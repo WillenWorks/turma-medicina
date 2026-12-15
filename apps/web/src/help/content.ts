@@ -402,8 +402,12 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         id: 'dados-direitos',
         q: 'Posso ver, corrigir ou apagar meus dados?',
-        a: ['Sim, é seu direito pela LGPD. Peça ao administrador do site (contato na página de Privacidade). A exclusão da conta pelo próprio site ainda vai ser feita; por enquanto o pedido é atendido pelo administrador.'],
-        keywords: 'apagar conta excluir corrigir direitos lgpd',
+        a: [
+          'Sim, é seu direito pela LGPD. Em Mais → Configurações → Seus dados você baixa um arquivo com tudo o que o site guarda sobre você e exclui a sua conta.',
+          'Ao excluir, sua conta, senha, marcações, compromissos pessoais e notificações são apagados, e seus comentários e postagens no mural têm o texto apagado. O que você publicou para a turma como liderança continua, sem o seu nome. Não dá para desfazer.',
+          'Para corrigir dados (por exemplo, o nome na lista de alunos), fale com o administrador do site (contato na página de Privacidade).',
+        ],
+        keywords: 'apagar conta excluir corrigir direitos lgpd baixar exportar arquivo meus dados',
       },
     ],
   },

@@ -15,6 +15,7 @@ const TABS = [
   { id: 'usuarios', label: 'Usuários' },
   { id: 'alunos', label: 'Alunos' },
   { id: 'arquivos', label: 'Arquivos' },
+  { id: 'registro', label: 'Registro de ações' },
 ] as const
 
 export function AdminPage() {
@@ -44,6 +45,7 @@ export function AdminPage() {
       {tab === 'usuarios' && <UsersTab myId={me?.user.id ?? ''} />}
       {tab === 'alunos' && <RosterTab />}
       {tab === 'arquivos' && <StorageTab />}
+      {tab === 'registro' && <AuditTab />}
     </div>
   )
 }
@@ -280,6 +282,60 @@ function StorageTab() {
           </p>
         )}
         <FormError error={test.error} />
+      </div>
+    </div>
+  )
+}
+
+interface AuditItem {
+  id: string
+  label: string
+  targetId: string | null
+  ok: boolean
+  status: number
+  createdAt: string
+  actorName: string
+  actorRole: Role | null
+}
+
+const PAGE = 50
+const when = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })
+
+/** Registro das ações de administração (spec 0029): quem fez o quê e quando. Só leitura. */
+function AuditTab() {
+  const [offset, setOffset] = useState(0)
+  const q = useQuery({
+    queryKey: ['admin-audit', offset],
+    queryFn: async () => (await api.post<{ items: AuditItem[] }>('/admin/audit/list', { offset, limit: PAGE })).items,
+  })
+  if (q.isLoading) return <Skeleton />
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+  const items = q.data ?? []
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-ink-muted">
+        Ações de administração e liderança feitas no site (pedidos de acesso, papéis, lista de alunos, disciplinas, convites, marca,
+        período) e exclusões de conta. Guarda só quem fez, o quê e quando, nunca o conteúdo enviado.
+      </p>
+      {items.length === 0 ? (
+        <EmptyState title="Nenhuma ação registrada ainda." />
+      ) : (
+        <ul className="card divide-y divide-line">
+          {items.map((i) => (
+            <li key={i.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 p-3 text-sm">
+              <span className="font-semibold">{i.label}</span>
+              {!i.ok && <span className="rounded-full bg-danger/10 px-2 text-xs font-semibold text-danger">recusada ({i.status})</span>}
+              <span className="text-ink-muted">
+                {i.actorName}
+                {i.actorRole ? ` · ${ROLE_LABELS[i.actorRole]}` : ''} · {when.format(new Date(i.createdAt))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex gap-2">
+        {offset > 0 && <button type="button" className="btn-ghost" onClick={() => setOffset(Math.max(0, offset - PAGE))}>Mais recentes</button>}
+        {items.length === PAGE && <button type="button" className="btn-ghost" onClick={() => setOffset(offset + PAGE)}>Mais antigas</button>}
       </div>
     </div>
   )

@@ -13,6 +13,7 @@ describe('localizeHelp', () => {
     const out = text(localizeHelp(HELP_TOPICS, { emailDomain: 'uniplac.edu.br', isDefault: false }))
     expect(out.toLowerCase()).not.toContain('unifacvest')
     expect(out).toContain('@uniplac.edu.br')
+    expect(out).not.toContain('Willen')
   })
 
   it('turma sem domínio próprio', () => {

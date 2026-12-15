@@ -34,7 +34,7 @@ import type { DefaultWallRepository, StudyGroupRow, WallPostRow } from '../repos
 import type { NotificationManager } from './notification-manager'
 
 /** Versão do termo de uso + aviso de privacidade (nova versão = novo aceite). */
-export const TERMS_VERSION = '2026-12-vps'
+export const TERMS_VERSION = '2026-12-lgpd'
 
 const DAY_MS = 86_400_000
 const MAINTENANCE_INTERVAL_MS = 6 * 3_600_000

@@ -18,6 +18,9 @@ import { professorRoutes } from './routes/professors'
 import { platformRoutes } from './routes/platform'
 import { rosterRoutes } from './routes/roster'
 import { termRoutes } from './routes/terms'
+import { auditRoutes } from './routes/audit'
+import { accountRoutes } from './routes/account'
+import { registerAudit } from './plugins/audit'
 import { inviteRoutes } from './routes/invites'
 import { brandingRoutes } from './routes/branding'
 import { socialRoutes } from './routes/social'
@@ -69,6 +72,7 @@ export async function buildApp(c: Container) {
 
   registerCohort(app, c)
   registerAuth(app, c)
+  registerAudit(app, c)
   // Toca o banco: o monitor externo que chama /health mantém a API acordada e o Supabase sem pausar.
   app.get('/health', async () => {
     await c.pool.query('select 1')
@@ -81,6 +85,8 @@ export async function buildApp(c: Container) {
   platformRoutes(app, c)
   rosterRoutes(app, c)
   termRoutes(app, c)
+  auditRoutes(app, c)
+  accountRoutes(app, c)
   inviteRoutes(app, c)
   brandingRoutes(app, c)
   contentRoutes(app, c)

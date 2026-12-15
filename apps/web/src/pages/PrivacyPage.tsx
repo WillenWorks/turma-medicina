@@ -100,6 +100,10 @@ export function PrivacyPage() {
               ? 'A administração da turma gerencia a lista de alunos e os acessos. A equipe do MemoryMed tem acesso técnico ao banco de dados para manter a plataforma funcionando e só o usa para isso ou a pedido da turma.'
               : 'O administrador tem acesso técnico ao banco de dados para manter o site funcionando e só o usa para isso ou para atender a um pedido seu ou a uma denúncia.'}
           </li>
+          <li>
+            As ações de administração (aprovar acessos, mudar papéis, importar a lista de alunos, criar convites, passar de período) e as
+            exclusões de conta ficam registradas: quem fez, o quê e quando, sem o conteúdo enviado. Só o admin da turma vê esse registro.
+          </li>
         </ul>
       </Section>
 
@@ -121,14 +125,16 @@ export function PrivacyPage() {
           <li>Postagens do mural apagadas ou removidas: excluídas de vez em até 30 dias.</li>
           <li>Murais de grupos encerrados e de períodos que terminaram: excluídos de vez 6 meses depois do fim.</li>
           <li>Cópias de segurança: no máximo 90 dias.</li>
-          <li>Os demais dados: enquanto você fizer parte da turma ou até pedir a exclusão.</li>
+          <li>Registro das ações de administração: enquanto a turma usar o site.</li>
+          <li>Os demais dados: enquanto você fizer parte da turma ou até você excluir a conta.</li>
         </ul>
       </Section>
 
       <Section title="8. Seus direitos">
         <p>
-          Pela LGPD você pode saber quais dados temos, pedir correção, pedir exclusão e retirar o consentimento. A exclusão da conta pelo próprio
-          site ainda está sendo feita; por enquanto, peça {platform ? 'à administração da turma' : 'ao administrador'} (item 1).
+          Pela LGPD você pode saber quais dados temos, pedir correção, pedir exclusão e retirar o consentimento. Em{' '}
+          <strong>Mais → Configurações → Seus dados</strong> você baixa um arquivo com tudo o que o site guarda sobre você e exclui a sua
+          conta. Para os outros pedidos, fale com {platform ? 'a administração da turma' : 'o administrador'} (item 1).
         </p>
       </Section>
 
