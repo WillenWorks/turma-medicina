@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import type { Container } from '../container'
+import { resolveCohortPolicy } from '../lib/cohort-policy'
 import { AppError } from '../lib/errors'
 import { runWithCohort } from '../lib/tenant-context'
 import { pickCohortSlug } from '../lib/tenant-rules'
@@ -27,7 +28,7 @@ export function registerCohort(app: FastifyInstance, c: Container) {
           return
         }
         request.cohort = cohort
-        runWithCohort(cohort.id, () => done())
+        runWithCohort(cohort.id, () => done(), resolveCohortPolicy(cohort, c.config))
       },
       (err: unknown) => done(err as Error),
     )

@@ -1,5 +1,7 @@
 import { STUDENT_STATUS_ACTIVE, type AuthStatus, type Role } from '@turma/shared'
+import { buildRoleGrants } from '../lib/cohort-policy'
 import { AppError } from '../lib/errors'
+import { currentPolicy } from '../lib/tenant-context'
 import { findUniqueStudentMatch, namesCompatible } from '../lib/names'
 import type {
   AccessRequestRepository,
@@ -35,7 +37,6 @@ export type LoginMethod = 'google' | 'code'
 /** Papéis definidos por e-mail no .env (ADMIN_EMAILS, LIDER_EMAILS, VICE_LIDER_EMAILS). */
 export type RoleGrants = Record<Exclude<Role, 'aluno'>, string[]>
 
-const GRANT_PRIORITY = ['admin', 'lider', 'vice_lider'] as const
 
 export interface LoginResult {
   user: UserRow
@@ -45,22 +46,27 @@ export interface LoginResult {
 
 export class AuthManager {
   private readonly repos: AuthRepositories
-  private readonly allowedDomain: string
-  private readonly grants: Map<string, Role>
+  private readonly defaultDomain: string
+  private readonly defaultGrants: Map<string, Role>
 
   constructor(opts: { repos: AuthRepositories; allowedDomain: string; roleGrants: RoleGrants }) {
     this.repos = opts.repos
-    this.allowedDomain = opts.allowedDomain.toLowerCase()
-    this.grants = new Map()
-    // Ordem inversa: se um e-mail aparece em duas listas, vence o papel mais alto.
-    for (const role of [...GRANT_PRIORITY].reverse()) {
-      for (const email of opts.roleGrants[role]) {
-        const key = email.trim().toLowerCase()
-        if (key) {
-          this.grants.set(key, role)
-        }
-      }
+    this.defaultDomain = opts.allowedDomain.toLowerCase()
+    this.defaultGrants = buildRoleGrants(opts.roleGrants)
+  }
+
+  /** Domínio e papéis da turma da requisição (spec 0022); sem contexto (testes), os do construtor. */
+  private get allowedDomain(): string {
+    const policy = currentPolicy()
+    if (!policy) return this.defaultDomain
+    if (!policy.emailDomain) {
+      throw new AppError('DOMAIN_NOT_ALLOWED', 'Esta turma ainda não definiu o e-mail institucional. Fale com a liderança.')
     }
+    return policy.emailDomain
+  }
+
+  private get grants(): Map<string, Role> {
+    return currentPolicy()?.roleGrants ?? this.defaultGrants
   }
 
   async login(identity: GoogleIdentity, userAgent?: string, method: LoginMethod = 'google'): Promise<LoginResult> {

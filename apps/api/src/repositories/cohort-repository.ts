@@ -8,6 +8,18 @@ export interface CohortRow {
   name: string
   slug: string
   status: string
+  emailDomain: string | null
+  settings: Record<string, unknown>
+}
+
+const COLUMNS = {
+  id: cohorts.id,
+  organizationId: cohorts.organizationId,
+  name: cohorts.name,
+  slug: cohorts.slug,
+  status: cohorts.status,
+  emailDomain: cohorts.emailDomain,
+  settings: cohorts.settings,
 }
 
 const LIVE_STATUSES = ['active', 'pilot']
@@ -27,7 +39,7 @@ export class DefaultCohortRepository {
       return hit.row
     }
     const [r] = await this.db
-      .select({ id: cohorts.id, organizationId: cohorts.organizationId, name: cohorts.name, slug: cohorts.slug, status: cohorts.status })
+      .select(COLUMNS)
       .from(cohorts)
       .where(and(eq(cohorts.slug, slug), isNull(cohorts.deletedAt)))
     const row = r ?? null
@@ -35,10 +47,16 @@ export class DefaultCohortRepository {
     return row
   }
 
+  /** Esquece o cache (depois de mudar a configuração de uma turma). */
+  forget(slug?: string): void {
+    if (slug) this.cache.delete(slug)
+    else this.cache.clear()
+  }
+
   /** Turmas em uso (ativas ou em piloto): as rotinas em segundo plano rodam uma vez para cada. */
   async listLive(): Promise<CohortRow[]> {
     return this.db
-      .select({ id: cohorts.id, organizationId: cohorts.organizationId, name: cohorts.name, slug: cohorts.slug, status: cohorts.status })
+      .select(COLUMNS)
       .from(cohorts)
       .where(and(inArray(cohorts.status, LIVE_STATUSES), isNull(cohorts.deletedAt)))
       .orderBy(cohorts.createdAt)

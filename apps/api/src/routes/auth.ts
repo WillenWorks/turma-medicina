@@ -11,6 +11,7 @@ import {
 } from '@turma/shared/schemas'
 import type { Container } from '../container'
 import { demoLoginAllowed } from '../lib/demo-rules'
+import { currentPolicy } from '../lib/tenant-context'
 import { AppError } from '../lib/errors'
 import { parse } from '../lib/validate'
 import { requireSession, requireUser, SESSION_COOKIE, setSessionCookie } from '../plugins/auth'
@@ -64,7 +65,14 @@ export function authRoutes(app: FastifyInstance, c: Container) {
   })
 
   /** Opções da tela de entrada que dependem do servidor (a mesma imagem serve produção e homologação). */
-  app.get('/auth/options', async () => ({ demo_login: demoLoginAllowed(c.config) }))
+  app.get('/auth/options', async () => {
+    const policy = currentPolicy()
+    return {
+      demo_login: demoLoginAllowed(c.config),
+      // Nome e domínio do e-mail da turma do endereço (spec 0022): a tela de entrada mostra o da turma certa.
+      cohort: policy ? { name: policy.displayName, tagline: policy.tagline, emailDomain: policy.emailDomain } : null,
+    }
+  })
 
   app.post('/auth/dev-login', async (request, reply) => {
     if (!demoLoginAllowed(c.config)) {

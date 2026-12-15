@@ -1,3 +1,4 @@
+import { resolveCohortPolicy, type PolicyEnv } from '../lib/cohort-policy'
 import { rlsDecision } from '../lib/tenant-rules'
 import { runWithCohort } from '../lib/tenant-context'
 import type { DefaultCohortRepository } from '../repositories/cohort-repository'
@@ -35,6 +36,7 @@ export async function enableTenantIsolation(
 export function eachCohort(
   cohorts: Pick<DefaultCohortRepository, 'listLive'>,
   log: { error: (obj: unknown, msg: string) => void },
+  env?: PolicyEnv,
 ) {
   return async (job: () => Promise<unknown>): Promise<void> => {
     let list
@@ -46,7 +48,7 @@ export function eachCohort(
     }
     for (const cohort of list) {
       try {
-        await runWithCohort(cohort.id, job)
+        await runWithCohort(cohort.id, job, env ? resolveCohortPolicy(cohort, env) : undefined)
       } catch (err) {
         log.error({ err, cohort: cohort.slug }, 'rotina falhou nesta turma')
       }

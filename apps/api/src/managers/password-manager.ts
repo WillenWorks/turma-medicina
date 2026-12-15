@@ -1,6 +1,7 @@
 import { APP_TIMEZONE, passwordProblem, type AuthStatus } from '@turma/shared'
 import type { SetPasswordRequest } from '@turma/shared/schemas'
 import { AppError } from '../lib/errors'
+import { currentPolicy } from '../lib/tenant-context'
 import { burnPasswordCheck, hashPassword, verifyPassword } from '../lib/password-hash'
 import { isLoginLocked, LOGIN_LOCK_WINDOW_MS } from '../lib/session-rules'
 import type { LoginFailureRepository, PasswordRepository, UserRepository, UserRow } from '../repositories/types'
@@ -22,7 +23,7 @@ export interface CurrentSession {
 }
 
 export class PasswordManager {
-  private readonly allowedDomain: string
+  private readonly defaultDomain: string
 
   constructor(
     private readonly deps: {
@@ -37,7 +38,17 @@ export class PasswordManager {
       now?: () => Date
     },
   ) {
-    this.allowedDomain = deps.allowedDomain.toLowerCase()
+    this.defaultDomain = deps.allowedDomain.toLowerCase()
+  }
+
+  /** Domínio da turma da requisição (spec 0022); sem contexto (testes), o do construtor. */
+  private get allowedDomain(): string {
+    const policy = currentPolicy()
+    if (!policy) return this.defaultDomain
+    if (!policy.emailDomain) {
+      throw new AppError('DOMAIN_NOT_ALLOWED', 'Esta turma ainda não definiu o e-mail institucional. Fale com a liderança.')
+    }
+    return policy.emailDomain
   }
 
   private now() {

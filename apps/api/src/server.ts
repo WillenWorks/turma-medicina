@@ -11,7 +11,7 @@ const rlsRole = await enableTenantIsolation(container.pool, config, app.log)
 if (rlsRole) app.log.info(`Isolamento por turma ligado (papel ${rlsRole}).`)
 
 // Rotinas em segundo plano: uma rodada por turma em uso, no contexto dela.
-const perCohort = eachCohort(container.cohorts, app.log)
+const perCohort = eachCohort(container.cohorts, app.log, config)
 container.notificationManager.start(perCohort)
 container.digestManager.start(perCohort)
 container.wallManager.start(perCohort)

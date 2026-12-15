@@ -1,31 +1,21 @@
 import { GoogleLogin } from '@react-oauth/google'
-import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, LogIn, Mail } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useRefreshMe } from '../auth/useMe'
 import { Brasao } from '../components/Brasao'
 import { PasswordField } from '../components/PasswordField'
 import { api } from '../lib/api'
+import { useAuthOptions } from '../lib/cohort'
 
-const DOMAIN = 'unifacvest.edu.br'
 const GOOGLE_ENABLED = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID)
 const DEV_LOGIN = import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN_ENABLED === 'true'
 
-/** Homologação (dev.memorymed.cloud): o servidor diz se o modo demonstração está ligado. */
-function useDemoLogin(): boolean {
-  const q = useQuery({
-    queryKey: ['auth-options'],
-    queryFn: () => api.get<{ demoLogin: boolean }>('/auth/options'),
-    staleTime: Infinity,
-    retry: false,
-  })
-  return q.data?.demoLogin === true
-}
+
 
 /** Aceita só o começo ("willen.leolatto.aluno") e completa o domínio. */
-const completeEmail = (value: string) => {
+const completeEmail = (value: string, domain: string) => {
   const v = value.trim().toLowerCase()
-  return v.includes('@') ? v : `${v}@${DOMAIN}`
+  return v.includes('@') || !domain ? v : `${v}@${domain}`
 }
 
 type Mode = 'entrar' | 'primeiro' | 'esqueci'
@@ -46,7 +36,8 @@ export function LoginPage() {
   const [mode, setMode] = useState<Mode>('entrar')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const demoLogin = useDemoLogin()
+  const { demoLogin, cohort } = useAuthOptions()
+  const DOMAIN = cohort.emailDomain ?? ''
   const [sentTo, setSentTo] = useState<string | null>(null)
 
   function switchTo(next: Mode) {
@@ -71,14 +62,14 @@ export function LoginPage() {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
     void run(async () => {
-      await api.post('/auth/password/login', { email: completeEmail(String(form.get('email'))), password: String(form.get('password')) })
+      await api.post('/auth/password/login', { email: completeEmail(String(form.get('email')), DOMAIN), password: String(form.get('password')) })
       await refresh()
     })
   }
 
   function requestCode(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const email = completeEmail(String(new FormData(e.currentTarget).get('email')))
+    const email = completeEmail(String(new FormData(e.currentTarget).get('email')), DOMAIN)
     void run(async () => {
       await api.post('/auth/email/request', { email })
       setSentTo(email)
@@ -108,8 +99,8 @@ export function LoginPage() {
       <div className="w-full max-w-sm rounded-2xl border border-gold-500/40 bg-page px-6 pt-6 pb-8 shadow-2xl">
         <div className="text-center">
           <Brasao size={150} className="mx-auto -mt-2" />
-          <h1 className="mt-3 text-3xl">Medicina 2026–2032</h1>
-          <p className="mt-1 text-ink-muted">Agenda, turmas e materiais da turma Unifacvest.</p>
+          <h1 className="mt-3 text-3xl">{cohort.name}</h1>
+          <p className="mt-1 text-ink-muted">{cohort.tagline}</p>
         </div>
 
         {mode !== 'esqueci' && (
@@ -131,7 +122,7 @@ export function LoginPage() {
 
         {mode === 'entrar' && (
           <form onSubmit={passwordLogin} className="mt-5">
-            <EmailField />
+            <EmailField domain={DOMAIN} />
             <div className="mt-4">
               <PasswordField id="password" name="password" label="Senha" autoComplete="current-password" describedBy={error ? 'login-error' : undefined} />
             </div>
@@ -185,7 +176,7 @@ export function LoginPage() {
           <form onSubmit={requestCode} className="mt-5">
             {mode === 'esqueci' && <h2 className="mb-2 text-xl">Esqueci a senha</h2>}
             <p className="mb-4 text-sm text-ink-muted">{CODE_COPY[mode].intro}</p>
-            <EmailField />
+            <EmailField domain={DOMAIN} />
             <button type="submit" disabled={busy} className="btn-primary mt-4 w-full">
               <Mail size={18} aria-hidden /> {busy ? 'Enviando…' : CODE_COPY[mode].button}
             </button>
@@ -247,7 +238,7 @@ export function LoginPage() {
 }
 
 /** Só o começo do e-mail; o domínio é fixo. `username` é o que o gerenciador de senhas guarda junto da senha. */
-function EmailField() {
+function EmailField({ domain }: { domain: string }) {
   return (
     <>
       <label className="label" htmlFor="email">E-mail institucional</label>
@@ -262,7 +253,7 @@ function EmailField() {
           className="min-h-11 min-w-0 flex-1 bg-transparent px-3 outline-none"
           placeholder="nome.sobrenome.aluno"
         />
-        <span className="flex items-center bg-parchment px-2 text-sm text-ink-muted">@{DOMAIN}</span>
+        {domain && <span className="flex items-center bg-parchment px-2 text-sm text-ink-muted">@{domain}</span>}
       </div>
     </>
   )

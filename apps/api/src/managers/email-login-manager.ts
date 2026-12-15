@@ -1,5 +1,6 @@
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto'
 import { AppError } from '../lib/errors'
+import { currentPolicy } from '../lib/tenant-context'
 import { nameFromInstitutionalEmail } from '../lib/names'
 import type { GoogleIdentity, LoginMethod, LoginResult } from './auth-manager'
 
@@ -25,7 +26,7 @@ export interface Mailer {
 const randomCode = () => String(randomInt(0, 10 ** CODE_DIGITS)).padStart(CODE_DIGITS, '0')
 
 export class EmailLoginManager {
-  private readonly allowedDomain: string
+  private readonly defaultDomain: string
 
   constructor(
     private readonly deps: {
@@ -38,7 +39,17 @@ export class EmailLoginManager {
       generateCode?: () => string
     },
   ) {
-    this.allowedDomain = deps.allowedDomain.toLowerCase()
+    this.defaultDomain = deps.allowedDomain.toLowerCase()
+  }
+
+  /** Domínio da turma da requisição (spec 0022); sem contexto (testes), o do construtor. */
+  private get allowedDomain(): string {
+    const policy = currentPolicy()
+    if (!policy) return this.defaultDomain
+    if (!policy.emailDomain) {
+      throw new AppError('DOMAIN_NOT_ALLOWED', 'Esta turma ainda não definiu o e-mail institucional. Fale com a liderança.')
+    }
+    return policy.emailDomain
   }
 
   private now() {
