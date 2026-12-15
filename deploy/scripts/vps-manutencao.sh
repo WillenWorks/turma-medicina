@@ -9,6 +9,7 @@
 #   configurar-backup        restic + rclone (Google Drive), timers diário e mensal (teste de restauração)
 #   backup-agora | testar-restauracao
 #   alunos-ficticios [ENV]   importa deploy/demo/alunos-ficticios.csv no dev (padrão) ou na plataforma (nunca na produção)
+#   publicar-site            página de apresentação (deploy/site) em memorymed.cloud e www; não mexe nos vhosts turma-*
 #   ativar-turma SLUG        plataforma: põe <slug>.plataforma.memorymed.cloud no vhost e no certificado (spec 0023)
 #   endurecer-ssh            PermitRootLogin no + só chave. NÃO rodar antes de o portal deixar de usar root.
 #
@@ -320,6 +321,52 @@ ativar_turma() {
   echo "Pronto: https://$nome"
 }
 
+publicar_site() {
+  local dom=memorymed.cloud raiz=/var/www/memorymed-site site=/etc/nginx/sites-available/memorymed-site.conf
+  local ip_vps n ip
+  ip_vps=$(curl -4 -fsS --max-time 5 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')
+  for n in "$dom" "www.$dom"; do
+    ip=$(getent ahostsv4 "$n" | awk 'NR==1{print $1}')
+    [ "$ip" = "$ip_vps" ] || die "o DNS de $n aponta para ${ip:-nada}, não para esta VPS ($ip_vps). Troque o registro antes."
+  done
+
+  log "Arquivos do site"
+  local rel; rel=$raiz/releases/$(date -u +%Y%m%d%H%M%S)
+  install -d -m 755 "$raiz/releases" "$rel"
+  cp -r "$AQUI/site/." "$rel/"
+  chmod -R a+rX "$rel"
+  ln -sfn "$rel" "$raiz/current.novo" && mv -T "$raiz/current.novo" "$raiz/current"
+  ls -1dt "$raiz"/releases/* | tail -n +6 | xargs -r rm -rf
+
+  cp "$AQUI/nginx/turma-seguranca.conf" /etc/nginx/snippets/turma-seguranca.conf
+  if [ ! -f "/etc/letsencrypt/live/$dom/fullchain.pem" ]; then
+    log "Certificado TLS de $dom e www.$dom"
+    cat > "$site" <<NGINX
+server {
+    listen 80;
+    listen [::]:80;
+    server_name $dom www.$dom;
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 503; }
+}
+NGINX
+    ln -sfn "$site" /etc/nginx/sites-enabled/memorymed-site.conf
+    recarregar_nginx
+    local email=${CERTBOT_EMAIL:-} reg
+    if [ -n "$email" ]; then reg=(--email "$email"); else reg=(--register-unsafely-without-email); fi
+    certbot certonly --webroot -w /var/www/certbot --cert-name "$dom" -d "$dom" -d "www.$dom" --non-interactive --agree-tos "${reg[@]}"
+  fi
+
+  log "Vhost de $dom"
+  cp "$AQUI/nginx/memorymed-site.conf" "$site"
+  ln -sfn "$site" /etc/nginx/sites-enabled/memorymed-site.conf
+  recarregar_nginx
+  for n in "$dom" "www.$dom" t1.memorymed.cloud plataforma.memorymed.cloud; do
+    printf '  %-28s https %s\n' "$n" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --resolve "$n:443:127.0.0.1" "https://$n/")"
+  done
+  echo "Pronto: https://$dom"
+}
+
 configurar_backup() {
   log "restic + rclone (Google Drive)"
   install -d -m 700 /root/.config/turma-backup /var/backups/turma
@@ -380,6 +427,7 @@ case "$ACAO" in
     alvo=${ALVO:-dev}; [ "$alvo" != prod ] || die "alunos fictícios nunca na produção"
     cd "$BASE/$alvo" || die "$alvo não configurado"
     sudo -u deploy ./dc run --rm -v "$BASE/$alvo/demo:/demo:ro" migrate node apps/api/dist/import-students.js /demo/alunos-ficticios.csv ;;
+  publicar-site) publicar_site ;;
   ativar-turma) ativar_turma "${CONFIRMO_PORTAL_SEM_ROOT:?informe o slug da turma em confirmacao}" ;;
   endurecer-ssh) endurecer_ssh ;;
   reiniciar-nginx)
@@ -388,7 +436,7 @@ case "$ACAO" in
     systemctl restart nginx
     sleep 2
     systemctl is-active nginx
-    for h in anaheimhub.com api.patanet.app.br app.patanet.app.br t1.memorymed.cloud dev.memorymed.cloud plataforma.memorymed.cloud; do
+    for h in anaheimhub.com api.patanet.app.br app.patanet.app.br t1.memorymed.cloud dev.memorymed.cloud plataforma.memorymed.cloud memorymed.cloud; do
       printf '  %-22s http %s\n' "$h" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: $h" http://127.0.0.1/)"
     done ;;
   *) die "ação desconhecida: $ACAO" ;;

@@ -30,6 +30,7 @@ on:
           - reiniciar-nginx
           - importar-alunos
           - ativar-turma
+          - publicar-site
         default: diagnostico
       ambiente:
         description: Ambiente (configurar-ambiente)
