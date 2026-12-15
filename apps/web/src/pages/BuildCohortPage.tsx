@@ -1,0 +1,283 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { BookOpen, CalendarCog, Pencil, Trash2, Upload } from 'lucide-react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { canPublish, type DisciplineResponse } from '@turma/shared'
+import { useMe } from '../auth/useMe'
+import { ErrorState, Skeleton } from '../components/States'
+import { api } from '../lib/api'
+
+/** Montar a turma pelo site (spec 0024): disciplinas e importação de alunos. Grade e professores têm telas próprias. */
+
+interface PreviewRow {
+  line: number
+  codigo: string
+  nome: string
+  turma: string
+  subturma: string
+  situacao: string
+  action: 'novo' | 'atualizar' | 'erro'
+  problems: string[]
+}
+interface Preview {
+  rows: PreviewRow[]
+  summary: { novos: number; atualizar: number; erros: number }
+}
+
+const DISCIPLINES = ['disciplines']
+const message = (err: unknown) => (err instanceof Error ? err.message : 'Não foi possível concluir.')
+
+export function BuildCohortPage() {
+  const { data: me } = useMe()
+  if (!me || !canPublish(me.user.role)) return <p className="card p-4">Só a liderança da turma monta a turma.</p>
+  return (
+    <div className="max-w-3xl space-y-8">
+      <div>
+        <h1 className="text-3xl md:text-4xl">Montar a turma</h1>
+        <p className="mt-1 text-ink-muted">
+          Ordem sugerida: disciplinas, depois a{' '}
+          <Link to="/grade" className="underline">
+            grade semanal
+          </Link>{' '}
+          e os{' '}
+          <Link to="/professores" className="underline">
+            professores
+          </Link>
+          , e por fim a lista de alunos.
+        </p>
+      </div>
+      <DisciplinesSection />
+      <ImportSection />
+    </div>
+  )
+}
+
+function DisciplinesSection() {
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: DISCIPLINES, queryFn: () => api.get<DisciplineResponse[]>('/disciplines') })
+  const [editing, setEditing] = useState<DisciplineResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const save = useMutation({
+    mutationFn: (body: Record<string, string>) =>
+      editing ? api.post('/disciplines/update', body, { id: editing.id }) : api.post('/disciplines/create', body),
+    onSuccess: () => {
+      setEditing(null)
+      setError(null)
+      void qc.invalidateQueries({ queryKey: DISCIPLINES })
+    },
+    onError: (err) => setError(message(err)),
+  })
+  const remove = useMutation({
+    mutationFn: (id: string) => api.post('/disciplines/delete', {}, { id }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: DISCIPLINES }),
+    onError: (err) => setError(message(err)),
+  })
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    const body: Record<string, string> = { code: String(f.get('code') ?? ''), name: String(f.get('name') ?? ''), shortName: String(f.get('shortName') ?? '') }
+    const color = String(f.get('color') ?? '')
+    if (editing || color !== '#000000') body.color = color
+    save.mutate(body, { onSuccess: () => (e.target as HTMLFormElement).reset() })
+  }
+
+  return (
+    <section className="card p-4">
+      <h2 className="flex items-center gap-2 text-xl">
+        <BookOpen size={20} aria-hidden /> Disciplinas
+      </h2>
+      {q.isLoading && <Skeleton lines={2} />}
+      {q.isError && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
+      {q.data?.length === 0 && <p className="mt-2 text-ink-muted">Nenhuma disciplina ainda.</p>}
+      <ul className="mt-3 divide-y divide-line">
+        {q.data?.map((d) => (
+          <li key={d.id} className="flex items-center gap-3 py-2">
+            <span className="h-4 w-4 shrink-0 rounded-full" style={{ background: d.color }} aria-hidden />
+            <span className="min-w-0 flex-1">
+              <strong>{d.shortName}</strong> <span className="text-sm text-ink-muted">· {d.name} · {d.code}</span>
+            </span>
+            <button type="button" className="btn-ghost min-h-10 px-2" aria-label={`Editar ${d.name}`} onClick={() => setEditing(d)}>
+              <Pencil size={16} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className="btn-ghost min-h-10 px-2 text-danger"
+              aria-label={`Excluir ${d.name}`}
+              disabled={remove.isPending}
+              onClick={() => {
+                if (window.confirm(`Excluir ${d.name}? Os horários dela na grade também saem.`)) remove.mutate(d.id)
+              }}
+            >
+              <Trash2 size={16} aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <form key={editing?.id ?? 'nova'} onSubmit={submit} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
+        <p className="font-semibold sm:col-span-2">{editing ? `Editar ${editing.name}` : 'Nova disciplina'}</p>
+        <div>
+          <label className="label" htmlFor="d-name">Nome</label>
+          <input id="d-name" name="name" required maxLength={120} className="field" defaultValue={editing?.name} placeholder="Anatomia Humana" />
+        </div>
+        <div>
+          <label className="label" htmlFor="d-short">Nome curto (opcional)</label>
+          <input id="d-short" name="shortName" maxLength={24} className="field" defaultValue={editing?.shortName} placeholder="Anatomia" />
+        </div>
+        <div>
+          <label className="label" htmlFor="d-code">Código</label>
+          <input id="d-code" name="code" required maxLength={16} className="field uppercase" defaultValue={editing?.code} placeholder="MED01" />
+        </div>
+        <div>
+          <label className="label" htmlFor="d-color">Cor {editing ? '' : '(opcional)'}</label>
+          <input id="d-color" name="color" type="color" className="field h-11 p-1" defaultValue={editing?.color ?? '#000000'} />
+        </div>
+        {error && (
+          <p role="alert" className="text-sm font-semibold text-danger sm:col-span-2">
+            {error}
+          </p>
+        )}
+        <div className="flex gap-2 sm:col-span-2">
+          <button type="submit" className="btn-primary" disabled={save.isPending}>
+            {save.isPending ? 'Salvando…' : editing ? 'Salvar' : 'Adicionar disciplina'}
+          </button>
+          {editing && (
+            <button type="button" className="btn-ghost border border-line" onClick={() => setEditing(null)}>
+              Cancelar
+            </button>
+          )}
+        </div>
+      </form>
+      <p className="mt-3 text-sm text-ink-muted">
+        Depois de cadastrar as disciplinas, monte os horários em{' '}
+        <Link to="/grade" className="inline-flex items-center gap-1 underline">
+          <CalendarCog size={14} aria-hidden /> Grade semanal
+        </Link>
+        .
+      </p>
+    </section>
+  )
+}
+
+const ACTION_LABEL = { novo: 'Novo', atualizar: 'Atualizar', erro: 'Erro' } as const
+
+function ImportSection() {
+  const qc = useQueryClient()
+  const [text, setText] = useState('')
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const [result, setResult] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const check = useMutation({
+    mutationFn: () => api.post<Preview>('/students/import/preview', { text }),
+    onSuccess: (p) => {
+      setPreview(p)
+      setError(null)
+      setResult(null)
+    },
+    onError: (err) => {
+      setPreview(null)
+      setError(message(err))
+    },
+  })
+  const apply = useMutation({
+    mutationFn: () => api.post<{ created: number; updated: number }>('/students/import/apply', { text }),
+    onSuccess: (r) => {
+      setResult(`Pronto: ${r.created} aluno(s) novo(s) e ${r.updated} atualizado(s). Eles já podem entrar com o e-mail institucional.`)
+      setPreview(null)
+      setText('')
+      void qc.invalidateQueries()
+    },
+    onError: (err) => setError(message(err)),
+  })
+
+  async function pickFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setText(await file.text())
+    setPreview(null)
+  }
+
+  return (
+    <section className="card p-4">
+      <h2 className="flex items-center gap-2 text-xl">
+        <Upload size={20} aria-hidden /> Importar alunos
+      </h2>
+      <p className="mt-1 text-sm text-ink-muted">
+        Cole a lista direto da planilha (Excel ou Google Planilhas) ou escolha um arquivo .csv. A primeira linha precisa ter os títulos:{' '}
+        <code>matricula</code>, <code>nome</code> e, se quiser, <code>turma</code>, <code>subturma</code> e <code>situacao</code>. Quem já está
+        na lista é atualizado pela matrícula. Nada é gravado antes de você conferir a prévia.
+      </p>
+      <label className="label mt-3" htmlFor="roster-text">Planilha</label>
+      <textarea
+        id="roster-text"
+        className="field min-h-40 font-mono text-sm"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          setPreview(null)
+        }}
+        placeholder={'matricula\tnome\tturma\tsubturma\n123456\tAna Souza\tA\tA1'}
+      />
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <label className="btn-ghost cursor-pointer border border-line">
+          Escolher arquivo .csv
+          <input type="file" accept=".csv,.txt,text/csv,text/plain" className="sr-only" onChange={(e) => void pickFile(e)} />
+        </label>
+        <button type="button" className="btn-primary" disabled={!text.trim() || check.isPending} onClick={() => check.mutate()}>
+          {check.isPending ? 'Conferindo…' : 'Conferir'}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-3 text-sm font-semibold text-danger">
+          {error}
+        </p>
+      )}
+      {result && <p className="mt-3 font-semibold text-brand">{result}</p>}
+
+      {preview && (
+        <div className="mt-4">
+          <p className="font-semibold">
+            {preview.summary.novos} novo(s) · {preview.summary.atualizar} para atualizar · {preview.summary.erros} com erro
+          </p>
+          <div className="mt-2 max-h-96 overflow-auto rounded-lg border border-line">
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 bg-parchment">
+                <tr>
+                  <th className="p-2">Linha</th>
+                  <th className="p-2">Matrícula</th>
+                  <th className="p-2">Nome</th>
+                  <th className="p-2">Turma</th>
+                  <th className="p-2">Situação</th>
+                  <th className="p-2">O que acontece</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.rows.map((r) => (
+                  <tr key={r.line} className={`border-t border-line ${r.action === 'erro' ? 'bg-red-50 dark:bg-red-950/30' : ''}`}>
+                    <td className="p-2">{r.line}</td>
+                    <td className="p-2">{r.codigo}</td>
+                    <td className="p-2">{r.nome}</td>
+                    <td className="p-2">{[r.turma, r.subturma].filter(Boolean).join(' / ')}</td>
+                    <td className="p-2">{r.situacao}</td>
+                    <td className="p-2">
+                      {ACTION_LABEL[r.action]}
+                      {r.problems.length > 0 && `: ${r.problems.join(', ')}`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {preview.summary.erros > 0 ? (
+            <p className="mt-2 text-sm text-danger">Corrija as linhas com erro na planilha e confira de novo.</p>
+          ) : (
+            <button type="button" className="btn-primary mt-3" disabled={apply.isPending} onClick={() => apply.mutate()}>
+              {apply.isPending ? 'Importando…' : `Importar ${preview.rows.length} aluno(s)`}
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}

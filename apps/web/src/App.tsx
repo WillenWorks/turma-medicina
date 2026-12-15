@@ -31,6 +31,7 @@ import { WallReportsPage } from './pages/WallReportsPage'
 import { WallsPage } from './pages/WallsPage'
 import { CreateCohortPage } from './pages/CreateCohortPage'
 import { PlatformRequestsPage } from './pages/PlatformRequestsPage'
+import { BuildCohortPage } from './pages/BuildCohortPage'
 
 /** Abrem com ou sem login (link na tela de entrada). */
 const PUBLIC_PAGES: Record<string, () => React.JSX.Element> = { '/ajuda': HelpPage, '/privacidade': PrivacyPage }
@@ -92,6 +93,7 @@ export function App() {
           <Route path="grupos" element={<WallsPage />} />
           <Route path="grupos/mural" element={<WallPage />} />
           <Route path="turma/divisoes" element={<DivisionsPage />} />
+          <Route path="turma/montar" element={<BuildCohortPage />} />
           <Route path="admin/denuncias" element={<WallReportsPage />} />
           <Route path="plataforma/pedidos" element={<PlatformRequestsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

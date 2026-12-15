@@ -1,4 +1,4 @@
-import { Building2, CalendarCog, CircleHelp, ContactRound, Layers, LogOut, MessagesSquare, Settings, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
+import { Building2, CalendarCog, CircleHelp, ContactRound, Layers, LogOut, MessagesSquare, Settings, ShieldAlert, ShieldCheck, Users, Wrench } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ROLE_LABELS, canPublish } from '@turma/shared'
@@ -87,7 +87,10 @@ export function MorePage() {
         <section className="card p-4">
           <h2 className="text-xl">Gestão da turma</h2>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Link to="/grade" className="btn-primary">
+            <Link to="/turma/montar" className="btn-primary">
+              <Wrench size={18} aria-hidden /> Montar a turma
+            </Link>
+            <Link to="/grade" className="btn-ghost border border-line">
               <CalendarCog size={18} aria-hidden /> Grade semanal
             </Link>
             <Link to="/turma/divisoes" className="btn-ghost border border-line">
