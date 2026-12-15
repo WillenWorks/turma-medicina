@@ -2,7 +2,13 @@ import { runDirect, type JobRunner } from '../lib/jobs'
 import {
   APP_TIMEZONE,
   canPublish,
+  checkUpload,
+  formatBytes,
+  isImageMime,
   localDateInZone,
+  uploadMimeType,
+  wallStoragePathFor,
+  type WallAttachmentItem,
   type DivisionItem,
   type WallPostItem,
   type WallReportItem,
@@ -11,10 +17,12 @@ import {
   type WallSpaceSummary,
   type WallsResponse,
 } from '@turma/shared'
-import type { CreateStudyGroupRequest, CreateWallPostRequest, ReportWallPostRequest, SaveDivisionRequest } from '@turma/shared/schemas'
+import { randomUUID } from 'node:crypto'
+import type { CreateStudyGroupRequest, CreateWallPostRequest, ReportWallPostRequest, SaveDivisionRequest, WallAttachmentUploadRequest } from '@turma/shared/schemas'
 import { AppError } from '../lib/errors'
 import type { SessionEvents } from '../lib/realtime'
 import {
+  attachmentProblem,
   canPin,
   formatSpace,
   parseSpace,
@@ -22,8 +30,12 @@ import {
   STUDY_GROUP_MAX_MEMBERS,
   studyGroupEnd,
   studyGroupIdleWarningDue,
+  visibleAttachments,
   visiblePostBody,
+  WALL_ATTACHMENT_LINK_SECONDS,
+  WALL_ATTACHMENTS_QUOTA_BYTES,
   WALL_DELETED_PURGE_DAYS,
+  WALL_PENDING_ATTACHMENT_HOURS,
   WALL_ENDED_PURGE_DAYS,
   type Space,
 } from '../lib/wall-rules'
@@ -31,10 +43,11 @@ import type { DefaultCatalogRepository } from '../repositories/catalog-repositor
 import type { DefaultDivisionRepository } from '../repositories/division-repository'
 import type { UserRow } from '../repositories/types'
 import type { DefaultWallRepository, StudyGroupRow, WallPostRow } from '../repositories/wall-repository'
+import { DisabledFileStorage, type FileStorage } from '../services/file-storage'
 import type { NotificationManager } from './notification-manager'
 
 /** Versão do termo de uso + aviso de privacidade (nova versão = novo aceite). */
-export const TERMS_VERSION = '2026-12-lgpd'
+export const TERMS_VERSION = '2026-12-lgpd-anexos'
 
 const DAY_MS = 86_400_000
 const MAINTENANCE_INTERVAL_MS = 6 * 3_600_000
@@ -58,6 +71,8 @@ export class WallManager {
     private readonly catalogRepo: DefaultCatalogRepository,
     private readonly notifications: NotificationManager,
     private readonly events: SessionEvents,
+    /** Onde ficam os anexos (spec 0031); o mesmo armazenamento de Materiais. */
+    public storage: FileStorage = new DisabledFileStorage(),
     private readonly log: { error: (obj: unknown, msg: string) => void; info: (msg: string) => void } = console,
   ) {}
 
@@ -121,6 +136,7 @@ export class WallManager {
     const ctx = await this.access(user, rawSpace, now)
     const [rows, members, states] = await Promise.all([this.repo.posts(ctx.space), this.members(ctx.space), this.repo.states(user.id)])
     const reported = await this.repo.reportedPostIds(user.id, rows.map((r) => r.id))
+    const files = await this.attachmentItems(rows.map((r) => r.id))
     await this.repo.saveState(user.id, ctx.space, { lastReadAt: now })
 
     const toItem = (r: WallPostRow): WallPostItem => ({
@@ -133,6 +149,7 @@ export class WallManager {
       reportedByMe: reported.has(r.id),
       createdAt: r.createdAt.toISOString(),
       editedAt: r.editedAt?.toISOString() ?? null,
+      attachments: visibleAttachments(r, user.id, files.get(r.id) ?? []),
       replies: [],
     })
     const top = rows.filter((r) => !r.parentId)
@@ -189,7 +206,13 @@ export class WallManager {
       if (parent.parentId) throw new AppError('VALIDATION', 'Responda a postagem principal.')
       parentAuthor = parent.userId
     }
-    const id = await this.repo.insertPost({ space: ctx.space, parentId: input.parentId ?? null, userId: user.id, body: input.body })
+    const attachmentIds = input.attachmentIds ?? []
+    if (attachmentIds.length) {
+      const problem = attachmentProblem(attachmentIds, await this.repo.attachmentsByIds(attachmentIds), user.id, ctx.space)
+      if (problem) throw new AppError('VALIDATION', problem, [{ field: 'attachment_ids', message: problem }])
+    }
+    const id = await this.repo.insertPost({ space: ctx.space, parentId: input.parentId ?? null, userId: user.id, body: input.body ?? '' })
+    await this.repo.linkAttachments(attachmentIds, id)
     this.changed(ctx.space)
 
     const who = firstName(user.name)
@@ -203,6 +226,34 @@ export class WallManager {
       await this.notifyMembers(ctx.space, user.id, { kind: 'wall_post', title: `${who} postou no mural de ${ctx.name}`, link: wallLink(ctx.space) })
     }
     return { id }
+  }
+
+  /**
+   * Link de envio de um anexo (spec 0031): confere participação, grupo aberto, tipo, tamanho e espaço livre.
+   * O anexo fica pendente até entrar numa postagem; se não entrar em 1 dia, a rotina apaga.
+   */
+  async attachmentUploadUrl(user: UserRow, input: WallAttachmentUploadRequest, now = new Date()) {
+    const ctx = await this.access(user, input.space, now)
+    this.writable(ctx)
+    if (!this.storage.enabled) throw new AppError('CONFLICT', 'O envio de arquivos está desligado neste site.')
+    const problem = checkUpload({ name: input.fileName, size: input.sizeBytes, type: input.mimeType })
+    if (problem) throw new AppError('VALIDATION', problem, [{ field: 'file_name', message: problem }])
+    const used = await this.repo.attachmentsUsage()
+    if (used + input.sizeBytes > WALL_ATTACHMENTS_QUOTA_BYTES) {
+      throw new AppError('CONFLICT', `O espaço para anexos do mural acabou (${formatBytes(used)} usados). Avise a liderança.`)
+    }
+    const mimeType = uploadMimeType({ name: input.fileName, type: input.mimeType }) ?? 'application/octet-stream'
+    const storagePath = wallStoragePathFor(randomUUID(), input.fileName)
+    const target = await this.storage.uploadTarget(storagePath, mimeType)
+    const id = await this.repo.insertAttachment({
+      space: ctx.space,
+      userId: user.id,
+      storagePath,
+      fileName: input.fileName.slice(0, 255),
+      mimeType,
+      sizeBytes: input.sizeBytes,
+    })
+    return { id, url: target.url, headers: target.headers, mimeType }
   }
 
   async updatePost(user: UserRow, id: string, body: string): Promise<void> {
@@ -333,6 +384,7 @@ export class WallManager {
     const byPost = new Map<string, typeof rows>()
     for (const r of rows) byPost.set(r.postId, [...(byPost.get(r.postId) ?? []), r])
     const names = new Map<string, string>()
+    const files = await this.attachmentItems([...byPost.keys()])
     const items: WallReportItem[] = []
     for (const [postId, list] of byPost) {
       const first = list[0]
@@ -345,6 +397,7 @@ export class WallManager {
         spaceName: names.get(key) ?? '',
         authorName: first.authorName,
         body: first.body,
+        attachments: files.get(postId) ?? [],
         reason: [...new Set(list.map((r) => r.reason))].join(', '),
         note: list.map((r) => r.note).filter(Boolean).join(' · ') || null,
         reporterCount: list.length,
@@ -413,7 +466,7 @@ export class WallManager {
     if (!(await this.divisions.byId(id))) throw new AppError('NOT_FOUND', 'Divisão não encontrada.')
     await this.divisions.delete(id)
     // O mural da divisão some junto (LGPD: sem dono, não fica guardado).
-    await this.repo.purgeSpace({ type: 'group', id })
+    await this.removeFiles(await this.repo.purgeSpace({ type: 'group', id }))
   }
 
   // ---- Rotina: avisos de fim e exclusão definitiva ----
@@ -433,7 +486,10 @@ export class WallManager {
     if (this.running) return { purgedPosts: 0, purgedGroups: 0, warned: 0 }
     this.running = true
     try {
-      const purgedPosts = await this.repo.purgeDeletedPosts(new Date(now.getTime() - WALL_DELETED_PURGE_DAYS * DAY_MS))
+      const purged = await this.repo.purgeDeletedPosts(new Date(now.getTime() - WALL_DELETED_PURGE_DAYS * DAY_MS))
+      const purgedPosts = purged.count
+      await this.removeFiles(purged.paths)
+      await this.removeFiles(await this.repo.purgePendingAttachments(new Date(now.getTime() - WALL_PENDING_ATTACHMENT_HOURS * 3_600_000)))
       let purgedGroups = 0
       let warned = 0
       const groups = await this.repo.allStudyGroups()
@@ -442,7 +498,7 @@ export class WallManager {
         const lastPost = last.get(g.id) ?? null
         const end = studyGroupEnd(g, lastPost, now)
         if (end.ended && end.endedAt && purgeDue('ended', end.endedAt, now)) {
-          await this.repo.purgeSpace({ type: 'study', id: g.id })
+          await this.removeFiles(await this.repo.purgeSpace({ type: 'study', id: g.id }))
           purgedGroups++
         } else if (studyGroupIdleWarningDue(g, lastPost, now)) {
           await this.repo.updateStudyGroup(g.id, { idleWarnedAt: now })
@@ -457,7 +513,7 @@ export class WallManager {
       }
       const cutoff = localDateInZone(new Date(now.getTime() - WALL_ENDED_PURGE_DAYS * DAY_MS), APP_TIMEZONE)
       for (const id of await this.repo.classSpacesOfTermsEndedBefore(cutoff)) {
-        await this.repo.purgeSpace({ type: 'group', id })
+        await this.removeFiles(await this.repo.purgeSpace({ type: 'group', id }))
         purgedGroups++
       }
       if (purgedPosts || purgedGroups || warned) this.log.info(`mural: ${purgedPosts} postagens e ${purgedGroups} murais excluídos; ${warned} avisos de fim`)
@@ -471,6 +527,39 @@ export class WallManager {
   }
 
   // ---- Apoio ----
+
+  /** Anexos por postagem, com link assinado e temporário. */
+  private async attachmentItems(postIds: string[]): Promise<Map<string, WallAttachmentItem[]>> {
+    const out = new Map<string, WallAttachmentItem[]>()
+    const rows = await this.repo.attachmentsOfPosts(postIds)
+    if (!rows.length || !this.storage.enabled) return out
+    const items = await Promise.all(
+      rows.map(async (a) => ({
+        postId: a.postId!,
+        item: {
+          id: a.id,
+          name: a.fileName,
+          mimeType: a.mimeType,
+          sizeBytes: a.sizeBytes,
+          image: isImageMime(a.mimeType),
+          url: await this.storage.downloadUrl(a.storagePath, WALL_ATTACHMENT_LINK_SECONDS),
+        },
+      })),
+    )
+    for (const { postId, item } of items) out.set(postId, [...(out.get(postId) ?? []), item])
+    return out
+  }
+
+  /** Apaga arquivos do armazenamento; falha num arquivo não interrompe a rotina. */
+  private async removeFiles(paths: string[]): Promise<void> {
+    for (const path of paths) {
+      try {
+        await this.storage.remove(path)
+      } catch (err) {
+        this.log.error({ err, path }, 'falha ao apagar anexo do mural')
+      }
+    }
+  }
 
   private studentOf(user: UserRow): string {
     if (!user.studentId) throw new AppError('FORBIDDEN', 'O mural é só para alunos com matrícula vinculada.')

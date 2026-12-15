@@ -11,6 +11,7 @@ import {
   terms,
   termsAcceptances,
   users,
+  wallAttachments,
   wallMemberStates,
   wallPosts,
   wallReports,
@@ -450,21 +451,30 @@ export class DefaultWallRepository {
   // ---- Exclusão definitiva (LGPD) — DELETE de verdade, de propósito ----
 
   /** Postagens apagadas/removidas antes de `before` (e as denúncias delas). */
-  async purgeDeletedPosts(before: Date): Promise<number> {
+  /** Exclui de vez as postagens apagadas antes de `before` (com denúncias e anexos). Devolve os arquivos a remover. */
+  async purgeDeletedPosts(before: Date): Promise<{ count: number; paths: string[] }> {
     return this.db.transaction(async (tx) => {
       const gone = await tx
         .delete(wallPosts)
         .where(and(isNotNull(wallPosts.deletedAt), lt(wallPosts.deletedAt, before)))
         .returning({ id: wallPosts.id })
       const ids = gone.map((g) => g.id)
-      if (ids.length) await tx.delete(wallReports).where(inArray(wallReports.postId, ids))
-      return ids.length
+      let paths: string[] = []
+      if (ids.length) {
+        await tx.delete(wallReports).where(inArray(wallReports.postId, ids))
+        paths = (await tx.delete(wallAttachments).where(inArray(wallAttachments.postId, ids)).returning({ path: wallAttachments.storagePath })).map((r) => r.path)
+      }
+      return { count: ids.length, paths }
     })
   }
 
   /** Apaga tudo de um espaço: postagens, denúncias e estados (e o grupo de estudo com os membros). */
-  async purgeSpace(space: Space): Promise<void> {
-    await this.db.transaction(async (tx) => {
+  async purgeSpace(space: Space): Promise<string[]> {
+    return this.db.transaction(async (tx) => {
+      const files = await tx
+        .delete(wallAttachments)
+        .where(and(eq(wallAttachments.spaceType, space.type), eq(wallAttachments.spaceId, space.id)))
+        .returning({ path: wallAttachments.storagePath })
       const posts = await tx
         .delete(wallPosts)
         .where(and(eq(wallPosts.spaceType, space.type), eq(wallPosts.spaceId, space.id)))
@@ -475,7 +485,60 @@ export class DefaultWallRepository {
         await tx.delete(studyGroupMembers).where(eq(studyGroupMembers.studyGroupId, space.id))
         await tx.delete(studyGroups).where(eq(studyGroups.id, space.id))
       }
+      return files.map((f) => f.path)
     })
+  }
+
+  // ---- Anexos (spec 0031) ----
+
+  async insertAttachment(input: { space: Space; userId: string; storagePath: string; fileName: string; mimeType: string; sizeBytes: number }): Promise<string> {
+    const [row] = await this.db
+      .insert(wallAttachments)
+      .values({
+        spaceType: input.space.type,
+        spaceId: input.space.id,
+        userId: input.userId,
+        storagePath: input.storagePath,
+        fileName: input.fileName,
+        mimeType: input.mimeType,
+        sizeBytes: input.sizeBytes,
+      })
+      .returning({ id: wallAttachments.id })
+    if (!row) throw new Error('insert wall_attachments não retornou linha')
+    return row.id
+  }
+
+  attachmentsByIds(ids: string[]) {
+    if (!ids.length) return Promise.resolve([])
+    return this.db.select().from(wallAttachments).where(and(inArray(wallAttachments.id, ids), isNull(wallAttachments.deletedAt)))
+  }
+
+  async linkAttachments(ids: string[], postId: string): Promise<void> {
+    if (!ids.length) return
+    await this.db.update(wallAttachments).set({ postId }).where(and(inArray(wallAttachments.id, ids), isNull(wallAttachments.postId)))
+  }
+
+  attachmentsOfPosts(postIds: string[]) {
+    if (!postIds.length) return Promise.resolve([])
+    return this.db
+      .select()
+      .from(wallAttachments)
+      .where(and(inArray(wallAttachments.postId, postIds), isNull(wallAttachments.deletedAt)))
+      .orderBy(asc(wallAttachments.createdAt))
+  }
+
+  async attachmentsUsage(): Promise<number> {
+    const [row] = await this.db.select({ total: sql<string>`COALESCE(SUM(${wallAttachments.sizeBytes}), 0)` }).from(wallAttachments).where(isNull(wallAttachments.deletedAt))
+    return Number(row?.total ?? 0)
+  }
+
+  /** Enviados e nunca publicados, mais antigos que `before`: apaga as linhas e devolve os arquivos. */
+  async purgePendingAttachments(before: Date): Promise<string[]> {
+    const rows = await this.db
+      .delete(wallAttachments)
+      .where(and(isNull(wallAttachments.postId), lt(wallAttachments.createdAt, before)))
+      .returning({ path: wallAttachments.storagePath })
+    return rows.map((r) => r.path)
   }
 
   /** Turmas/divisões de períodos que terminaram antes de `before` e ainda têm postagens. */

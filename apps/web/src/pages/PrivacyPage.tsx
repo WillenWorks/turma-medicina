@@ -44,7 +44,7 @@ export function PrivacyPage() {
 
       <Section title="2. Responsabilidade pelo conteúdo">
         <p>
-          <strong>Tudo o que um usuário escreve no site — postagens e respostas no mural, comentários, nomes de grupos — é de responsabilidade
+          <strong>Tudo o que um usuário escreve ou envia no site — postagens, respostas e anexos (imagens e arquivos) no mural, comentários, nomes de grupos — é de responsabilidade
           exclusiva de quem escreveu.</strong> O site guarda e exibe esse conteúdo, mas não o revisa antes da publicação. Itens denunciados ficam
           ocultos e são revisados pela liderança da turma, que pode restaurá-los ou removê-los.
         </p>
@@ -53,7 +53,7 @@ export function PrivacyPage() {
       <Section title="3. Regras de uso">
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            <strong>Nada que identifique paciente</strong>: nome, iniciais com leito, foto, prontuário, exames ou documentos com identificação.
+            <strong>Nada que identifique paciente</strong>: nome, iniciais com leito, foto, prontuário, exames ou documentos com identificação, no texto ou em anexos.
             Casos clínicos, só anonimizados. Isso vale para todo o site e segue a LGPD e o sigilo profissional.
           </li>
           <li>Respeito: nada de ofensa, assédio, discriminação ou exposição de colegas, professores ou terceiros.</li>
@@ -74,7 +74,7 @@ export function PrivacyPage() {
             entrar com segurança e lembrar suas escolhas.
           </li>
           <li>
-            <strong>Do uso</strong>: tarefas marcadas, revisões, compromissos pessoais, comentários, grupos, postagens do mural, avisos e aparelhos
+            <strong>Do uso</strong>: tarefas marcadas, revisões, compromissos pessoais, comentários, grupos, postagens do mural e seus anexos (imagens e arquivos, visíveis só aos membros do mural), avisos e aparelhos
             com notificação — para o site funcionar. Também os dias em que você usou o site (só a data), para medir o uso da turma em
             números gerais.
           </li>

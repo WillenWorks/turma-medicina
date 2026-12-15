@@ -13,7 +13,7 @@ export const TENANT_TABLES = [
   'disciplines', 'discipline_professors', 'schedule_slots', 'events', 'tasks', 'task_completions', 'class_logs',
   'class_sessions', 'work_groups', 'work_group_members', 'materials', 'comments', 'notifications', 'announcements',
   'change_log', 'review_marks', 'study_groups', 'study_group_members', 'wall_posts', 'wall_reports',
-  'wall_member_states', 'cohort_invites', 'admin_audit', 'user_activity_days',
+  'wall_member_states', 'cohort_invites', 'admin_audit', 'user_activity_days', 'wall_attachments',
 ] as const
 
 /** Sem cohort_id: a própria estrutura de turmas e o que é da pessoa/conta (sessão, senha, aparelhos, aceite do termo). */

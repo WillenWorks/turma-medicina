@@ -41,6 +41,7 @@ export class DefaultAccountRepository {
       comentarios: await this.rows(sql`SELECT target_type, target_id, body, created_at, edited_at FROM comments WHERE user_id = ${userId}::uuid AND deleted_at IS NULL`),
       mural_postagens: await this.rows(sql`SELECT space_type, space_id, parent_id, body, created_at, edited_at FROM wall_posts WHERE user_id = ${userId}::uuid AND deleted_at IS NULL`),
       mural_denuncias_feitas: await this.rows(sql`SELECT * FROM wall_reports WHERE reporter_id = ${userId}::uuid`),
+      mural_anexos: await this.rows(sql`SELECT post_id, file_name, mime_type, size_bytes, created_at FROM wall_attachments WHERE user_id = ${userId}::uuid AND deleted_at IS NULL`),
       grupos_de_estudo: await this.rows(sql`
         SELECT s.name, m.created_at FROM study_group_members m JOIN study_groups s ON s.id = m.study_group_id
         WHERE m.student_id = ${st}::uuid AND m.deleted_at IS NULL`),

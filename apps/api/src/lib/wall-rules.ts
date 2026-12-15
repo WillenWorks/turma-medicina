@@ -67,3 +67,37 @@ export const canPin = (pinnedCount: number) => pinnedCount < WALL_MAX_PINNED
 export function visiblePostBody(post: { userId: string; body: string; hiddenAt: Date | null }, viewerId: string): string | null {
   return post.hiddenAt && post.userId !== viewerId ? null : post.body
 }
+
+// ---- Anexos (spec 0031) ----
+
+/** Espaço total dos anexos do mural (disco da VPS), separado da cota de Materiais. */
+export const WALL_ATTACHMENTS_QUOTA_BYTES = 2 * 1024 * 1024 * 1024
+/** Enviado e não publicado: apagado (linha e arquivo) depois de 1 dia. */
+export const WALL_PENDING_ATTACHMENT_HOURS = 24
+/** Validade do link assinado que vai na leitura do mural. */
+export const WALL_ATTACHMENT_LINK_SECONDS = 2 * 3600
+
+/**
+ * Anexos que podem entrar numa postagem: todos enviados pela própria pessoa, para o mesmo mural, ainda não usados.
+ * Devolve a mensagem de erro (ou null se tudo certo).
+ */
+export function attachmentProblem(
+  requested: string[],
+  found: { id: string; userId: string; spaceType: string; spaceId: string; postId: string | null }[],
+  userId: string,
+  space: Space,
+): string | null {
+  const ids = new Set(requested)
+  if (ids.size !== requested.length) return 'Anexo repetido.'
+  for (const id of ids) {
+    const a = found.find((f) => f.id === id)
+    if (!a || a.userId !== userId || a.spaceType !== space.type || a.spaceId !== space.id) return 'Anexo não encontrado. Envie o arquivo de novo.'
+    if (a.postId) return 'Este anexo já foi publicado.'
+  }
+  return null
+}
+
+/** Anexos de uma postagem oculta para revisão só aparecem para quem postou (como o texto). */
+export function visibleAttachments<T>(post: { userId: string; hiddenAt: Date | null }, viewerId: string, list: T[]): T[] {
+  return post.hiddenAt && post.userId !== viewerId ? [] : list
+}
