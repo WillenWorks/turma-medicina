@@ -59,6 +59,8 @@ import { DefaultProfessorRepository } from './repositories/professor-repository'
 import { DefaultCohortRepository } from './repositories/cohort-repository'
 import { DefaultRosterRepository } from './repositories/roster-repository'
 import { RosterManager } from './managers/roster-manager'
+import { InviteManager } from './managers/invite-manager'
+import { DefaultInviteRepository } from './repositories/invite-repository'
 import { DefaultCohortRequestRepository } from './repositories/cohort-request-repository'
 import { CohortRequestManager } from './managers/cohort-request-manager'
 import { GENERAL_ACCESS_EMAIL, GeneralAccessManager } from './managers/general-access-manager'
@@ -134,6 +136,7 @@ export function createContainer(config: AppConfig) {
       login: (identity, userAgent, method) => authManager.login(identity, userAgent, method),
       allowedDomain: config.ALLOWED_EMAIL_DOMAIN,
       secret: config.SESSION_SECRET,
+      knownEmail: async (email) => Boolean(await users.byEmail(email)),
     }),
     passwordManager: new PasswordManager({
       passwords,
@@ -165,6 +168,7 @@ export function createContainer(config: AppConfig) {
     preferencesManager: new PreferencesManager(users),
     reviewManager: new ReviewManager(new DefaultReviewRepository(db), agendaManager),
     commentManager: new CommentManager(new DefaultCommentRepository(db), taskRepo, eventRepo, catalogRepo, sessionManager),
+    inviteManager: new InviteManager(new DefaultInviteRepository(db)),
     rosterManager: new RosterManager(new DefaultRosterRepository(db), catalogRepo),
     generalAccessManager: new GeneralAccessManager({
       login: config.GENERAL_ACCESS_LOGIN,

@@ -14,7 +14,12 @@ import { demoLoginAllowed } from '../lib/demo-rules'
 import { currentPolicy } from '../lib/tenant-context'
 import { AppError } from '../lib/errors'
 import { parse } from '../lib/validate'
+import { z } from 'zod'
 import { requireSession, requireUser, SESSION_COOKIE, setSessionCookie } from '../plugins/auth'
+
+/** Convite por link (spec 0025), opcional em qualquer forma de entrar por e-mail. */
+const inviteField = z.object({ invite: z.string().max(100).optional() })
+const inviteOf = (body: unknown) => inviteField.safeParse(body ?? {}).data?.invite
 
 const CLAIM_RATE_LIMIT = { max: 10, timeWindow: '1 minute' }
 const EMAIL_REQUEST_RATE_LIMIT = { max: 5, timeWindow: '1 minute' }
@@ -32,13 +37,16 @@ export function authRoutes(app: FastifyInstance, c: Container) {
 
   app.post('/auth/email/request', { config: { rateLimit: EMAIL_REQUEST_RATE_LIMIT } }, async (request) => {
     const { email } = parse(emailCodeRequest, request.body)
+    await c.inviteManager.accept(inviteOf(request.body))
     await c.emailLoginManager.requestCode(email)
     return { sent: true }
   })
 
   app.post('/auth/email/verify', { config: { rateLimit: EMAIL_VERIFY_RATE_LIMIT } }, async (request, reply) => {
     const { email, code } = parse(emailVerifyRequest, request.body)
+    const invite = await c.inviteManager.accept(inviteOf(request.body))
     const result = await c.emailLoginManager.verify(email, code, request.headers['user-agent'])
+    await c.inviteManager.countUse(invite)
     setSessionCookie(reply, result.sessionToken, c)
     return { status: result.status }
   })
@@ -79,11 +87,13 @@ export function authRoutes(app: FastifyInstance, c: Container) {
       throw new AppError('NOT_FOUND', 'Rota indisponível.')
     }
     const { email, name } = parse(devLoginRequest, request.body)
+    const invite = await c.inviteManager.accept(inviteOf(request.body))
     const domain = email.split('@')[1]?.toLowerCase() ?? null
     const result = await c.authManager.login(
       { sub: `dev:${email.toLowerCase()}`, email, emailVerified: true, hostedDomain: domain, name, picture: null },
       request.headers['user-agent'],
     )
+    await c.inviteManager.countUse(invite)
     setSessionCookie(reply, result.sessionToken, c)
     return { status: result.status }
   })

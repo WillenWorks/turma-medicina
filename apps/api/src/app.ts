@@ -17,6 +17,7 @@ import { scheduleRoutes } from './routes/schedule'
 import { professorRoutes } from './routes/professors'
 import { platformRoutes } from './routes/platform'
 import { rosterRoutes } from './routes/roster'
+import { inviteRoutes } from './routes/invites'
 import { socialRoutes } from './routes/social'
 import { notificationRoutes } from './routes/notifications'
 import { wallRoutes } from './routes/wall'
@@ -77,6 +78,7 @@ export async function buildApp(c: Container) {
   professorRoutes(app, c)
   platformRoutes(app, c)
   rosterRoutes(app, c)
+  inviteRoutes(app, c)
   contentRoutes(app, c)
   if (c.fileStorage instanceof LocalDiskStorage) {
     await app.register(devStorageRoutes(c.fileStorage))

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, CalendarCog, Pencil, Trash2, Upload } from 'lucide-react'
+import { BookOpen, CalendarCog, Copy, Link2, Pencil, Trash2, Upload } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { canPublish, type DisciplineResponse } from '@turma/shared'
@@ -48,6 +48,7 @@ export function BuildCohortPage() {
       </div>
       <DisciplinesSection />
       <ImportSection />
+      {me.user.role === 'admin' && <InvitesSection />}
     </div>
   )
 }
@@ -278,6 +279,111 @@ function ImportSection() {
           )}
         </div>
       )}
+    </section>
+  )
+}
+
+interface InviteItem {
+  id: string
+  label: string
+  state: 'ativo' | 'expirado' | 'esgotado' | 'revogado'
+  expiresAt: string
+  uses: number
+  maxUses: number
+}
+const INVITES = ['invites']
+const STATE_LABEL = { ativo: 'Ativo', expirado: 'Expirado', esgotado: 'Esgotado', revogado: 'Cancelado' } as const
+
+/** Convite por link (spec 0025): para quem não tem o e-mail institucional da turma. */
+function InvitesSection() {
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: INVITES, queryFn: async () => (await api.post<{ items: InviteItem[] }>('/invites/list', {})).items })
+  const [created, setCreated] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const create = useMutation({
+    mutationFn: (body: { label: string; days: number; maxUses: number }) => api.post<{ url: string }>('/invites/create', body),
+    onSuccess: (r) => {
+      setCreated(r.url)
+      setCopied(false)
+      setError(null)
+      void qc.invalidateQueries({ queryKey: INVITES })
+    },
+    onError: (err) => setError(message(err)),
+  })
+  const revoke = useMutation({
+    mutationFn: (id: string) => api.post('/invites/revoke', {}, { id }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: INVITES }),
+    onError: (err) => setError(message(err)),
+  })
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    create.mutate({ label: String(f.get('label') ?? ''), days: Number(f.get('days') ?? 14), maxUses: Number(f.get('maxUses') ?? 200) })
+  }
+
+  return (
+    <section className="card p-4">
+      <h2 className="flex items-center gap-2 text-xl">
+        <Link2 size={20} aria-hidden /> Convites por link
+      </h2>
+      <p className="mt-1 text-sm text-ink-muted">
+        Para quem não tem o e-mail institucional da turma. O link libera entrar com qualquer e-mail; a pessoa ainda confirma a matrícula
+        (precisa estar na lista de alunos) ou vira um pedido de acesso para você aprovar no Painel do admin.
+      </p>
+      <form onSubmit={submit} className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div className="sm:col-span-3">
+          <label className="label" htmlFor="i-label">Para quem (opcional)</label>
+          <input id="i-label" name="label" maxLength={80} className="field" placeholder="Ex.: alunos transferidos" />
+        </div>
+        <div>
+          <label className="label" htmlFor="i-days">Vale por (dias)</label>
+          <input id="i-days" name="days" type="number" min={1} max={60} defaultValue={14} className="field" />
+        </div>
+        <div>
+          <label className="label" htmlFor="i-uses">Máximo de pessoas</label>
+          <input id="i-uses" name="maxUses" type="number" min={1} max={1000} defaultValue={200} className="field" />
+        </div>
+        <div className="flex items-end">
+          <button type="submit" className="btn-primary w-full" disabled={create.isPending}>
+            {create.isPending ? 'Criando…' : 'Criar link'}
+          </button>
+        </div>
+      </form>
+      {created && (
+        <div className="mt-3 rounded-lg bg-gold-100 p-3 text-sm">
+          <p className="font-semibold">Link criado. Copie agora: ele não aparece de novo.</p>
+          <p className="mt-1 break-all font-mono">{created}</p>
+          <button
+            type="button"
+            className="btn-ghost mt-2 border border-line"
+            onClick={() => void navigator.clipboard.writeText(created).then(() => setCopied(true))}
+          >
+            <Copy size={16} aria-hidden /> {copied ? 'Copiado' : 'Copiar link'}
+          </button>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-sm font-semibold text-danger">
+          {error}
+        </p>
+      )}
+      <ul className="mt-3 divide-y divide-line">
+        {q.data?.map((i) => (
+          <li key={i.id} className="flex items-center gap-3 py-2 text-sm">
+            <span className="min-w-0 flex-1">
+              <strong>{i.label || 'Convite'}</strong> · {STATE_LABEL[i.state]} · {i.uses}/{i.maxUses} usos · até{' '}
+              {new Date(i.expiresAt).toLocaleDateString('pt-BR')}
+            </span>
+            {i.state === 'ativo' && (
+              <button type="button" className="btn-ghost border border-line" disabled={revoke.isPending} onClick={() => revoke.mutate(i.id)}>
+                Cancelar
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

@@ -186,7 +186,7 @@ export class CohortRequestManager {
       cohortName: row.cohortName,
       course: row.course,
       emailDomain: emailDomainOf(row.email),
-      settings: { display_name: row.cohortName, tagline: `${row.institution}`, lider_emails: [row.email] },
+      settings: { display_name: row.cohortName, tagline: `${row.institution}`, admin_emails: [row.email], lider_emails: [row.email] },
       termLabel: row.termLabel,
       periodNumber: 1,
       termStartsOn: row.termStartsOn,

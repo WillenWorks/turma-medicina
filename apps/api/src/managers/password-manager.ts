@@ -61,7 +61,8 @@ export class PasswordManager {
 
   async login(rawEmail: string, password: string, userAgent?: string): Promise<LoginResult> {
     const email = rawEmail.trim().toLowerCase()
-    if (email.split('@')[1] !== this.allowedDomain) {
+    // Conta de fora do domínio só existe se entrou por convite (spec 0025): aí a senha vale normalmente.
+    if (!(await this.deps.users.byEmail(email)) && email.split('@')[1] !== this.allowedDomain) {
       throw new AppError('DOMAIN_NOT_ALLOWED', `Use seu e-mail institucional @${this.allowedDomain}.`)
     }
     const since = new Date(this.now().getTime() - LOGIN_LOCK_WINDOW_MS)

@@ -10,6 +10,8 @@ interface TenantStore {
   cohortId: string
   /** Configuração da turma (domínio do e-mail, papéis, nome) — ausente em testes e scripts. */
   policy?: CohortPolicy
+  /** Convite válido nesta requisição (spec 0025): libera e-mail de qualquer domínio. */
+  invited?: boolean
 }
 
 const storage = new AsyncLocalStorage<TenantStore>()
@@ -24,4 +26,14 @@ export function currentPolicy(): CohortPolicy | null {
 
 export function currentCohortId(): string | null {
   return storage.getStore()?.cohortId ?? null
+}
+
+/** Marca a requisição como vinda de um convite válido da turma (spec 0025). */
+export function markInvited(): void {
+  const store = storage.getStore()
+  if (store) store.invited = true
+}
+
+export function isInvited(): boolean {
+  return storage.getStore()?.invited === true
 }

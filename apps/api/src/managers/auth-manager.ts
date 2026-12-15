@@ -1,7 +1,7 @@
 import { STUDENT_STATUS_ACTIVE, type AuthStatus, type Role } from '@turma/shared'
 import { buildRoleGrants } from '../lib/cohort-policy'
 import { AppError } from '../lib/errors'
-import { currentPolicy } from '../lib/tenant-context'
+import { currentPolicy, isInvited } from '../lib/tenant-context'
 import { findUniqueStudentMatch, namesCompatible } from '../lib/names'
 import type {
   AccessRequestRepository,
@@ -70,11 +70,14 @@ export class AuthManager {
   }
 
   async login(identity: GoogleIdentity, userAgent?: string, method: LoginMethod = 'google'): Promise<LoginResult> {
-    this.assertInstitutional(identity)
-
-    const granted = this.grants.get(identity.email.toLowerCase())
     const existing =
       (await this.repos.users.byGoogleSub(identity.sub)) ?? (await this.repos.users.byEmail(identity.email))
+    // Quem entrou por convite (e-mail de fora do domínio, spec 0025) continua entrando sem o convite.
+    const cohortDomain = currentPolicy() ? currentPolicy()?.emailDomain : this.defaultDomain
+    const guest = Boolean(existing && existing.email.split('@')[1] !== cohortDomain && identity.emailVerified)
+    if (!guest) this.assertInstitutional(identity)
+
+    const granted = this.grants.get(identity.email.toLowerCase())
 
     const user = existing
       ? await this.repos.users.update(existing.id, {
@@ -150,6 +153,11 @@ export class AuthManager {
   }
 
   private assertInstitutional(identity: GoogleIdentity): void {
+    // Convite da turma (spec 0025): qualquer domínio, desde que o e-mail tenha sido confirmado.
+    if (isInvited()) {
+      if (!identity.emailVerified) throw new AppError('EMAIL_NOT_VERIFIED', 'Confirme o e-mail para entrar.')
+      return
+    }
     const domain = identity.email.split('@')[1]?.toLowerCase()
     // `hd` garante que é conta Workspace do domínio, não um Gmail com e-mail alternativo.
     if (domain !== this.allowedDomain || identity.hostedDomain?.toLowerCase() !== this.allowedDomain) {

@@ -6,6 +6,7 @@ import { Brasao } from '../components/Brasao'
 import { PasswordField } from '../components/PasswordField'
 import { api } from '../lib/api'
 import { useAuthOptions } from '../lib/cohort'
+import { useInvite } from '../lib/invite'
 
 const GOOGLE_ENABLED = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID)
 const DEV_LOGIN = import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN_ENABLED === 'true'
@@ -37,7 +38,10 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const { demoLogin, cohort } = useAuthOptions()
-  const DOMAIN = cohort.emailDomain ?? ''
+  const invite = useInvite()
+  // Com convite (spec 0025) vale e-mail de qualquer domínio: o campo pede o e-mail inteiro.
+  const DOMAIN = invite.token ? '' : (cohort.emailDomain ?? '')
+  const withInvite = <T extends object>(body: T) => (invite.token ? { ...body, invite: invite.token } : body)
   const [sentTo, setSentTo] = useState<string | null>(null)
 
   function switchTo(next: Mode) {
@@ -71,7 +75,7 @@ export function LoginPage() {
     e.preventDefault()
     const email = completeEmail(String(new FormData(e.currentTarget).get('email')), DOMAIN)
     void run(async () => {
-      await api.post('/auth/email/request', { email })
+      await api.post('/auth/email/request', withInvite({ email }))
       setSentTo(email)
     })
   }
@@ -80,7 +84,7 @@ export function LoginPage() {
     e.preventDefault()
     const code = String(new FormData(e.currentTarget).get('code')).replace(/\D/g, '')
     void run(async () => {
-      await api.post('/auth/email/verify', { email: sentTo, code })
+      await api.post('/auth/email/verify', withInvite({ email: sentTo, code }))
       await refresh()
     })
   }
@@ -89,7 +93,7 @@ export function LoginPage() {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
     void run(async () => {
-      await api.post('/auth/dev-login', { email: form.get('email'), name: form.get('name') })
+      await api.post('/auth/dev-login', withInvite({ email: form.get('email'), name: form.get('name') }))
       await refresh()
     })
   }
@@ -102,6 +106,14 @@ export function LoginPage() {
           <h1 className="mt-3 text-3xl">{cohort.name}</h1>
           <p className="mt-1 text-ink-muted">{cohort.tagline}</p>
         </div>
+
+        {invite.token && (
+          <p className="mt-5 rounded-lg bg-gold-100 px-3 py-2 text-sm">
+            Você recebeu um convite desta turma: entre com o seu e-mail (de qualquer provedor) em <strong>Primeiro acesso</strong>. Depois,
+            confirme sua matrícula.
+          </p>
+        )}
+        {invite.problem && <p className="mt-5 rounded-lg bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">{invite.problem}</p>}
 
         {mode !== 'esqueci' && (
           <div role="tablist" aria-label="Como entrar" className="mt-6 grid grid-cols-2 rounded-lg bg-parchment p-1 text-sm font-semibold">
@@ -163,7 +175,7 @@ export function LoginPage() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void run(() => api.post('/auth/email/request', { email: sentTo }))}
+                onClick={() => void run(() => api.post('/auth/email/request', withInvite({ email: sentTo })))}
                 className="btn-ghost -mr-4 text-sm"
               >
                 Reenviar código
@@ -241,7 +253,7 @@ export function LoginPage() {
 function EmailField({ domain }: { domain: string }) {
   return (
     <>
-      <label className="label" htmlFor="email">E-mail institucional</label>
+      <label className="label" htmlFor="email">{domain ? 'E-mail institucional' : 'E-mail'}</label>
       <div className="flex items-stretch overflow-hidden rounded-lg border border-line bg-surface focus-within:border-teal-500">
         <input
           id="email"
@@ -251,7 +263,7 @@ function EmailField({ domain }: { domain: string }) {
           autoCapitalize="none"
           spellCheck={false}
           className="min-h-11 min-w-0 flex-1 bg-transparent px-3 outline-none"
-          placeholder="nome.sobrenome.aluno"
+          placeholder={domain ? 'nome.sobrenome.aluno' : 'seu@email.com'}
         />
         {domain && <span className="flex items-center bg-parchment px-2 text-sm text-ink-muted">@{domain}</span>}
       </div>

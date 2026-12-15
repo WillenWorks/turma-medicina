@@ -1,6 +1,6 @@
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto'
 import { AppError } from '../lib/errors'
-import { currentPolicy } from '../lib/tenant-context'
+import { currentPolicy, isInvited } from '../lib/tenant-context'
 import { nameFromInstitutionalEmail } from '../lib/names'
 import type { GoogleIdentity, LoginMethod, LoginResult } from './auth-manager'
 
@@ -37,6 +37,8 @@ export class EmailLoginManager {
       secret: string
       now?: () => Date
       generateCode?: () => string
+      /** Conta que já existe nesta turma (entrou por convite, spec 0025) passa sem conferir o domínio. */
+      knownEmail?: (email: string) => Promise<boolean>
     },
   ) {
     this.defaultDomain = deps.allowedDomain.toLowerCase()
@@ -60,8 +62,13 @@ export class EmailLoginManager {
     return createHash('sha256').update(`${this.deps.secret}:${email}:${code}`).digest('hex')
   }
 
-  private normalize(email: string) {
+  private async normalize(email: string) {
     const clean = email.trim().toLowerCase()
+    // Convite da turma (spec 0025) ou conta que já entrou por convite: qualquer domínio.
+    if (isInvited() || (await this.deps.knownEmail?.(clean))) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) throw new AppError('VALIDATION', 'E-mail inválido.')
+      return clean
+    }
     if (clean.split('@')[1] !== this.allowedDomain) {
       throw new AppError('DOMAIN_NOT_ALLOWED', `Use seu e-mail institucional @${this.allowedDomain}.`)
     }
@@ -69,7 +76,7 @@ export class EmailLoginManager {
   }
 
   async requestCode(rawEmail: string): Promise<void> {
-    const email = this.normalize(rawEmail)
+    const email = await this.normalize(rawEmail)
     const now = this.now()
     const recent = await this.deps.codes.countSince(email, new Date(now.getTime() - RATE_WINDOW_MS))
     if (recent >= MAX_CODES_PER_WINDOW) {
@@ -86,7 +93,7 @@ export class EmailLoginManager {
   }
 
   async verify(rawEmail: string, code: string, userAgent?: string): Promise<LoginResult> {
-    const email = this.normalize(rawEmail)
+    const email = await this.normalize(rawEmail)
     const active = await this.deps.codes.latestActive(email, this.now())
     if (!active || active.attempts >= MAX_ATTEMPTS) {
       throw new AppError('INVALID_CODE', INVALID_MESSAGE)
@@ -104,7 +111,7 @@ export class EmailLoginManager {
         sub: `email:${email}`,
         email,
         emailVerified: true,
-        hostedDomain: this.allowedDomain,
+        hostedDomain: email.split('@')[1] ?? null,
         name: nameFromInstitutionalEmail(email) || email,
         picture: null,
       },

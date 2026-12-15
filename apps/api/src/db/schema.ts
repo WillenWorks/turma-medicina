@@ -59,6 +59,19 @@ export const cohortRequests = pgTable('cohort_requests', {
   cohortId: uuid('cohort_id'),
 })
 
+/** Convite por link da turma (spec 0025). */
+export const cohortInvites = pgTable('cohort_invites', {
+  ...base,
+  ...tenant,
+  tokenHash: text('token_hash').notNull(),
+  label: text('label').notNull().default(''),
+  createdBy: uuid('created_by'),
+  expiresAt: tz('expires_at').notNull(),
+  maxUses: integer('max_uses').notNull().default(200),
+  uses: integer('uses').notNull().default(0),
+  revokedAt: tz('revoked_at'),
+})
+
 export const terms = pgTable('terms', {
   ...base,
   ...tenant,

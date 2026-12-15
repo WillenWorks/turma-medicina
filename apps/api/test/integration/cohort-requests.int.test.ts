@@ -117,13 +117,13 @@ describe('pedido de turma', () => {
     expect(counts).toEqual({ terms: 1, groups: 5, a1Parent: 'A' })
     expect((await c.db.execute(sql`SELECT 1 FROM terms WHERE label = '2027/1'`)).rowCount).toBe(0)
 
-    // O líder entra no endereço da turma nova já como líder.
+    // Quem pediu a turma entra no endereço dela já como admin (aprova pedidos de acesso; spec 0025).
     const host = `${slug}.memorymed.cloud`
     const login = await post('/auth/dev-login', { email: leaderEmail, name: 'Líder Exemplo' }, { host })
     expect(login.statusCode).toBe(200)
     const cookie = login.cookies.find((k) => k.name === SESSION_COOKIE)!.value
     const me = await app.inject({ method: 'GET', url: '/auth/me', headers: { host }, cookies: { [SESSION_COOKIE]: cookie } })
-    expect(me.json()).toMatchObject({ user: { email: leaderEmail, role: 'lider' } })
+    expect(me.json()).toMatchObject({ user: { email: leaderEmail, role: 'admin' } })
 
     // Aprovar de novo não cria outra turma.
     expect((await post(`/platform/requests/approve?id=${item!.id}`, {}, { token })).statusCode).toBe(404)
