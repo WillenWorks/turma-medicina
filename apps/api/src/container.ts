@@ -60,6 +60,7 @@ import { DefaultCohortRepository } from './repositories/cohort-repository'
 import { DefaultRosterRepository } from './repositories/roster-repository'
 import { RosterManager } from './managers/roster-manager'
 import { InviteManager } from './managers/invite-manager'
+import { BrandingManager } from './managers/branding-manager'
 import { DefaultInviteRepository } from './repositories/invite-repository'
 import { DefaultCohortRequestRepository } from './repositories/cohort-request-repository'
 import { CohortRequestManager } from './managers/cohort-request-manager'
@@ -168,6 +169,7 @@ export function createContainer(config: AppConfig) {
     preferencesManager: new PreferencesManager(users),
     reviewManager: new ReviewManager(new DefaultReviewRepository(db), agendaManager),
     commentManager: new CommentManager(new DefaultCommentRepository(db), taskRepo, eventRepo, catalogRepo, sessionManager),
+    brandingManager: new BrandingManager(cohorts),
     inviteManager: new InviteManager(new DefaultInviteRepository(db)),
     rosterManager: new RosterManager(new DefaultRosterRepository(db), catalogRepo),
     generalAccessManager: new GeneralAccessManager({

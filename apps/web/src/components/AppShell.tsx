@@ -5,6 +5,7 @@ import { canPublish } from '@turma/shared'
 import { RoleBadge } from './RoleBadge'
 import { useMe } from '../auth/useMe'
 import { Brasao } from './Brasao'
+import { useAuthOptions } from '../lib/cohort'
 import { OfflineBanner, UpdatePrompt, useAppBadge } from './AppStatus'
 import { SupportButton, SupportNoticeOnce } from './SupportNotice'
 
@@ -35,14 +36,27 @@ export function AppShell() {
     { to: '/mais', label: 'Perfil', icon: Menu },
   ]
 
+  // Turma 1 mantém o cabeçalho de sempre; as outras mostram o próprio nome (spec 0026).
+  const { cohort } = useAuthOptions()
+  const isDefaultCohort = cohort.crest === 'default'
+
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col bg-emerald-900 text-ivory md:flex">
         <div className="flex items-center gap-3 border-b border-gold-500/30 px-5 py-5">
           <Brasao size={44} />
           <div>
-            <p className="font-display text-xl leading-tight font-bold text-gold-300">Medicina</p>
-            <p className="text-xs tracking-wide text-ivory/70">Unifacvest · 2026–2032</p>
+            {isDefaultCohort ? (
+              <>
+                <p className="font-display text-xl leading-tight font-bold text-gold-300">Medicina</p>
+                <p className="text-xs tracking-wide text-ivory/70">Unifacvest · 2026–2032</p>
+              </>
+            ) : (
+              <>
+                <p className="line-clamp-2 font-display text-lg leading-tight font-bold text-gold-300">{cohort.name}</p>
+                {cohort.tagline && <p className="line-clamp-2 text-xs tracking-wide text-ivory/70">{cohort.tagline}</p>}
+              </>
+            )}
           </div>
         </div>
         <nav aria-label="Principal" className="flex-1 space-y-1 p-3">
@@ -84,7 +98,13 @@ export function AppShell() {
         <header className="sticky top-0 z-10 flex items-center gap-3 bg-emerald-900 px-4 py-3 text-ivory shadow md:hidden">
           <Brasao size={32} />
           <p className="min-w-0 truncate font-display text-lg font-bold whitespace-nowrap text-gold-300">
-            Medicina<span className="hidden min-[400px]:inline"> 2026–2032</span>
+            {isDefaultCohort ? (
+              <>
+                Medicina<span className="hidden min-[400px]:inline"> 2026–2032</span>
+              </>
+            ) : (
+              cohort.name
+            )}
           </p>
           {subgroup && <span className="ml-auto rounded-full bg-emerald-700 px-2.5 py-0.5 text-sm font-semibold text-gold-300">{subgroup}</span>}
           <Link to="/buscar" className={`flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-emerald-800 ${subgroup ? '' : 'ml-auto'}`} aria-label="Buscar">

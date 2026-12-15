@@ -1,5 +1,6 @@
 import type { Role } from '@turma/shared'
 import { z } from 'zod'
+import { initials, logoVersion } from './branding-rules'
 
 /**
  * Configuração por turma (spec 0022, fase 2d). Vem de `cohorts.email_domain` e `cohorts.settings`; para a turma padrão
@@ -12,6 +13,13 @@ export interface CohortPolicy {
   roleGrants: Map<string, Role>
   displayName: string
   tagline: string
+  /** Marca (spec 0026): cor principal (#rrggbb) ou null = verde padrão. */
+  color: string | null
+  /** Versão do logo enviado (null = sem logo). */
+  logoVersion: string | null
+  /** Brasão: logo enviado, o brasão padrão (só a turma padrão) ou as iniciais. */
+  crest: 'logo' | 'default' | 'initials'
+  initials: string
 }
 
 const emailList = z.array(z.string().trim().toLowerCase().email()).max(50).default([])
@@ -22,6 +30,9 @@ export const cohortSettingsSchema = z.object({
   admin_emails: emailList,
   lider_emails: emailList,
   vice_lider_emails: emailList,
+  brand_color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  // data:image/...;base64 — conferido de novo (tipo e assinatura) ao salvar e ao servir.
+  logo: z.string().startsWith('data:image/').max(300_000).optional(),
 })
 
 export type CohortSettings = z.infer<typeof cohortSettingsSchema>
@@ -80,5 +91,9 @@ export function resolveCohortPolicy(
     }),
     displayName: s.display_name ?? cohort.name,
     tagline: s.tagline ?? DEFAULT_TAGLINE,
+    color: s.brand_color ?? null,
+    logoVersion: s.logo ? logoVersion(s.logo) : null,
+    crest: s.logo ? 'logo' : isDefault ? 'default' : 'initials',
+    initials: initials(s.display_name ?? cohort.name),
   }
 }

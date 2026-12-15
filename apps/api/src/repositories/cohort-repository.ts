@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm'
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { cohorts } from '../db/schema'
 
@@ -45,6 +45,17 @@ export class DefaultCohortRepository {
     const row = r ?? null
     this.cache.set(slug, { row, at: Date.now() })
     return row
+  }
+
+  /** Junta `patch` às configurações da turma; chave com valor null sai (marca da turma, spec 0026). */
+  async patchSettings(id: string, patch: Record<string, unknown>): Promise<void> {
+    const remove = Object.keys(patch).filter((k) => patch[k] === null)
+    const set = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== null))
+    await this.db
+      .update(cohorts)
+      .set({ settings: sql`(${cohorts.settings} || ${JSON.stringify(set)}::jsonb) - ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(remove)}::jsonb))`, updatedAt: new Date() })
+      .where(eq(cohorts.id, id))
+    this.cache.clear()
   }
 
   /** Esquece o cache (depois de mudar a configuração de uma turma). */

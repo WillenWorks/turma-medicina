@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, CalendarCog, Copy, Link2, Pencil, Trash2, Upload } from 'lucide-react'
+import { BookOpen, CalendarCog, Copy, Link2, Palette, Pencil, Trash2, Upload } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { canPublish, type DisciplineResponse } from '@turma/shared'
 import { useMe } from '../auth/useMe'
 import { ErrorState, Skeleton } from '../components/States'
 import { api } from '../lib/api'
+import { useAuthOptions } from '../lib/cohort'
+import { Brasao } from '../components/Brasao'
 
 /** Montar a turma pelo site (spec 0024): disciplinas e importação de alunos. Grade e professores têm telas próprias. */
 
@@ -48,6 +50,7 @@ export function BuildCohortPage() {
       </div>
       <DisciplinesSection />
       <ImportSection />
+      {me.user.role === 'admin' && <BrandingSection />}
       {me.user.role === 'admin' && <InvitesSection />}
     </div>
   )
@@ -384,6 +387,140 @@ function InvitesSection() {
           </li>
         ))}
       </ul>
+    </section>
+  )
+}
+
+const DEFAULT_BRAND = '#0d4a3c'
+const MAX_LOGO_BYTES = 200 * 1024
+
+/** Reduz a imagem escolhida para no máximo 320 px e devolve como data URL (PNG; se ficar grande, WebP ou JPG). */
+async function shrinkLogo(file: File): Promise<string> {
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) throw new Error('Use uma imagem PNG, JPG ou WebP.')
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image()
+      el.onload = () => resolve(el)
+      el.onerror = () => reject(new Error('Não foi possível abrir a imagem.'))
+      el.src = url
+    })
+    const scale = Math.min(1, 320 / Math.max(img.naturalWidth, img.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+    const bytes = (dataUrl: string) => Math.ceil(((dataUrl.length - dataUrl.indexOf(',') - 1) * 3) / 4)
+    for (const [type, quality] of [['image/png', undefined], ['image/webp', 0.9], ['image/jpeg', 0.85]] as const) {
+      const out = canvas.toDataURL(type, quality)
+      if (out.startsWith(`data:${type}`) && bytes(out) <= MAX_LOGO_BYTES) return out
+    }
+    throw new Error('Imagem grande demais mesmo reduzida.')
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+/** Marca da turma (spec 0026): nome, frase, cor e brasão. Só o admin da turma. */
+function BrandingSection() {
+  const qc = useQueryClient()
+  const { cohort } = useAuthOptions()
+  const [name, setName] = useState(cohort.name)
+  const [tagline, setTagline] = useState(cohort.tagline)
+  const [color, setColor] = useState(cohort.color ?? DEFAULT_BRAND)
+  const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+  const save = useMutation({
+    mutationFn: (body: { displayName?: string; tagline?: string; color?: string | null; logo?: string | null }) =>
+      api.post('/cohort/branding', body),
+    onSuccess: () => {
+      setError(null)
+      setSaved(true)
+      void qc.invalidateQueries({ queryKey: ['auth-options'] })
+    },
+    onError: (err) => {
+      setSaved(false)
+      setError(message(err))
+    },
+  })
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    save.mutate({ displayName: name, tagline, color: color.toLowerCase() === DEFAULT_BRAND ? null : color })
+  }
+
+  async function pickLogo(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      save.mutate({ logo: await shrinkLogo(file) })
+    } catch (err) {
+      setError(message(err))
+    }
+  }
+
+  return (
+    <section className="card p-4">
+      <h2 className="flex items-center gap-2 text-xl">
+        <Palette size={20} aria-hidden /> Marca da turma
+      </h2>
+      <p className="mt-1 text-sm text-ink-muted">Nome, frase, cor e brasão que todos da turma veem no site e na tela de entrada.</p>
+      <form onSubmit={submit} className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="b-name">Nome da turma</label>
+          <input id="b-name" className="field" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={60} required />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="b-tagline">Frase (aparece abaixo do nome)</label>
+          <input id="b-tagline" className="field" value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={120} />
+        </div>
+        <div>
+          <label className="label" htmlFor="b-color">Cor principal</label>
+          <div className="flex items-center gap-2">
+            <input
+              id="b-color"
+              type="color"
+              value={color}
+              onChange={(e) => setColor(e.target.value)}
+              className="h-11 w-16 cursor-pointer rounded-lg border border-line bg-surface p-1"
+            />
+            <span className="font-mono text-sm">{color}</span>
+            {color.toLowerCase() !== DEFAULT_BRAND && (
+              <button type="button" className="btn-ghost text-sm" onClick={() => setColor(DEFAULT_BRAND)}>
+                Voltar ao verde
+              </button>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-ink-muted">Cores muito claras são escurecidas para o texto continuar legível.</p>
+        </div>
+        <div className="flex items-end">
+          <button type="submit" className="btn-primary w-full" disabled={save.isPending}>
+            {save.isPending ? 'Salvando…' : 'Salvar nome e cor'}
+          </button>
+        </div>
+      </form>
+      <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-line pt-4">
+        <div className="rounded-lg bg-emerald-900 p-2">
+          <Brasao size={56} />
+        </div>
+        <div className="space-y-2">
+          <p className="text-sm text-ink-muted">Brasão: imagem PNG, JPG ou WebP (é reduzida para 320 px). Sem imagem, aparecem as iniciais.</p>
+          <div className="flex flex-wrap gap-2">
+            <label className="btn-ghost cursor-pointer">
+              <Upload size={18} aria-hidden /> Enviar imagem
+              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pickLogo(e)} />
+            </label>
+            {cohort.crest === 'logo' && (
+              <button type="button" className="btn-ghost text-danger" onClick={() => save.mutate({ logo: null })} disabled={save.isPending}>
+                <Trash2 size={18} aria-hidden /> Tirar imagem
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+      {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
+      {saved && !error && <p className="mt-3 text-sm text-brand" role="status">Marca salva.</p>}
     </section>
   )
 }

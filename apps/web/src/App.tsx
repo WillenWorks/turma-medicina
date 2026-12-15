@@ -22,6 +22,7 @@ import { TodayPage } from './pages/TodayPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SearchPage } from './pages/SearchPage'
 import { useAppearanceSync } from './lib/preferences'
+import { useBrandTheme } from './lib/brand'
 import { DivisionsPage } from './pages/DivisionsPage'
 import { HelpPage } from './pages/HelpPage'
 import { PrivacyPage } from './pages/PrivacyPage'
@@ -39,6 +40,7 @@ const PUBLIC_PAGES: Record<string, () => React.JSX.Element> = { '/ajuda': HelpPa
 export function App() {
   const me = useMe()
   useAppearanceSync()
+  useBrandTheme()
 
   const path = window.location.pathname.replace(/\/+$/, '')
   // Cadastro de turma (spec 0023): página própria da plataforma, sem a moldura da turma.

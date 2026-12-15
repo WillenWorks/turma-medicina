@@ -78,7 +78,18 @@ export function authRoutes(app: FastifyInstance, c: Container) {
     return {
       demo_login: demoLoginAllowed(c.config),
       // Nome e domínio do e-mail da turma do endereço (spec 0022): a tela de entrada mostra o da turma certa.
-      cohort: policy ? { name: policy.displayName, tagline: policy.tagline, emailDomain: policy.emailDomain } : null,
+      cohort: policy
+        ? {
+            name: policy.displayName,
+            tagline: policy.tagline,
+            emailDomain: policy.emailDomain,
+            // Marca da turma (spec 0026).
+            color: policy.color,
+            crest: policy.crest,
+            initials: policy.initials,
+            logoUrl: policy.logoVersion ? `/cohort/logo?v=${policy.logoVersion}` : null,
+          }
+        : null,
     }
   })
 
