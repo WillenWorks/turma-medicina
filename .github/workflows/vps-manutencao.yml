@@ -122,7 +122,7 @@ jobs:
             preparar-vps) s deploy_public_key "$DEPLOY_PUBLIC_KEY" ;;
             configurar-ambiente)
               s api_env "$API_ENV"
-              if [ "$AMBIENTE" != prod ]; then s dev_basic_user "$DEV_BASIC_USER"; s dev_basic_password "$DEV_BASIC_PASSWORD"; fi ;;
+              if [ "$AMBIENTE" = dev ]; then s dev_basic_user "$DEV_BASIC_USER"; s dev_basic_password "$DEV_BASIC_PASSWORD"; fi ;;
             configurar-backup) s restic_password "$RESTIC_PASSWORD"; s rclone_conf "$RCLONE_CONF" ;;
             importar-alunos) s alunos_csv "$ALUNOS_CSV" ;;
           esac

@@ -143,7 +143,8 @@ jobs:
       - name: Conferir de fora
         run: |
           url=$([ "$AMBIENTE" = prod ] && echo https://t1.memorymed.cloud || echo "https://$AMBIENTE.memorymed.cloud")
-          if [ "$AMBIENTE" = prod ]; then
+          if [ "$AMBIENTE" != dev ]; then
+            # Produção e plataforma (acesso geral no próprio site) respondem sem senha no nginx.
             curl -fsS --retry 5 --retry-delay 3 "$url/api/health"
           else
             # dev tem senha no nginx: 401 de fora já prova que o nginx e o certificado respondem.

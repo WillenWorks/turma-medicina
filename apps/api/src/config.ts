@@ -53,6 +53,10 @@ const schema = z.object({
     .transform((v) => v === 'true'),
   /** Quem aprova os pedidos de turma (dono da plataforma). */
   PLATFORM_ADMIN_EMAILS: csv,
+  /** Acesso geral da plataforma de testes (ex.: AdminMed): vazio = desligado. Senha definida no primeiro acesso. */
+  GENERAL_ACCESS_LOGIN: z.string().default(''),
+  /** Código exigido só para definir a senha geral pela primeira vez. */
+  GENERAL_ACCESS_SETUP_TOKEN: z.string().default(''),
   GOOGLE_CLIENT_ID: z.string().default(''),
   /** Preferido: API HTTPS do Brevo (portas SMTP costumam ser bloqueadas em hospedagem gratuita). */
   BREVO_API_KEY: z.string().default(''),

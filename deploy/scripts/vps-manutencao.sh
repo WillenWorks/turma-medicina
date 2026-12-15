@@ -258,7 +258,7 @@ NGINX
     certbot certonly --webroot -w /var/www/certbot -d "$dom" --non-interactive --agree-tos "${reg[@]}"
   fi
 
-  if [ "$env" != prod ]; then
+  if [ "$env" = dev ]; then
     log "Senha do nginx no $env (segredos DEV_BASIC_AUTH_USER / DEV_BASIC_AUTH_PASSWORD, a mesma do dev)"
     local u p
     u=$(segredo dev_basic_user) || die "segredo DEV_BASIC_AUTH_USER vazio"

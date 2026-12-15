@@ -11,7 +11,7 @@ import { TasksPage } from './pages/TasksPage'
 import { ClaimPage } from './pages/ClaimPage'
 import { DisciplinesPage } from './pages/DisciplinesPage'
 import { GroupsPage } from './pages/GroupsPage'
-import { LoginPage } from './pages/LoginPage'
+import { LoginGate } from './pages/GeneralAccessPage'
 import { SetPasswordPage } from './pages/SetPasswordPage'
 import { MorePage } from './pages/MorePage'
 import { NotificationsPage } from './pages/NotificationsPage'
@@ -66,7 +66,7 @@ export function App() {
       </div>
     )
   }
-  if (!me.data) return <LoginPage />
+  if (!me.data) return <LoginGate />
   if (me.data.status === 'needs_password') return <SetPasswordPage />
   if (me.data.status !== 'active') return <ClaimPage />
 

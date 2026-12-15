@@ -59,6 +59,7 @@ import { DefaultProfessorRepository } from './repositories/professor-repository'
 import { DefaultCohortRepository } from './repositories/cohort-repository'
 import { DefaultCohortRequestRepository } from './repositories/cohort-request-repository'
 import { CohortRequestManager } from './managers/cohort-request-manager'
+import { GENERAL_ACCESS_EMAIL, GeneralAccessManager } from './managers/general-access-manager'
 import { demoLoginAllowed } from './lib/demo-rules'
 
 export function createContainer(config: AppConfig) {
@@ -162,11 +163,20 @@ export function createContainer(config: AppConfig) {
     preferencesManager: new PreferencesManager(users),
     reviewManager: new ReviewManager(new DefaultReviewRepository(db), agendaManager),
     commentManager: new CommentManager(new DefaultCommentRepository(db), taskRepo, eventRepo, catalogRepo, sessionManager),
+    generalAccessManager: new GeneralAccessManager({
+      login: config.GENERAL_ACCESS_LOGIN,
+      setupToken: config.GENERAL_ACCESS_SETUP_TOKEN,
+      users,
+      passwords,
+      failures: new DefaultLoginFailureRepository(db),
+      auth: authManager,
+    }),
     cohortRequestManager: new CohortRequestManager({
       repo: new DefaultCohortRequestRepository(db),
       mailer,
       secret: config.SESSION_SECRET,
-      platformAdmins: config.PLATFORM_ADMIN_EMAILS,
+      // A conta do acesso geral também aprova pedidos de turma.
+      platformAdmins: config.GENERAL_ACCESS_LOGIN ? [...config.PLATFORM_ADMIN_EMAILS, GENERAL_ACCESS_EMAIL] : config.PLATFORM_ADMIN_EMAILS,
       baseDomain: config.TENANT_BASE_DOMAIN,
       exposeCode: demoLoginAllowed(config),
       onCreated: (_id, slug) => cohorts.forget(slug),

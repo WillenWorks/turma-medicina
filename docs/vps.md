@@ -7,7 +7,7 @@ um projeto Docker Compose por ambiente, Postgres próprio, nginx do host na bord
 |---|---|---|---|---|
 | Produção | https://t1.memorymed.cloud | `main` | `/srv/turma-medicina/prod` | `127.0.0.1:3401` |
 | Homologação | https://dev.memorymed.cloud (com senha) | `dev` | `/srv/turma-medicina/dev` | `127.0.0.1:3402` |
-| Plataforma (multi-tenant, testes) | https://plataforma.memorymed.cloud (com senha) | `plataforma` | `/srv/turma-medicina/plataforma` | `127.0.0.1:3403` |
+| Plataforma (multi-tenant, testes) | https://plataforma.memorymed.cloud (acesso geral AdminMed) | `plataforma` | `/srv/turma-medicina/plataforma` | `127.0.0.1:3403` |
 
 **Homologação e plataforma só têm dados fictícios**. A plataforma publica por disparo manual (*Actions → Deploy*, ambiente
 `plataforma`): o disparo automático (`workflow_run`) só lê o `deploy.yml` do `main`, que não conhece a plataforma.
@@ -18,6 +18,11 @@ um projeto Docker Compose por ambiente, Postgres próprio, nginx do host na bord
 rodar *VPS — manutenção* (ref `plataforma`) com `acao=ativar-turma`, `ambiente=plataforma` e `confirmacao=<slug>`: põe
 `<slug>.plataforma.memorymed.cloud` no vhost e expande o certificado (HTTP-01, sem custo). O DNS é o registro curinga
 `*.plataforma.memorymed.cloud` → VPS. As turmas ativadas ficam em `/srv/turma-medicina/plataforma/turmas.txt`.
+
+**Acesso geral da plataforma (15/12/2026, pedido do Willen).** Sem senha no nginx: o site pede o usuário
+`GENERAL_ACCESS_LOGIN` (AdminMed) e a senha geral, definida no primeiro acesso com o código
+`GENERAL_ACCESS_SETUP_TOKEN` (no `API_ENV`). Essa conta é admin da turma padrão e aprova os pedidos de turma; nenhum
+e-mail pessoal ou institucional é admin. O t1 e o dev não mudam (o dev segue com a senha do nginx).
  (`deploy/demo/alunos-ficticios.csv`). Nunca restaurar dados reais no dev.
 
 ## Fluxo
