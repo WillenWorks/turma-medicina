@@ -1,4 +1,5 @@
 import { GoogleLogin } from '@react-oauth/google'
+import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, LogIn, Mail } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useRefreshMe } from '../auth/useMe'
@@ -9,6 +10,17 @@ import { api } from '../lib/api'
 const DOMAIN = 'unifacvest.edu.br'
 const GOOGLE_ENABLED = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID)
 const DEV_LOGIN = import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN_ENABLED === 'true'
+
+/** Homologação (dev.memorymed.cloud): o servidor diz se o modo demonstração está ligado. */
+function useDemoLogin(): boolean {
+  const q = useQuery({
+    queryKey: ['auth-options'],
+    queryFn: () => api.get<{ demoLogin: boolean }>('/auth/options'),
+    staleTime: Infinity,
+    retry: false,
+  })
+  return q.data?.demoLogin === true
+}
 
 /** Aceita só o começo ("willen.leolatto.aluno") e completa o domínio. */
 const completeEmail = (value: string) => {
@@ -34,6 +46,7 @@ export function LoginPage() {
   const [mode, setMode] = useState<Mode>('entrar')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const demoLogin = useDemoLogin()
   const [sentTo, setSentTo] = useState<string | null>(null)
 
   function switchTo(next: Mode) {
@@ -209,9 +222,11 @@ export function LoginPage() {
           </div>
         )}
 
-        {DEV_LOGIN && (
+        {(DEV_LOGIN || demoLogin) && (
           <form onSubmit={devSubmit} className="mt-6 border-t border-line pt-4 text-left">
-            <p className="mb-2 text-xs font-semibold tracking-wide text-ink-muted uppercase">Modo desenvolvimento</p>
+            <p className="mb-2 text-xs font-semibold tracking-wide text-ink-muted uppercase">
+              {DEV_LOGIN ? 'Modo desenvolvimento' : 'Ambiente de testes (dados fictícios)'}
+            </p>
             <label className="label" htmlFor="dev-email">E-mail</label>
             <input id="dev-email" name="email" type="email" required className="field" defaultValue="teste@unifacvest.edu.br" />
             <label className="label mt-2" htmlFor="dev-name">Nome (como no Google)</label>

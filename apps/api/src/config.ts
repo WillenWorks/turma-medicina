@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import { config as loadEnv } from 'dotenv'
 import { z } from 'zod'
+import { isProductionOrigin } from './lib/demo-rules'
 
 loadEnv({ path: resolve(import.meta.dirname, '../../../.env'), quiet: true })
 
@@ -35,6 +36,11 @@ const schema = z.object({
     .string()
     .default('false')
     .transform((v) => v === 'true'),
+  /** Homologação (dev.memorymed.cloud, só dados fictícios): entrar sem e-mail. Nunca na produção (lib/demo-rules). */
+  DEMO_LOGIN_ENABLED: z
+    .string()
+    .default('false')
+    .transform((v) => v === 'true'),
   GOOGLE_CLIENT_ID: z.string().default(''),
   /** Preferido: API HTTPS do Brevo (portas SMTP costumam ser bloqueadas em hospedagem gratuita). */
   BREVO_API_KEY: z.string().default(''),
@@ -65,6 +71,9 @@ export function loadConfig(): AppConfig {
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n')
     throw new Error(`Configuração inválida no .env:\n${issues}`)
+  }
+  if (parsed.data.DEMO_LOGIN_ENABLED && isProductionOrigin(parsed.data.WEB_ORIGIN)) {
+    throw new Error('Configuração inválida no .env:\n  - DEMO_LOGIN_ENABLED: nunca ligar na produção')
   }
   return parsed.data
 }

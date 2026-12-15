@@ -348,6 +348,19 @@ export const wallPosts = pgTable('wall_posts', {
   deletedBy: uuid('deleted_by'),
 })
 
+/** Anexos do mural (spec 0031): post_id NULL = enviado mas ainda não publicado. */
+export const wallAttachments = pgTable('wall_attachments', {
+  ...base,
+  spaceType: text('space_type').notNull(),
+  spaceId: uuid('space_id').notNull(),
+  postId: uuid('post_id'),
+  userId: uuid('user_id').notNull(),
+  storagePath: text('storage_path').notNull(),
+  fileName: text('file_name').notNull(),
+  mimeType: text('mime_type').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+})
+
 export const wallReports = pgTable('wall_reports', {
   ...base,
   postId: uuid('post_id').notNull(),

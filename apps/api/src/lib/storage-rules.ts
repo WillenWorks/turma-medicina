@@ -8,8 +8,8 @@ export function quotaError(usedBytes: number, incomingBytes: number): string | n
   return `Sem espaço para este arquivo (${formatBytes(usedBytes)} de ${formatBytes(STORAGE_QUOTA_BYTES)} usados). Suba no Drive da turma e cole o link, ou peça ao admin para apagar arquivos antigos.`
 }
 
-/** Caminho no bucket só pode ser um que a própria API gerou: "<disciplina|geral>/<uuid>-<nome-seguro>". */
-export const STORAGE_PATH_PATTERN = /^(geral|[0-9a-f-]{36})\/[0-9a-f-]{36}-[a-z0-9-]+(\.[a-z0-9]{1,5})?$/
+/** Caminho no bucket só pode ser um que a própria API gerou: "<disciplina|geral|mural>/<uuid>-<nome-seguro>". */
+export const STORAGE_PATH_PATTERN = /^(geral|mural|[0-9a-f-]{36})\/[0-9a-f-]{36}-[a-z0-9-]+(\.[a-z0-9]{1,5})?$/
 
 export type StorageDriver = 'supabase' | 'local' | 'off'
 
@@ -27,4 +27,17 @@ export function pickStorageDriver(opts: {
   if (opts.driver !== 'auto') return opts.driver
   if (opts.hasSupabase) return 'supabase'
   return opts.nodeEnv === 'development' ? 'local' : 'off'
+}
+
+/** Tipo de conteúdo ao servir um arquivo local, pela extensão (o caminho só tem extensões aceitas no envio). */
+export function contentTypeForPath(path: string): string {
+  const ext = /\.([a-z0-9]{1,5})$/.exec(path)?.[1] ?? ''
+  const types: Record<string, string> = {
+    pdf: 'application/pdf',
+    txt: 'text/plain; charset=utf-8',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+  }
+  return types[ext] ?? 'application/octet-stream'
 }

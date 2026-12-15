@@ -326,8 +326,24 @@ export const WALL_REPORT_REASON_LABELS: Record<(typeof WALL_REPORT_REASONS)[numb
 export const wallSpaceQuery = z.object({ space: z.string().regex(/^[gs]:[0-9a-f-]{36}$/i, 'space is required') })
 const wallBody = z.string().trim().min(1, 'Escreva alguma coisa').max(WALL_BODY_MAX, `No máximo ${WALL_BODY_MAX} caracteres`)
 
-export const createWallPostRequest = z.object({ space: wallSpaceQuery.shape.space, body: wallBody, parentId: z.uuid().optional() })
-export type CreateWallPostRequest = z.infer<typeof createWallPostRequest>
+/** Anexos (spec 0031): até 5 por postagem ou resposta; com anexo, o texto pode ficar vazio. */
+export const WALL_ATTACHMENTS_MAX = 5
+export const createWallPostRequest = z
+  .object({
+    space: wallSpaceQuery.shape.space,
+    body: z.string().trim().max(WALL_BODY_MAX, `No máximo ${WALL_BODY_MAX} caracteres`).default(''),
+    parentId: z.uuid().optional(),
+    attachmentIds: z.array(z.uuid()).max(WALL_ATTACHMENTS_MAX, `No máximo ${WALL_ATTACHMENTS_MAX} anexos`).default([]),
+  })
+  .refine((p) => p.body.length > 0 || p.attachmentIds.length > 0, { message: 'Escreva alguma coisa ou anexe um arquivo', path: ['body'] })
+export const wallAttachmentUploadRequest = z.object({
+  space: wallSpaceQuery.shape.space,
+  fileName: z.string().trim().min(1).max(255),
+  sizeBytes: z.number().int().positive().max(MAX_UPLOAD_BYTES),
+  mimeType: z.string().max(150).default(''),
+})
+export type WallAttachmentUploadRequest = z.infer<typeof wallAttachmentUploadRequest>
+export type CreateWallPostRequest = z.input<typeof createWallPostRequest>
 export const updateWallPostRequest = z.object({ body: wallBody })
 export const pinWallPostRequest = z.object({ pinned: z.boolean() })
 export const reportWallPostRequest = z.object({ reason: z.enum(WALL_REPORT_REASONS), note: z.string().trim().max(500).optional() })

@@ -12,6 +12,7 @@ import {
   saveDivisionRequest,
   updateStudyGroupRequest,
   updateWallPostRequest,
+  wallAttachmentUploadRequest,
   wallSpaceQuery,
 } from '@turma/shared/schemas'
 import type { Container } from '../container'
@@ -73,6 +74,10 @@ export function wallRoutes(app: FastifyInstance, c: Container) {
   // Postagens ---------------------------------------------------------------------
   app.post('/walls/posts/create', { config: { rateLimit: POST_RATE_LIMIT } }, async (request) =>
     c.wallManager.createPost(requireActive(request), parse(createWallPostRequest, request.body)),
+  )
+
+  app.post('/walls/attachments/upload-url', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request) =>
+    c.wallManager.attachmentUploadUrl(requireActive(request), parse(wallAttachmentUploadRequest, request.body)),
   )
 
   app.post('/walls/posts/update', async (request) => {

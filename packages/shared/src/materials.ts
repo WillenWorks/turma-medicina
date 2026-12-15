@@ -78,5 +78,10 @@ export function safeFileName(name: string): string {
   return `${stem || 'arquivo'}${ext ? `.${ext}` : ''}`
 }
 
+/** Anexo do mural (spec 0031): pasta própria, fora da cota de Materiais. */
+export const wallStoragePathFor = (uniqueId: string, fileName: string) => `mural/${uniqueId}-${safeFileName(fileName)}`
+
+export const isImageMime = (mime: string) => mime === 'image/jpeg' || mime === 'image/png'
+
 export const storagePathFor = (disciplineId: string | null, uniqueId: string, fileName: string) =>
   `${disciplineId ?? 'geral'}/${uniqueId}-${safeFileName(fileName)}`
