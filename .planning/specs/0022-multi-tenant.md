@@ -77,4 +77,4 @@ não sobe.
   turma (e em nenhuma global); turma 1 dona do seed; matrícula/período/professor únicos só dentro da turma.
 
 ## Fora (por enquanto)
-Pessoa em mais de uma turma; cadastro self-service (passo 3 do plano); cobrança (passo 5); domínio próprio por turma.
+Pessoa em mais de uma turma; cadastro self-service (spec 0023); cobrança (passo 5); domínio próprio por turma.
