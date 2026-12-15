@@ -1,0 +1,88 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify'
+import { z } from 'zod'
+import type { Container } from '../container'
+import { AppError } from '../lib/errors'
+import { cohortSlugFromHost } from '../lib/tenant-rules'
+import { parse } from '../lib/validate'
+import { requireActive } from '../plugins/auth'
+
+const START_RATE_LIMIT = { max: 5, timeWindow: '1 minute' }
+const VERIFY_RATE_LIMIT = { max: 10, timeWindow: '1 minute' }
+
+const startRequest = z.object({
+  name: z.string().max(120),
+  email: z.string().max(200),
+  institution: z.string().max(160),
+  course: z.string().max(80).default('medicina'),
+  cohortName: z.string().max(120),
+  slug: z.string().max(60),
+  termLabel: z.string().max(10),
+  termStartsOn: z.string().max(10),
+  groups: z.array(z.string().max(10)).max(20),
+})
+const verifyRequest = z.object({ id: z.uuid(), code: z.string().min(4).max(10) })
+const slugQuery = z.object({ slug: z.string().max(60) })
+const idQuery = z.object({ id: z.uuid('id is required') })
+const rejectRequest = z.object({ reason: z.string().max(500).default('') })
+
+/**
+ * Cadastro self-service de turma (spec 0023). Só no endereço da plataforma (nunca no endereço de uma turma) e só
+ * com COHORT_SIGNUP_ENABLED — o mesmo código roda em ambientes sem o cadastro.
+ */
+export function platformRoutes(app: FastifyInstance, c: Container) {
+  const guard = (request: FastifyRequest) => {
+    if (!c.config.COHORT_SIGNUP_ENABLED || cohortSlugFromHost(request.hostname, c.config.TENANT_BASE_DOMAIN) !== null) {
+      throw new AppError('NOT_FOUND', 'Rota indisponível.')
+    }
+  }
+
+  app.get('/platform/signup/options', async (request) => {
+    const enabled = c.config.COHORT_SIGNUP_ENABLED && cohortSlugFromHost(request.hostname, c.config.TENANT_BASE_DOMAIN) === null
+    return { enabled, baseDomain: c.config.TENANT_BASE_DOMAIN }
+  })
+
+  app.get('/platform/signup/slug', async (request) => {
+    guard(request)
+    const { slug } = parse(slugQuery, request.query)
+    return c.cohortRequestManager.checkSlug(slug.trim().toLowerCase())
+  })
+
+  app.post('/platform/signup/start', { config: { rateLimit: START_RATE_LIMIT } }, async (request) => {
+    guard(request)
+    const b = parse(startRequest, request.body)
+    return c.cohortRequestManager.start(b)
+  })
+
+  app.post('/platform/signup/verify', { config: { rateLimit: VERIFY_RATE_LIMIT } }, async (request) => {
+    guard(request)
+    const { id, code } = parse(verifyRequest, request.body)
+    return c.cohortRequestManager.verify(id, code)
+  })
+
+  app.get('/platform/requests/me', async (request) => {
+    guard(request)
+    const user = requireActive(request)
+    return { platformAdmin: c.cohortRequestManager.isPlatformAdmin(user.email) }
+  })
+
+  app.post('/platform/requests/list', async (request) => {
+    guard(request)
+    const user = requireActive(request)
+    return { items: await c.cohortRequestManager.list(user.email) }
+  })
+
+  app.post('/platform/requests/approve', async (request) => {
+    guard(request)
+    const user = requireActive(request)
+    const { id } = parse(idQuery, request.query)
+    return c.cohortRequestManager.approve(user.email, id)
+  })
+
+  app.post('/platform/requests/reject', async (request) => {
+    guard(request)
+    const user = requireActive(request)
+    const { id } = parse(idQuery, request.query)
+    const { reason } = parse(rejectRequest, request.body ?? {})
+    return c.cohortRequestManager.reject(user.email, id, reason)
+  })
+}

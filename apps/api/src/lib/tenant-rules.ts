@@ -18,7 +18,7 @@ export const TENANT_TABLES = [
 
 /** Sem cohort_id: a própria estrutura de turmas e o que é da pessoa/conta (sessão, senha, aparelhos, aceite do termo). */
 export const GLOBAL_TABLES = [
-  'organizations', 'cohorts', 'sessions', 'email_login_codes', 'login_failures', 'user_passwords',
+  'organizations', 'cohorts', 'cohort_requests', 'sessions', 'email_login_codes', 'login_failures', 'user_passwords',
   'push_subscriptions', 'terms_acceptances', 'schema_migrations',
 ] as const
 

@@ -36,6 +36,29 @@ export const cohorts = pgTable('cohorts', {
   settings: jsonb('settings').$type<Record<string, unknown>>().notNull().default({}),
 })
 
+/** Pedido de turma nova (spec 0023). Global: ainda não tem turma. */
+export const cohortRequests = pgTable('cohort_requests', {
+  ...base,
+  email: text('email').notNull(),
+  name: text('name').notNull(),
+  institution: text('institution').notNull(),
+  course: text('course').notNull(),
+  cohortName: text('cohort_name').notNull(),
+  slug: text('slug').notNull(),
+  termLabel: text('term_label').notNull(),
+  termStartsOn: date('term_starts_on').notNull(),
+  groups: jsonb('groups').$type<string[]>().notNull().default([]),
+  status: text('status').notNull().default('unverified'),
+  codeHash: text('code_hash'),
+  codeExpiresAt: tz('code_expires_at'),
+  codeAttempts: integer('code_attempts').notNull().default(0),
+  verifiedAt: tz('verified_at'),
+  decidedBy: text('decided_by'),
+  decidedAt: tz('decided_at'),
+  rejectReason: text('reject_reason'),
+  cohortId: uuid('cohort_id'),
+})
+
 export const terms = pgTable('terms', {
   ...base,
   ...tenant,

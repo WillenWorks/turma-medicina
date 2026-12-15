@@ -57,6 +57,9 @@ import { WallManager } from './managers/wall-manager'
 import { ProfessorManager } from './managers/professor-manager'
 import { DefaultProfessorRepository } from './repositories/professor-repository'
 import { DefaultCohortRepository } from './repositories/cohort-repository'
+import { DefaultCohortRequestRepository } from './repositories/cohort-request-repository'
+import { CohortRequestManager } from './managers/cohort-request-manager'
+import { demoLoginAllowed } from './lib/demo-rules'
 
 export function createContainer(config: AppConfig) {
   const { db, pool } = createDb(config.DATABASE_URL, config.DATABASE_SSL)
@@ -159,6 +162,15 @@ export function createContainer(config: AppConfig) {
     preferencesManager: new PreferencesManager(users),
     reviewManager: new ReviewManager(new DefaultReviewRepository(db), agendaManager),
     commentManager: new CommentManager(new DefaultCommentRepository(db), taskRepo, eventRepo, catalogRepo, sessionManager),
+    cohortRequestManager: new CohortRequestManager({
+      repo: new DefaultCohortRequestRepository(db),
+      mailer,
+      secret: config.SESSION_SECRET,
+      platformAdmins: config.PLATFORM_ADMIN_EMAILS,
+      baseDomain: config.TENANT_BASE_DOMAIN,
+      exposeCode: demoLoginAllowed(config),
+      onCreated: (_id, slug) => cohorts.forget(slug),
+    }),
     calendarManager: new CalendarManager(agendaManager, taskManager, catalogRepo, users, config.PUBLIC_API_URL),
   }
 }

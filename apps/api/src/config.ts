@@ -46,6 +46,13 @@ const schema = z.object({
   DEFAULT_COHORT_SLUG: z.string().default('t1'),
   /** Papel sem BYPASSRLS que a API assume em cada conexão (VPS: turma_rls). Vazio = sem RLS (só no computador). */
   DB_RLS_ROLE: z.string().default(''),
+  /** Cadastro self-service de turma (spec 0023): liga a página /criar-turma no endereço da plataforma. */
+  COHORT_SIGNUP_ENABLED: z
+    .string()
+    .default('false')
+    .transform((v) => v === 'true'),
+  /** Quem aprova os pedidos de turma (dono da plataforma). */
+  PLATFORM_ADMIN_EMAILS: csv,
   GOOGLE_CLIENT_ID: z.string().default(''),
   /** Preferido: API HTTPS do Brevo (portas SMTP costumam ser bloqueadas em hospedagem gratuita). */
   BREVO_API_KEY: z.string().default(''),
