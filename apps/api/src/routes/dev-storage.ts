@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { MAX_UPLOAD_BYTES } from '@turma/shared'
 import { z } from 'zod'
 import { AppError } from '../lib/errors'
-import { STORAGE_PATH_PATTERN } from '../lib/storage-rules'
+import { contentTypeForPath, STORAGE_PATH_PATTERN } from '../lib/storage-rules'
 import { parse } from '../lib/validate'
 import type { LocalDiskStorage } from '../services/file-storage'
 
@@ -28,7 +28,15 @@ export function devStorageRoutes(storage: LocalDiskStorage) {
       const q = parse(signedQuery, request.query)
       if (!storage.verify(q.path, q.expires, 'get', q.signature)) throw new AppError('FORBIDDEN', 'Link inválido ou vencido.')
       const data = await storage.read(q.path)
-      return reply.type(q.path.endsWith('.pdf') ? 'application/pdf' : q.path.endsWith('.txt') ? 'text/plain; charset=utf-8' : 'application/octet-stream').send(data)
+      const type = contentTypeForPath(q.path)
+      // Imagens e PDF abrem no navegador; o resto baixa. Link assinado e curto: pode ficar em cache privado.
+      return reply
+        .type(type)
+        .header('X-Content-Type-Options', 'nosniff')
+        .header('Cross-Origin-Resource-Policy', 'same-site')
+        .header('Cache-Control', 'private, max-age=3600')
+        .header('Content-Disposition', type === 'application/octet-stream' ? 'attachment' : 'inline')
+        .send(data)
     })
   }
 }

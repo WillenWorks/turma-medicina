@@ -60,6 +60,7 @@ As subturmas são as mesmas em Habilidades Clínicas (MED05) e Integração de S
 | `0019` | **Central de ajuda** (`/ajuda`, abre sem login): o site do ponto de vista do aluno em tópicos, busca sem acento, link por pergunta |
 | `0020` | **Hospedagem própria na VPS** (infra pronta, virada pendente): imagem Docker no GHCR, Compose por ambiente com Postgres 18, nginx do host, CI com audit/gitleaks/Trivy, deploy com volta automática, backup restic → Google Drive com teste de restauração, migração do Supabase — `docs/vps.md` |
 | `0021` | **Contatos dos professores** (`/professores`): e-mails (vários) e WhatsApp, tratamento, vínculo com várias disciplinas (inteira ou por turma), editados pela liderança/admin; botões WhatsApp/e-mail com mensagem pronta citando a disciplina do clique, também na disciplina e na aula; professores na busca |
+| `0031` | **Anexos no mural** (pedido do Willen, 15/12/2026): até 5 arquivos/imagens (10 MB cada) por postagem ou resposta, só para os membros do mural, por link assinado de 2 h; denúncia esconde os anexos; apagados com a postagem/grupo; pendentes somem em 1 dia; 2 GB de espaço. Mesma migração `0028` no t1 e na plataforma |
 | `0007` | **Editar provas/eventos** (antes só apagar); caixas **"Avisar a turma"** e **"Enviar por e-mail"** ao criar/editar eventos e tarefas; aviso de alteração com "nova data (antes: …)"; lembretes voltam a sair quando a data muda |
 
 Telas (`apps/web/src/pages`): Login, Confirmar matrícula, Hoje, Agenda, Aula, Tarefas, Disciplinas, Disciplina,
@@ -152,6 +153,7 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 44 | **Contatos de professores só institucionais** (14/12/2026): o cadastro guarda vários e-mails, mas a carga inicial e a orientação são só `@unifacvest.edu.br`; WhatsApp só se o professor divulgou à turma | Decisão do Willen; minimiza dado pessoal de terceiros (LGPD) |
 | 45 | **Homologação com "modo demonstração"** (15/12/2026): `DEMO_LOGIN_ENABLED` libera entrar sem e-mail no `dev.memorymed.cloud`; a API recusa subir com isso em `t1` | O dev só tem dados fictícios e não envia e-mail; a mesma imagem serve os dois ambientes, então a tela pergunta ao servidor (`GET /auth/options`) |
 | 46 | **t1 fica isolado: é o único modelo exclusivo** (Willen, 15/12/2026). A plataforma multi-tenant (MemoryMed) é outro produto, na branch `plataforma`, e o t1 **não migra** para ela | Decisão do Willen. Os PRs 14 e 17 (multi-tenant) foram revertidos em `dev`, que volta a ser só a homologação do t1; o banco fictício do dev foi recriado (`zerar-banco-dev`) |
+| 48 | **Anexos do mural no disco da VPS, separados da cota de Materiais (2 GB)** e com **novo aceite do termo** (15/12/2026) | O termo do mural dizia "sem fotos e arquivos"; imagens aumentam o risco de dado de paciente, então o aceite é refeito com a regra explícita. Numeração 48 e spec 0031 para não colidir com a branch `plataforma` |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
 ---

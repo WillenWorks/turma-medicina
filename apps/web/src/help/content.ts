@@ -255,7 +255,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         id: 'mural-o-que',
         q: 'O que é o mural?',
         a: [
-          'Um espaço de postagens (não é chat) para cada turma, subturma, divisão (ex.: níveis de inglês) e grupo de estudo. Fica em Grupos. Postagens de até 4.000 caracteres, com links, e respostas a cada postagem. Não há fotos nem arquivos: materiais continuam em Materiais.',
+          'Um espaço de postagens (não é chat) para cada turma, subturma, divisão (ex.: níveis de inglês) e grupo de estudo. Fica em Grupos. Postagens de até 4.000 caracteres, com links, e respostas a cada postagem. Postagens e respostas podem ter até 5 anexos (imagem JPG/PNG, PDF, Word, PowerPoint, Excel ou texto, até 10 MB cada). Material da disciplina continua em Materiais.',
           'Não há mural da turma inteira — para isso já existe o grupo do WhatsApp.',
         ],
         keywords: 'mural grupos postagem postar',
@@ -298,6 +298,17 @@ export const HELP_TOPICS: HelpTopic[] = [
         q: 'Posso editar ou apagar o que postei?',
         a: ['Sim, a qualquer momento (aparece "editado"). Apagar uma postagem apaga as respostas dela junto. O que é apagado some na hora e é excluído de vez do banco em 30 dias.'],
         keywords: 'editar apagar excluir',
+      },
+      {
+        id: 'mural-anexos',
+        q: 'Posso mandar fotos e arquivos no mural?',
+        a: [
+          'Sim. Na caixa de postagem ou de resposta, toque em "Anexar" e escolha até 5 arquivos (imagem JPG/PNG, PDF, Word, PowerPoint, Excel ou texto, até 10 MB cada). Dá para postar só o anexo, sem texto.',
+          'Os anexos ficam num armazenamento privado e só abrem para os membros daquele mural, por um link que expira em 2 horas. Nem a liderança vê, a não ser que a postagem seja denunciada. Postagem denunciada esconde os anexos junto.',
+          'Apagar a postagem apaga os anexos (de vez em 30 dias); grupo encerrado continua só para leitura e tudo é apagado 6 meses depois. Arquivo enviado e não publicado é apagado em 1 dia.',
+          'Nunca envie foto, exame ou documento de paciente com qualquer identificação.',
+        ],
+        keywords: 'anexo arquivo foto imagem pdf enviar mural grupo pbl',
       },
       {
         id: 'mural-denunciar',

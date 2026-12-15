@@ -6,6 +6,7 @@ import type { WallPostItem, WallResponse } from '@turma/shared'
 import { WALL_BODY_MAX, WALL_REPORT_REASON_LABELS, WALL_REPORT_REASONS } from '@turma/shared/schemas'
 import { Dialog, FormError } from '../components/Dialog'
 import { ErrorState, Skeleton } from '../components/States'
+import { AttachmentList, AttachmentPicker, PendingAttachments, useAttachmentUploads } from '../components/wall/Attachments'
 import { MemberPicker } from '../components/wall/MemberPicker'
 import { api, ApiError } from '../lib/api'
 import { formatDayShort, todayLocal } from '../lib/dates'
@@ -130,7 +131,7 @@ function WallHeader({ space, data }: { space: string; data: WallResponse }) {
       <h1 className="mt-1 text-2xl md:text-3xl">{s.name}</h1>
       {study && (
         <p className="mt-1 text-sm text-ink-muted">
-          Criado por {titleCase(study.createdByName)} · {s.ended ? 'encerrado' : study.endsOn ? `até ${formatDayShort(study.endsOn)}` : 'sem data de fim'}
+          Criado por {titleCase(study.createdByName)} · {s.ended ? 'encerrado' : study.endsOn ? `até ${formatDayShort(study.endsOn).day}` : 'sem data de fim'}
         </p>
       )}
       <details className="mt-2">
@@ -181,16 +182,19 @@ function WallHeader({ space, data }: { space: string; data: WallResponse }) {
 
 function Composer({ space, parentId, onDone, placeholder, autoFocus = false }: { space: string; parentId?: string; onDone: () => void; placeholder: string; autoFocus?: boolean }) {
   const [draft, setDraft] = useState('')
+  const uploads = useAttachmentUploads(space)
   const create = useMutation({
-    mutationFn: (body: string) => api.post('/walls/posts/create', { space, body, parentId }),
+    mutationFn: (body: string) => api.post('/walls/posts/create', { space, body, parentId, attachmentIds: uploads.ids }),
     onSuccess: () => {
       setDraft('')
+      uploads.clear()
       onDone()
     },
   })
+  const ready = (draft.trim().length > 0 || uploads.ids.length > 0) && !uploads.busy
   function submit(e: FormEvent) {
     e.preventDefault()
-    if (draft.trim()) create.mutate(draft.trim())
+    if (ready) create.mutate(draft.trim())
   }
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit(e)
@@ -211,9 +215,14 @@ function Composer({ space, parentId, onDone, placeholder, autoFocus = false }: {
         autoFocus={autoFocus}
         className="field"
       />
+      <PendingAttachments uploads={uploads} />
+      {uploads.items.length > 0 && <p className="mt-1 text-xs text-ink-muted">Só os membros deste mural veem os anexos. Nada de foto ou documento de paciente.</p>}
       <div className="mt-1 flex items-center justify-between gap-2">
-        <span className="text-xs text-ink-muted">{draft.length > WALL_BODY_MAX - 300 ? `${draft.length}/${WALL_BODY_MAX}` : 'Ctrl+Enter envia'}</span>
-        <button type="submit" disabled={create.isPending || !draft.trim()} className="btn-primary min-h-10 text-sm">
+        <span className="flex items-center gap-2">
+          <AttachmentPicker uploads={uploads} idSuffix={parentId ?? 'top'} />
+          <span className="text-xs text-ink-muted">{draft.length > WALL_BODY_MAX - 300 ? `${draft.length}/${WALL_BODY_MAX}` : 'Ctrl+Enter envia'}</span>
+        </span>
+        <button type="submit" disabled={create.isPending || !ready} className="btn-primary min-h-10 text-sm">
           <Send size={16} aria-hidden /> {parentId ? 'Responder' : 'Postar'}
         </button>
       </div>
@@ -300,7 +309,10 @@ function PostCard({
           </div>
         </form>
       ) : (
-        p.body !== null && <PostBody text={p.body} />
+        <>
+          {p.body ? <PostBody text={p.body} /> : null}
+          <AttachmentList items={p.attachments ?? []} />
+        </>
       )}
       <div className="mt-2 flex flex-wrap gap-1 text-sm">
         {!reply && !readOnly && onReply && (
