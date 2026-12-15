@@ -150,6 +150,8 @@ navegador ── https://turma-medicina.vercel.app (React SPA no Vercel)
 | 42 | **Backup restic → Google Drive** (grátis) com teste de restauração mensal automático | Restrição de custo zero; restic cifra e desduplica; backup não testado não conta |
 | 43 | **Virada para a VPS começando do zero** (13/12/2026): só a lista de alunos foi copiada; o resto é recadastrado | Cortar o vínculo com Supabase e Render de uma vez; o uso real ainda era pequeno |
 | 44 | **Contatos de professores só institucionais** (14/12/2026): o cadastro guarda vários e-mails, mas a carga inicial e a orientação são só `@unifacvest.edu.br`; WhatsApp só se o professor divulgou à turma | Decisão do Willen; minimiza dado pessoal de terceiros (LGPD) |
+| 45 | **Homologação com "modo demonstração"** (15/12/2026): `DEMO_LOGIN_ENABLED` libera entrar sem e-mail no `dev.memorymed.cloud`; a API recusa subir com isso em `t1` | O dev só tem dados fictícios e não envia e-mail; a mesma imagem serve os dois ambientes, então a tela pergunta ao servidor (`GET /auth/options`) |
+| 46 | **t1 fica isolado: é o único modelo exclusivo** (Willen, 15/12/2026). A plataforma multi-tenant (MemoryMed) é outro produto, na branch `plataforma`, e o t1 **não migra** para ela | Decisão do Willen. Os PRs 14 e 17 (multi-tenant) foram revertidos em `dev`, que volta a ser só a homologação do t1; o banco fictício do dev foi recriado (`zerar-banco-dev`) |
 | 25 | Mudança de data **aposenta** as chaves de lembrete do item (sufixo `:substituido:<ts>`) em vez de mudar o formato da chave | Os avisos antigos ficam na lista de cada aluno e nada é reenviado para itens que não mudaram |
 
 ---

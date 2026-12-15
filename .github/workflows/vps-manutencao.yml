@@ -28,6 +28,7 @@ on:
           - endurecer-ssh
           - reiniciar-nginx
           - importar-alunos
+          - zerar-banco-dev
         default: diagnostico
       ambiente:
         description: Ambiente (configurar-ambiente)
@@ -39,7 +40,7 @@ on:
         type: boolean
         default: false
       confirmacao:
-        description: endurecer-ssh — digite "sim" só depois que o deploy do portal deixar de usar root
+        description: endurecer-ssh — "sim" só depois que o portal deixar de usar root · zerar-banco-dev — "zerar-dev"
         type: string
         default: ''
 
@@ -135,6 +136,7 @@ jobs:
         run: |
           set -eu
           [ "$ACAO" != endurecer-ssh ] || [ "$CONFIRMO" = sim ] || { echo "::error::endurecer-ssh exige confirmacao=sim"; exit 1; }
+          [ "$ACAO" != zerar-banco-dev ] || [ "$CONFIRMO" = zerar-dev ] || { echo "::error::zerar-banco-dev exige confirmacao=zerar-dev"; exit 1; }
           # Pacote (scripts + segredos) numa pasta 700 que some ao final, aconteça o que acontecer.
           tar -C pacote -czf - . | ssh -i ~/.ssh/chave -p "$VPS_PORT" "$SSH_USER@$VPS_HOST" \
             "set -e; d=\$(mktemp -d); trap 'rm -rf \"\$d\"' EXIT; tar -C \"\$d\" -xzf -; \
