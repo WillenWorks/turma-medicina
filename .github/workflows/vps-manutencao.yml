@@ -4,6 +4,7 @@
 # Segredos do repositório: VPS_HOST, VPS_KNOWN_HOSTS, VPS_ROOT_SSH_KEY, VPS_DEPLOY_PUBLIC_KEY, RESTIC_PASSWORD,
 #   RCLONE_CONF (config do rclone com o remote do Google Drive), DEV_BASIC_AUTH_USER, DEV_BASIC_AUTH_PASSWORD.
 # Segredo por Environment (production / dev): API_ENV (conteúdo do .env da API, ver deploy/env.example).
+# Opcional: API_ENV_EXTRA (linhas CHAVE=valor que substituem as do API_ENV na ação configurar-ambiente).
 # importar-alunos (só prod): ALUNOS_CSV no Environment production (codigo,nome,turma,subturma,semestre,situacao). Dado pessoal:
 #   apague o segredo depois de importar.
 # Variáveis: VPS_SSH_PORT (22), CERTBOT_EMAIL, RCLONE_REMOTE (gdrive). Migração: SUPABASE_DB_URL, SUPABASE_URL e
@@ -107,6 +108,7 @@ jobs:
         env:
           DEPLOY_PUBLIC_KEY: ${{ secrets.VPS_DEPLOY_PUBLIC_KEY }}
           API_ENV: ${{ secrets.API_ENV }}
+          API_ENV_EXTRA: ${{ secrets.API_ENV_EXTRA }}
           ALUNOS_CSV: ${{ secrets.ALUNOS_CSV }}
           DEV_BASIC_USER: ${{ secrets.DEV_BASIC_AUTH_USER }}
           DEV_BASIC_PASSWORD: ${{ secrets.DEV_BASIC_AUTH_PASSWORD }}
@@ -122,6 +124,7 @@ jobs:
             preparar-vps) s deploy_public_key "$DEPLOY_PUBLIC_KEY" ;;
             configurar-ambiente)
               s api_env "$API_ENV"
+              s api_env_extra "$API_ENV_EXTRA"
               if [ "$AMBIENTE" = dev ]; then s dev_basic_user "$DEV_BASIC_USER"; s dev_basic_password "$DEV_BASIC_PASSWORD"; fi ;;
             configurar-backup) s restic_password "$RESTIC_PASSWORD"; s rclone_conf "$RCLONE_CONF" ;;
             importar-alunos) s alunos_csv "$ALUNOS_CSV" ;;

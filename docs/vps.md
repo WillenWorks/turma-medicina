@@ -23,6 +23,9 @@ rodar *VPS — manutenção* (ref `plataforma`) com `acao=ativar-turma`, `ambien
 `GENERAL_ACCESS_LOGIN` (AdminMed) e a senha geral, definida no primeiro acesso com o código
 `GENERAL_ACCESS_SETUP_TOKEN` (no `API_ENV`). Essa conta é admin da turma padrão e aprova os pedidos de turma; nenhum
 e-mail pessoal ou institucional é admin. O t1 e o dev não mudam (o dev segue com a senha do nginx).
+
+Para trocar só uma variável (ex.: `BREVO_API_KEY` e `MAIL_FROM` da plataforma) sem regravar o `API_ENV`, use o segredo opcional
+`API_ENV_EXTRA` do Environment (linhas `CHAVE=valor`) e rode `configurar-ambiente`.
  (`deploy/demo/alunos-ficticios.csv`). Nunca restaurar dados reais no dev.
 
 ## Fluxo

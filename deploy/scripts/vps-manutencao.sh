@@ -215,6 +215,19 @@ configurar_ambiente() {
   elif [ ! -f "$dir/.env" ]; then
     die "segredo API_ENV vazio e $dir/.env não existe"
   fi
+  # API_ENV_EXTRA (opcional): linhas CHAVE=valor que substituem as do API_ENV (ex.: BREVO_API_KEY da plataforma),
+  # para trocar uma variável sem regravar o API_ENV inteiro.
+  if extra=$(segredo api_env_extra); then
+    while IFS= read -r linha; do
+      case "$linha" in ''|'#'*) continue ;; esac
+      chave=${linha%%=*}
+      printf '%s' "$chave" | grep -Eq '^[A-Z][A-Z0-9_]*$' || die "API_ENV_EXTRA: linha inválida"
+      grep -v "^$chave=" "$dir/.env" > "$dir/.env.novo" || true
+      printf '%s\n' "$linha" >> "$dir/.env.novo"
+      mv "$dir/.env.novo" "$dir/.env"
+      echo "  $chave substituída (API_ENV_EXTRA)"
+    done <<< "$extra"
+  fi
   if [ "$env" != prod ] && grep -q '^ADMIN_EMAILS=.*,' "$dir/.env"; then echo "! dev: confira se ADMIN_EMAILS tem só quem testa"; fi
 
   log "db.env (senhas geradas aqui na primeira vez; ficam só na VPS e no backup cifrado)"
