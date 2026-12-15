@@ -98,6 +98,14 @@ export function platformRoutes(app: FastifyInstance, c: Container) {
     return { platformAdmin: c.cohortRequestManager.isPlatformAdmin(user.email) }
   })
 
+  /** Painel da plataforma (spec 0030): só o responsável pela plataforma. */
+  app.get('/platform/dashboard', async (request) => {
+    guard(request)
+    const user = requireActive(request)
+    if (!c.cohortRequestManager.isPlatformAdmin(user.email)) throw new AppError('FORBIDDEN', 'Só o responsável pela plataforma.')
+    return c.platformStatsManager.dashboard()
+  })
+
   app.post('/platform/requests/list', async (request) => {
     guard(request)
     const user = requireActive(request)

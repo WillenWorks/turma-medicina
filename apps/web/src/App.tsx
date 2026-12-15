@@ -31,6 +31,7 @@ import { WallPage } from './pages/WallPage'
 import { WallReportsPage } from './pages/WallReportsPage'
 import { WallsPage } from './pages/WallsPage'
 import { CreateCohortPage } from './pages/CreateCohortPage'
+import { PlatformDashboardPage } from './pages/PlatformDashboardPage'
 import { PlatformRequestsPage } from './pages/PlatformRequestsPage'
 import { BuildCohortPage } from './pages/BuildCohortPage'
 
@@ -98,6 +99,7 @@ export function App() {
           <Route path="turma/montar" element={<BuildCohortPage />} />
           <Route path="admin/denuncias" element={<WallReportsPage />} />
           <Route path="plataforma/pedidos" element={<PlatformRequestsPage />} />
+          <Route path="plataforma/painel" element={<PlatformDashboardPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

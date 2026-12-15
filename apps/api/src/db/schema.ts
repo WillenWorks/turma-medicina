@@ -82,6 +82,14 @@ export const adminAudit = pgTable('admin_audit', {
   status: integer('status').notNull(),
 })
 
+/** Uso diário (spec 0030): um registro por conta por dia de uso. */
+export const userActivityDays = pgTable('user_activity_days', {
+  ...base,
+  ...tenant,
+  userId: uuid('user_id').notNull(),
+  day: date('day').notNull(),
+})
+
 export const terms = pgTable('terms', {
   ...base,
   ...tenant,

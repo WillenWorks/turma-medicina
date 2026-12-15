@@ -75,7 +75,8 @@ export function PrivacyPage() {
           </li>
           <li>
             <strong>Do uso</strong>: tarefas marcadas, revisões, compromissos pessoais, comentários, grupos, postagens do mural, avisos e aparelhos
-            com notificação — para o site funcionar.
+            com notificação — para o site funcionar. Também os dias em que você usou o site (só a data), para medir o uso da turma em
+            números gerais.
           </li>
           <li>
             <strong>Dos professores</strong>: nome, disciplinas, e-mail e WhatsApp de contato — só os que a liderança cadastra a partir de

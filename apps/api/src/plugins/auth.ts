@@ -35,6 +35,8 @@ export function registerAuth(app: FastifyInstance, c: Container) {
     request.user = user
     request.session = { id: session.id, requiresPassword: session.requiresPassword }
     request.authStatus = await c.authManager.statusOf(user, session.requiresPassword)
+    // Uso diário para o painel da plataforma (spec 0030); falha aqui não atrapalha a requisição.
+    if (request.authStatus === 'active') c.activity.record(user.id).catch((err: unknown) => request.log.warn({ err }, 'uso diário: falha ao gravar'))
     // Validade conta do último uso (spec 0017): quem usa o site não é desconectado.
     if (!session.requiresPassword && shouldRenewSession(session.expiresAt, new Date(), c.config.SESSION_TTL_DAYS)) {
       await c.sessions.renew(session.id)

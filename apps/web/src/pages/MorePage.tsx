@@ -1,4 +1,4 @@
-import { Building2, CalendarCog, CircleHelp, ContactRound, Layers, LogOut, MessagesSquare, Settings, ShieldAlert, ShieldCheck, Users, Wrench } from 'lucide-react'
+import { BarChart3, Building2, CalendarCog, CircleHelp, ContactRound, Layers, LogOut, MessagesSquare, Settings, ShieldAlert, ShieldCheck, Users, Wrench } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ROLE_LABELS, canPublish } from '@turma/shared'
@@ -74,6 +74,13 @@ export function MorePage() {
       {platformAdmin && (
         <Link to="/plataforma/pedidos" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-brand">
           <Building2 size={20} aria-hidden /> Pedidos de turma (plataforma)
+        </Link>
+      )}
+
+      {platformAdmin && (
+        <Link to="/plataforma/painel" className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-brand">
+          <BarChart3 size={20} aria-hidden /> Painel da plataforma
+          <span className="ml-auto text-sm font-normal text-ink-muted">uso e tendência das turmas</span>
         </Link>
       )}
 

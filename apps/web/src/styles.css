@@ -101,3 +101,28 @@ html.dark {
 @utility label {
   @apply mb-1 block text-sm font-semibold text-ink;
 }
+
+/* Gráficos do painel da plataforma (spec 0030): paleta categórica validada (skill dataviz, slots 1–6), escolhida
+ * para o fundo claro e para o escuro; status com ícone + texto, nunca só cor. */
+:root {
+  --viz-1: #257de0;
+  --viz-2: #f47230;
+  --viz-3: #00b894;
+  --viz-4: #f2a600;
+  --viz-5: #ee7fac;
+  --viz-6: #008a17;
+  --viz-grid: #e8e3d4;
+  --status-good: #12823b;
+  --status-warning: #a15c00;
+}
+html.dark {
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+  --viz-3: #00a888;
+  --viz-4: #d28e05;
+  --viz-5: #e24d8b;
+  --viz-6: #0aac23;
+  --viz-grid: #2c403a;
+  --status-good: #4cc27a;
+  --status-warning: #f0a530;
+}

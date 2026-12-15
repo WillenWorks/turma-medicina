@@ -48,6 +48,7 @@ export class DefaultAccountRepository {
       notificacoes_recebidas: await this.rows(sql`
         SELECT title, body, link, created_at, read_at FROM notifications WHERE user_id = ${userId}::uuid ORDER BY created_at DESC LIMIT 500`),
       historico_de_alteracoes_feitas: await this.rows(sql`SELECT entity_type, entity_id, action, changes, created_at FROM change_log WHERE user_id = ${userId}::uuid`),
+      dias_de_uso: (await this.rows(sql`SELECT day::text FROM user_activity_days WHERE user_id = ${userId}::uuid ORDER BY day`)).map((r) => r.day),
       tentativas_de_login_com_erro: await this.rows(sql`SELECT created_at FROM login_failures WHERE lower(email) = ${email.toLowerCase()}`),
     }
   }
@@ -77,6 +78,7 @@ export class DefaultAccountRepository {
       await run(sql`DELETE FROM review_marks WHERE user_id = ${userId}::uuid`)
       await run(sql`DELETE FROM wall_member_states WHERE user_id = ${userId}::uuid`)
       await run(sql`DELETE FROM notifications WHERE user_id = ${userId}::uuid`)
+      await run(sql`DELETE FROM user_activity_days WHERE user_id = ${userId}::uuid`)
       await run(sql`DELETE FROM access_requests WHERE user_id = ${userId}::uuid`)
       await run(sql`DELETE FROM events WHERE created_by = ${userId}::uuid AND visibility = 'pessoal'`)
       await run(sql`DELETE FROM study_group_members WHERE student_id = ${st}::uuid`)
