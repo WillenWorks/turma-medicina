@@ -125,3 +125,13 @@ rode um deploy para reaplicar as permissões do papel.
 - Postgres 18 guarda os dados em `/var/lib/postgresql/18/docker` (o volume monta `/var/lib/postgresql`).
 - O usuário do dump do Supabase precisa de `BYPASSRLS` (as tabelas têm RLS sem políticas); o `turma_backup` já usa isso.
 - `deploy.yml` só dispara por `workflow_run` quando está no `main`.
+
+## Página de apresentação (memorymed.cloud)
+Site estático em `deploy/site/` (HTML e CSS puros, sem JavaScript, sem cookies), servido pelo nginx do host em
+`/var/www/memorymed-site/current` (5 últimas versões em `releases/`). Vhost em `deploy/nginx/memorymed-site.conf`
+(`www` redireciona para a raiz). Não toca nos vhosts `turma-*`: o t1, o dev e a plataforma não mudam.
+- **Antes da primeira vez:** o registro A `@` de `memorymed.cloud` (hoje no servidor de parking da Hostinger) precisa
+  apontar para a VPS; o `www` já é CNAME da raiz. A ação recusa publicar se o DNS não apontar para a VPS.
+- **Publicar ou atualizar:** *VPS — manutenção* → `publicar-site` (qualquer ambiente; o campo é ignorado), disparado
+  pela branch que tem a versão desejada. Na primeira vez, emite o certificado de `memorymed.cloud` e `www`.
+- Mais orientações de conteúdo e marketing em `docs/memorymed-site.md`.

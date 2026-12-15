@@ -1,0 +1,31 @@
+# Página de apresentação do MemoryMed
+
+Página única em `deploy/site/index.html`, publicada em https://memorymed.cloud pela ação `publicar-site`
+(ver `docs/vps.md`). Público: representantes de turma, centros acadêmicos e coordenações de Medicina.
+Chamada principal: pedido do piloto em `https://plataforma.memorymed.cloud/criar-turma`.
+
+## Regras de conteúdo
+- Nunca citar o nome nem a marca da instituição da turma t1; a origem aparece só como "uma turma real".
+- Não inventar depoimentos nem números. Depoimento só com autorização escrita do aluno (nome e período).
+- Preços da seção Planos são hipóteses do plano de produto; a página diz que a cobrança não está ativa.
+- Tudo o que a página promete precisa existir na plataforma (conferir na Central de ajuda).
+
+## Posicionamento (pesquisa de 15/12/2026)
+- Concorrente real: o grupo de WhatsApp + Google Agenda/Drive + planilhas. Não há, no Brasil, um produto focado na
+  organização da turma de Medicina.
+- Apps de estudo para Medicina (Medway, Medcel, WeMeds, Estudaqui) vendem conteúdo e cronograma individual, não a
+  organização coletiva da turma.
+- Apps de agenda escolar (Agenda1, eSchool, ClassApp) são feitos para escola e pais, vendidos à instituição.
+- Apps de formatura (iFormei, Smart Formaturas) cuidam de dinheiro e evento, não do semestre.
+- Mensagem: "da turma, pela turma": a liderança decide e administra, sem depender da faculdade.
+
+## Próximos passos de marketing (sem custo)
+1. Depoimentos: 3 frases curtas de alunos da turma de teste, com autorização, e um vídeo de 30 s do app no celular.
+2. Prints reais (com dados fictícios do ambiente de testes) no lugar do celular ilustrativo.
+3. Google Search Console e Bing Webmaster com o `sitemap.xml`; perfil no Instagram `@memorymed` com o mesmo visual.
+4. Divulgação direta: representantes de turma de Medicina em SC/RS (DM no Instagram, grupos de centros acadêmicos,
+   ligas acadêmicas e atléticas). Oferta: "piloto gratuito, 5 vagas".
+5. Indicação: turma que indicar outra ganha mais um semestre grátis quando a cobrança começar.
+6. Conteúdo para busca: posts curtos ("como organizar a agenda da turma de Medicina", "modelo de agenda de tutoria/PBL").
+7. Medir: Plausible ou Umami próprio na VPS (sem cookies, dispensa banner) e o funil do Painel da plataforma.
+8. Remetente e contato próprios (`contato@memorymed.cloud`) antes de divulgar em escala.
