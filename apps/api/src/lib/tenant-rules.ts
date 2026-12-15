@@ -72,27 +72,3 @@ export function cohortSlugFromHost(host: string | undefined, baseDomain: string)
   }
   return validateSlug(sub) === null ? sub : null
 }
-
-/** Turma da requisição: o subdomínio, se for de turma; senão a turma padrão do ambiente (dev, localhost, IP). */
-export function pickCohortSlug(host: string | undefined, baseDomain: string, defaultSlug: string): string {
-  return cohortSlugFromHost(host, baseDomain) ?? defaultSlug
-}
-
-export type RlsDecision = { role: string } | { role: null; problem: string | null }
-
-/**
- * Isolamento no banco: com DB_RLS_ROLE a API assume o papel com RLS (precisa existir e a conta ser membro dele).
- * Em produção é obrigatório — só desliga com DB_RLS_ROLE=off, de propósito.
- */
-export function rlsDecision(config: { NODE_ENV: string; DB_RLS_ROLE: string }): RlsDecision {
-  const role = config.DB_RLS_ROLE.trim()
-  if (role === 'off') {
-    return { role: null, problem: null }
-  }
-  if (role) {
-    return { role }
-  }
-  return config.NODE_ENV === 'production'
-    ? { role: null, problem: 'DB_RLS_ROLE vazio em produção (use turma_rls, ou off de propósito)' }
-    : { role: null, problem: null }
-}

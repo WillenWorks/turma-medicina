@@ -1,4 +1,3 @@
-import { runDirect, type JobRunner } from '../lib/jobs'
 import {
   APP_TIMEZONE,
   canPublish,
@@ -418,11 +417,10 @@ export class WallManager {
 
   // ---- Rotina: avisos de fim e exclusão definitiva ----
 
-  /** `run` executa cada rodada (na API: uma vez por turma, no contexto dela — spec 0022). */
-  start(run: JobRunner = runDirect): void {
-    this.timer = setInterval(() => void run(() => this.runMaintenance()), MAINTENANCE_INTERVAL_MS)
+  start(): void {
+    this.timer = setInterval(() => void this.runMaintenance(), MAINTENANCE_INTERVAL_MS)
     this.timer.unref()
-    void run(() => this.runMaintenance())
+    void this.runMaintenance()
   }
 
   stop(): void {
