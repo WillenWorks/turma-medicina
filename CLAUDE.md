@@ -3,7 +3,7 @@
 Site da turma de Medicina Unifacvest 2026–2032 (agenda, tarefas, grupos, avisos). Responder **em português**.
 
 **Antes de qualquer coisa, leia `docs/REGISTRO-DO-PROJETO.md`** — escopo, arquitetura, todas as decisões com o porquê,
-infraestrutura, operação, armadilhas e pendências. Specs em `.planning/specs/` (0001–0020), plano em `.planning/plans/`.
+infraestrutura, operação, armadilhas e pendências. Specs em `.planning/specs/` (0001–0022), plano em `.planning/plans/`.
 
 ## Comandos
 ```bash

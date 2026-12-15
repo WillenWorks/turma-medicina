@@ -30,7 +30,7 @@ async function main() {
 BEGIN;
 INSERT INTO students (codigo, nome, nome_normalizado, situacao) VALUES
   ${students}
-ON CONFLICT (codigo) WHERE deleted_at IS NULL
+ON CONFLICT (cohort_id, codigo) WHERE deleted_at IS NULL
 DO UPDATE SET nome = EXCLUDED.nome, nome_normalizado = EXCLUDED.nome_normalizado, situacao = EXCLUDED.situacao;
 
 -- Turma e subturma refletem a última importação (divisões montadas pela liderança ficam).
