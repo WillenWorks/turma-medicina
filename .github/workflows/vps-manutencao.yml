@@ -6,6 +6,8 @@
 # Segredo por Environment (production / dev): API_ENV (conteúdo do .env da API, ver deploy/env.example).
 # importar-alunos (só prod): ALUNOS_CSV no Environment production (codigo,nome,turma,subturma,semestre,situacao). Dado pessoal:
 #   apague o segredo depois de importar.
+# liberar-acessos (só prod): ACESSOS_CSV no Environment production (email,codigo,senha) — cria/vincula a conta do aluno
+#   já importado e define senha provisória. Dado pessoal: apague o segredo depois.
 # Variáveis: VPS_SSH_PORT (22), CERTBOT_EMAIL, RCLONE_REMOTE (gdrive). Migração: SUPABASE_DB_URL, SUPABASE_URL e
 #   SUPABASE_SERVICE_ROLE_KEY no Environment production.
 name: VPS — manutenção
@@ -28,6 +30,7 @@ on:
           - endurecer-ssh
           - reiniciar-nginx
           - importar-alunos
+          - liberar-acessos
           - zerar-banco-dev
         default: diagnostico
       ambiente:
@@ -56,7 +59,7 @@ jobs:
     name: ${{ inputs.acao }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: ${{ (inputs.acao == 'migrar-do-supabase' || inputs.acao == 'importar-alunos' || (inputs.acao == 'configurar-ambiente' && inputs.ambiente == 'prod')) && 'production' || (inputs.acao == 'configurar-ambiente' && 'dev') || '' }}
+    environment: ${{ (inputs.acao == 'migrar-do-supabase' || inputs.acao == 'importar-alunos' || inputs.acao == 'liberar-acessos' || (inputs.acao == 'configurar-ambiente' && inputs.ambiente == 'prod')) && 'production' || (inputs.acao == 'configurar-ambiente' && 'dev') || '' }}
     env:
       VPS_HOST: ${{ secrets.VPS_HOST }}
       VPS_PORT: ${{ vars.VPS_SSH_PORT || '22' }}
@@ -108,6 +111,7 @@ jobs:
           DEPLOY_PUBLIC_KEY: ${{ secrets.VPS_DEPLOY_PUBLIC_KEY }}
           API_ENV: ${{ secrets.API_ENV }}
           ALUNOS_CSV: ${{ secrets.ALUNOS_CSV }}
+          ACESSOS_CSV: ${{ secrets.ACESSOS_CSV }}
           DEV_BASIC_USER: ${{ secrets.DEV_BASIC_AUTH_USER }}
           DEV_BASIC_PASSWORD: ${{ secrets.DEV_BASIC_AUTH_PASSWORD }}
           RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
@@ -125,6 +129,7 @@ jobs:
               if [ "$AMBIENTE" = dev ]; then s dev_basic_user "$DEV_BASIC_USER"; s dev_basic_password "$DEV_BASIC_PASSWORD"; fi ;;
             configurar-backup) s restic_password "$RESTIC_PASSWORD"; s rclone_conf "$RCLONE_CONF" ;;
             importar-alunos) s alunos_csv "$ALUNOS_CSV" ;;
+            liberar-acessos) s acessos_csv "$ACESSOS_CSV" ;;
           esac
 
       - name: Executar na VPS

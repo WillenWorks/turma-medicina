@@ -8,6 +8,7 @@
 #   configurar-ambiente ENV  pastas, .env e db.env, vhost nginx + certificado, senha do dev, logrotate
 #   configurar-backup        restic + rclone (Google Drive), timers diário e mensal (teste de restauração)
 #   backup-agora | testar-restauracao
+#   liberar-acessos          conta + vínculo + senha provisória para alunos já importados (segredo ACESSOS_CSV). Só prod.
 #   alunos-ficticios         importa deploy/demo/alunos-ficticios.csv no DEV (nunca na produção)
 #   zerar-banco-dev          APAGA o banco e os arquivos do DEV e recria (migrações, seed, alunos fictícios). Só dev.
 #   endurecer-ssh            PermitRootLogin no + só chave. NÃO rodar antes de o portal deixar de usar root.
@@ -330,6 +331,15 @@ case "$ACAO" in
     chown deploy:deploy "$arq"; chmod 600 "$arq"
     echo "  linhas no CSV (sem o cabeçalho): $(( $(grep -c . "$arq") - 1 ))"
     sudo -u deploy ./dc run --rm -v "$arq:/import/alunos.csv:ro" migrate node apps/api/dist/import-students.js /import/alunos.csv ;;
+  liberar-acessos)
+    # Conta + vínculo + senha provisória para alunos já importados. Segredo ACESSOS_CSV (email,codigo,senha), apagado no fim.
+    cd "$BASE/prod" || die "prod não configurado"
+    arq=$(mktemp -p "$BASE/prod" acessos.XXXXXX.csv)
+    trap 'rm -f "$arq"' EXIT
+    segredo acessos_csv > "$arq" || die "segredo ACESSOS_CSV vazio (Environment production)"
+    chown deploy:deploy "$arq"; chmod 600 "$arq"
+    echo "  linhas no CSV (sem o cabeçalho): $(( $(grep -c . "$arq") - 1 ))"
+    sudo -u deploy ./dc run --rm -v "$arq:/import/acessos.csv:ro" migrate node apps/api/dist/grant-access.js /import/acessos.csv ;;
   alunos-ficticios)
     cd "$BASE/dev" || die "dev não configurado"
     sudo -u deploy ./dc run --rm -v "$BASE/dev/demo:/demo:ro" migrate node apps/api/dist/import-students.js /demo/alunos-ficticios.csv ;;
