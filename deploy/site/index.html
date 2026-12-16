@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MemoryMed · A central da sua turma de Medicina</title>
-  <meta name="description" content="Agenda de aulas e provas, tarefas, avisos, mural dos grupos de tutoria e materiais da turma de Medicina num só app, administrado pela própria turma. Piloto gratuito para as primeiras turmas.">
+  <meta name="description" content="Agenda de aulas e provas, tarefas, avisos, mural dos grupos de tutoria e materiais da turma de Medicina num só app, organizado pela própria turma. Teste grátis por 30 dias.">
   <link rel="canonical" href="https://memorymed.cloud/">
   <meta name="theme-color" content="#0b3b30">
   <link rel="icon" type="image/png" sizes="192x192" href="memorymed-192.png">
@@ -14,7 +14,7 @@
   <meta property="og:locale" content="pt_BR">
   <meta property="og:site_name" content="MemoryMed">
   <meta property="og:title" content="MemoryMed · A central da sua turma de Medicina">
-  <meta property="og:description" content="Agenda, provas, avisos, mural dos grupos e materiais num só lugar. Feito por quem estuda Medicina. Piloto gratuito para as primeiras turmas.">
+  <meta property="og:description" content="Agenda, provas, avisos, mural dos grupos e materiais num só lugar. Feito por quem estuda Medicina. Teste grátis por 30 dias.">
   <meta property="og:url" content="https://memorymed.cloud/">
   <meta property="og:image" content="https://memorymed.cloud/og.png">
   <meta property="og:image:width" content="1200">
@@ -31,7 +31,7 @@
     "operatingSystem": "Web, Android, iOS",
     "inLanguage": "pt-BR",
     "description": "Central da turma de Medicina: agenda de aulas e provas, tarefas, avisos, mural dos grupos de tutoria e materiais, administrada pela própria turma.",
-    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL", "description": "Piloto gratuito por um semestre para as primeiras turmas" }
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL", "description": "Teste completo grátis por 30 dias" }
   }
   </script>
   <script type="application/ld+json">
@@ -39,11 +39,10 @@
     "@context": "https://schema.org",
     "@type": "FAQPage",
     "mainEntity": [
-      { "@type": "Question", "name": "Precisa baixar alguma coisa da loja de aplicativos?", "acceptedAnswer": { "@type": "Answer", "text": "Não. O MemoryMed abre no navegador e pode ser instalado na tela inicial do Android ou do iPhone, sem loja. Ele se atualiza sozinho." } },
-      { "@type": "Question", "name": "Quanto custa?", "acceptedAnswer": { "@type": "Answer", "text": "As primeiras turmas usam de graça durante um semestre de piloto. Depois, a turma escolhe se continua num plano pago; ninguém é cobrado automaticamente." } },
-      { "@type": "Question", "name": "A faculdade precisa autorizar?", "acceptedAnswer": { "@type": "Answer", "text": "Não. O MemoryMed é da turma: quem administra é a liderança que fez o pedido. Coordenações que quiserem adotar para vários períodos têm o plano Institucional." } },
-      { "@type": "Question", "name": "Quem pode entrar na turma?", "acceptedAnswer": { "@type": "Answer", "text": "Só quem tem o e-mail institucional da faculdade e está na lista da turma ou recebeu o convite. A entrada é por código enviado ao e-mail, sem senha." } },
-      { "@type": "Question", "name": "Substitui o grupo do WhatsApp?", "acceptedAnswer": { "@type": "Answer", "text": "Substitui o que o WhatsApp faz mal: datas, avisos oficiais, materiais e o registro de cada grupo. A conversa do dia a dia pode continuar onde a turma preferir." } }
+      { "@type": "Question", "name": "Precisa instalar alguma coisa?", "acceptedAnswer": { "@type": "Answer", "text": "Não é obrigatório. O MemoryMed abre no navegador e pode ser adicionado à tela inicial do celular, como um app. Ele se atualiza sozinho." } },
+      { "@type": "Question", "name": "A faculdade precisa autorizar?", "acceptedAnswer": { "@type": "Answer", "text": "Não. Quem pede e administra é o representante da turma. Para instituições existe o plano Business, sob medida." } },
+      { "@type": "Question", "name": "Quem pode entrar na turma?", "acceptedAnswer": { "@type": "Answer", "text": "Só quem a liderança cadastrou ou convidou. A entrada é por um código enviado ao e-mail na hora, sem senha." } },
+      { "@type": "Question", "name": "O MemoryMed substitui as conversas da turma?", "acceptedAnswer": { "@type": "Answer", "text": "Não é essa a ideia. Ele guarda o que é oficial: datas, avisos, materiais e o registro de cada grupo. A conversa do dia a dia continua onde a turma preferir." } }
     ]
   }
   </script>
@@ -59,6 +58,7 @@
       --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html { scroll-behavior: smooth; }
     body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--ivory); line-height: 1.6; -webkit-font-smoothing: antialiased; }
     img { max-width: 100%; height: auto; display: block; }
@@ -134,7 +134,7 @@
     section.dark { background: var(--emerald-900); color: #e9efe9; }
     section.dark h2 { color: #fff; } section.dark .sub { color: #b9cbc4; }
     h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); letter-spacing: -.02em; line-height: 1.15; margin: 0 0 12px; color: var(--emerald-950); }
-    .sub { font-size: 1.08rem; color: var(--muted); max-width: 40em; margin: 0 0 40px; }
+    .sub { font-size: 1.08rem; color: var(--muted); max-width: 60rem; margin: 0 0 40px; text-wrap: pretty; }
     .grid { display: grid; gap: 20px; }
     .g2 { grid-template-columns: repeat(2, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
     .box { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
@@ -160,6 +160,55 @@
     .step::before { counter-increment: s; content: counter(s); position: absolute; top: 0; left: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--gold-300); color: var(--emerald-950); font-weight: 800; display: grid; place-items: center; }
     .step h3 { margin: 0 0 6px; color: #fff; font-size: 1.08rem; }
     .step p { margin: 0; color: #b9cbc4; font-size: .97rem; }
+
+    /* Fluxo interativo */
+    .flow-nav { list-style: none; margin: 0 0 24px; padding: 0; display: none; gap: 10px; flex-wrap: wrap; }
+    .js-flow .flow-nav { display: flex; }
+    .flow-nav button { font: inherit; display: flex; align-items: center; gap: 10px; padding: 10px 18px 10px 10px; border-radius: 999px; border: 1.5px solid rgb(255 255 255 / .18); background: transparent; color: #c9d8d2; cursor: pointer; transition: background .25s, color .25s, border-color .25s; }
+    .flow-nav button .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgb(255 255 255 / .1); font-weight: 800; transition: background .25s, color .25s; }
+    .flow-nav button:hover { border-color: var(--gold-300); color: #fff; }
+    .flow-nav button[aria-selected="true"] { background: var(--gold-300); border-color: var(--gold-300); color: var(--emerald-950); font-weight: 700; }
+    .flow-nav button[aria-selected="true"] .n { background: var(--emerald-900); color: var(--gold-300); }
+    .flow-nav button.feito .n { background: var(--teal-500); color: #fff; }
+    .flow-nav button:focus-visible, .flow-ctrl button:focus-visible, .flow-ctrl a:focus-visible { outline: 3px solid var(--gold-300); outline-offset: 3px; }
+    .flow-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; background: rgb(255 255 255 / .05); border: 1px solid rgb(255 255 255 / .12); border-radius: 20px; padding: 32px; margin-bottom: 16px; }
+    .js-flow .flow-panel { display: none; margin: 0; }
+    .js-flow .flow-panel.ativo { display: grid; animation: entra .45s ease both; }
+    @keyframes entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .fp-text .passo { color: var(--gold-300); font-size: .85rem; font-weight: 700; }
+    .fp-text h3 { color: #fff; font-size: 1.5rem; line-height: 1.2; margin: 6px 0 12px; }
+    .fp-text p { color: #c9d8d2; margin: 0 0 14px; }
+    .fp-text ul { margin: 0; padding-left: 20px; color: #dfe8e4; display: grid; gap: 6px; }
+    .fp-art { background: var(--ivory); color: var(--ink); border-radius: 16px; padding: 20px; box-shadow: 0 20px 40px rgb(0 0 0 / .25); font-size: .92rem; }
+    .fp-art .t { font-weight: 750; color: var(--emerald-900); margin: 0 0 12px; }
+    .fp-art .campo { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; }
+    .fp-art .campo small { display: block; color: var(--muted); font-size: .75rem; }
+    .fp-art .codigo { display: flex; gap: 6px; margin: 12px 0; }
+    .fp-art .codigo span { width: 34px; height: 40px; border-radius: 8px; background: #fff; border: 1.5px solid var(--teal-500); display: grid; place-items: center; font-weight: 800; color: var(--emerald-900); }
+    .fp-art .botao { display: inline-block; background: var(--emerald-800); color: #fff; border-radius: 999px; padding: 8px 16px; font-weight: 650; }
+    .fp-art .mail-head { border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 12px; }
+    .fp-art .mail-head small { color: var(--muted); display: block; }
+    .fp-art .item { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; background: #fff; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+    .fp-art .item i { font-style: normal; font-weight: 800; color: var(--teal-500); width: 18px; flex: none; }
+    .fp-art .item i.pend { color: var(--gold-700); }
+    .fp-art .item small { display: block; color: var(--muted); }
+    .flow-ctrl { display: none; align-items: center; gap: 16px; margin-top: 24px; }
+    .js-flow .flow-ctrl { display: flex; }
+    .flow-ctrl button { font: inherit; }
+    .flow-ctrl [data-prev] { background: transparent; color: #c9d8d2; border: 1.5px solid rgb(255 255 255 / .25); }
+    .flow-ctrl [data-prev]:disabled { opacity: .35; cursor: default; transform: none; }
+    .flow-ctrl .btn { cursor: pointer; }
+    .flow-bar { flex: 1; height: 6px; background: rgb(255 255 255 / .12); border-radius: 999px; overflow: hidden; }
+    .flow-bar i { display: block; height: 100%; width: 25%; background: var(--gold-300); transition: width .45s ease; }
+
+    /* Planos: detalhes */
+    .plan details { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 0; margin: 0 0 16px; }
+    .plan details summary { font-size: .92rem; padding: 12px 0; }
+    .plan details ul { flex: none; margin: 0 0 12px; }
+    .plan details li { margin-bottom: 4px; }
+    .plan details li.nao { list-style: none; margin-left: -18px; padding-left: 18px; position: relative; }
+    .plan details li.nao::before { content: "–"; position: absolute; left: 2px; color: #a8322a; }
+    .plan .acao { margin-top: auto; }
 
     /* Público */
     .who .box h3 { margin-top: 0; }
@@ -212,12 +261,16 @@
       .g2, .g3, .g4, .plans, .vs, .photos { grid-template-columns: 1fr; }
       .priv { columns: 1; }
       .phone { width: 270px; }
+      .flow-panel { grid-template-columns: 1fr; padding: 22px; gap: 24px; }
+      .flow-nav button { padding: 6px 12px 6px 6px; font-size: .9rem; }
+      .flow-ctrl { flex-wrap: wrap; }
+      .flow-bar { order: -1; flex-basis: 100%; }
       .hero-art { padding: 0; }
       .hero-art .phone { position: relative; width: 170px; margin: -90px 0 0 12px; }
       .brand span.full { display: none; }
       header.top .btn-sm { padding: 7px 12px; font-size: .85rem; }
     }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn, .flow-bar i, .flow-nav button { transition: none; } .js-flow .flow-panel.ativo { animation: none; } }
   </style>
 </head>
 <body>
@@ -233,7 +286,7 @@
       <a href="#privacidade">Privacidade</a>
       <a href="#perguntas">Perguntas</a>
     </nav>
-    <a class="btn btn-primary btn-sm" href="https://plataforma.memorymed.cloud/criar-turma">Quero o piloto</a>
+    <a class="btn btn-primary btn-sm" href="https://plataforma.memorymed.cloud/criar-turma">Pedir acesso</a>
   </div>
 </header>
 
@@ -241,14 +294,14 @@
   <section class="hero">
     <div class="wrap">
       <div>
-        <span class="eyebrow">Piloto gratuito · vagas para 5 turmas</span>
+        <span class="eyebrow">Teste grátis por 30 dias</span>
         <h1>A turma de Medicina inteira <em>no mesmo lugar</em>.</h1>
-        <p class="lead">Aulas, provas, tarefas, avisos, materiais e o mural dos grupos de tutoria num app só, administrado pela própria turma. Chega de caçar data de prova em print de WhatsApp.</p>
+        <p class="lead">Aulas, provas, tarefas, avisos, materiais e o mural dos grupos de tutoria num app só, organizado pela própria turma.</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="https://plataforma.memorymed.cloud/criar-turma">Inscrever minha turma no piloto</a>
+          <a class="btn btn-primary" href="https://plataforma.memorymed.cloud/criar-turma">Pedir acesso para minha turma</a>
           <a class="btn btn-ghost" href="#como-funciona">Ver como funciona</a>
         </div>
-        <p class="fine">Sem cartão de crédito. Sem instalar nada da loja. Entrada pelo e-mail institucional.</p>
+        <p class="fine">Teste completo por 30 dias, sem compromisso. Depois, a turma escolhe o plano que faz sentido.</p>
       </div>
       <div class="hero-art">
       <img src="fotos/turma-conversando.jpg" width="1100" height="825" alt="Estudantes conversando entre as aulas, sentados nas bancadas de um anfiteatro">
@@ -269,17 +322,17 @@
 
   <section class="alt" id="problema">
     <div class="wrap">
-      <h2>O grupo da turma não foi feito para ser agenda.</h2>
-      <p class="sub">Toda turma de Medicina vive o mesmo semestre: dezenas de disciplinas, rodízios, tutorias, provas práticas e teóricas, e tudo misturado em centenas de mensagens por dia.</p>
+      <h2>Um lugar certo para o que é oficial.</h2>
+      <p class="sub">O semestre de Medicina é cheio: muitas disciplinas, rodízios, tutorias, provas práticas e teóricas.</p>
       <div class="vs">
         <div class="box antes">
           <h3>Como costuma ser</h3>
           <ul>
-            <li>A data da prova está num print, num PDF e numa planilha, cada um com uma versão.</li>
-            <li>O aviso importante some entre figurinhas e áudios.</li>
-            <li>O material da aula fica no celular de quem estava lá.</li>
-            <li>A liderança responde as mesmas perguntas todo dia.</li>
-            <li>Cada grupo de tutoria cria mais um grupo de conversa.</li>
+            <li>A mesma data de prova circula em versões diferentes.</li>
+            <li>Avisos importantes ficam no meio de outras conversas.</li>
+            <li>Os materiais ficam espalhados entre várias pessoas.</li>
+            <li>A liderança responde as mesmas dúvidas várias vezes.</li>
+            <li>Cada grupo de tutoria abre mais um canal de conversa.</li>
           </ul>
         </div>
         <div class="box depois">
@@ -299,7 +352,7 @@
   <section id="rotina">
     <div class="wrap">
       <h2>Do anfiteatro ao laboratório, a turma sabe onde precisa estar.</h2>
-      <p class="sub">Medicina não acontece numa sala só. O MemoryMed acompanha a turma em cada tipo de atividade do semestre.</p>
+      <p class="sub">Medicina não acontece numa sala só. O MemoryMed acompanha cada tipo de atividade do semestre.</p>
       <div class="grid photos">
         <figure><img src="fotos/aula-expositiva.jpg" width="900" height="675" loading="lazy" alt="Professor falando para estudantes sentados em mesas numa sala de aula ampla"><figcaption><b>Aula expositiva</b><span>O diário guarda o resumo da aula e o app sugere quando revisar.</span></figcaption></figure>
         <figure><img src="fotos/simulacao-clinica.jpg" width="900" height="675" loading="lazy" alt="Estudantes praticando atendimento num simulador de paciente deitado em leito hospitalar"><figcaption><b>Simulação clínica</b><span>Práticas por subturma, cada aluno vê o horário e a sala do seu grupo.</span></figcaption></figure>
@@ -313,14 +366,14 @@
       <h2>Tudo o que o semestre pede.</h2>
       <p class="sub">Feito a partir da rotina real de uma turma de Medicina, e não adaptado de um app escolar genérico.</p>
       <div class="grid g4">
-        <div class="box"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></div><h3>Agenda e provas</h3><p>Grade de aulas, provas e eventos por turma e subturma. Sincroniza com Google Agenda ou o calendário do iPhone.</p></div>
+        <div class="box"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></div><h3>Agenda e provas</h3><p>Grade de aulas, provas e eventos por turma e subturma, sincronizada com o calendário do celular.</p></div>
         <div class="box"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></div><h3>Tarefas e prazos</h3><p>Cada tarefa mostra quantos já concluíram, sem expor quem. Ninguém perde entrega por falta de aviso.</p></div>
         <div class="box"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><h3>Avisos com notificação</h3><p>Só a liderança publica. O aviso chega no celular e fica guardado, fora da bagunça da conversa.</p></div>
         <div class="box"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c2.8 0 6 1.7 6 5"/></svg></div><h3>Mural dos grupos</h3><p>Espaço de cada grupo de tutoria ou PBL, com postagens, arquivos e imagens em tempo real.</p></div>
         <div class="box"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5a2.5 2.5 0 0 0 0 5H19"/></svg></div><h3>Diário e revisão</h3><p>Resumo de cada aula e o cartão "Revisar hoje", com revisão espaçada no ritmo que o aluno escolher.</p></div>
-        <div class="box"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><h3>Materiais por disciplina</h3><p>Links do Drive e arquivos em pastas por disciplina. Arquivos só abrem para quem está logado.</p></div>
+        <div class="box"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><h3>Materiais por disciplina</h3><p>Links e arquivos em pastas por disciplina. Arquivos só abrem para quem está logado.</p></div>
         <div class="box"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 20V9"/></svg></div><h3>Professores e disciplinas</h3><p>Quem dá cada disciplina, com contato institucional, num lugar que a turma inteira encontra.</p></div>
-        <div class="box"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div><h3>App no celular</h3><p>Instala na tela inicial do Android e do iPhone, sem loja, e mostra a agenda mesmo sem internet.</p></div>
+        <div class="box"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div><h3>App no celular</h3><p>Fica na tela inicial do celular como um app e mostra a agenda mesmo sem internet.</p></div>
       </div>
       <div class="grid g2" style="margin-top:20px">
         <div class="box"><h3 style="margin-top:0">Com a cara da sua turma</h3><p>Nome, frase, cor e logo da turma ficam no app e no ícone do celular. Cada turma tem o próprio endereço, como <strong>suaturma.plataforma.memorymed.cloud</strong>.</p></div>
@@ -332,42 +385,120 @@
   <section class="dark" id="como-funciona">
     <div class="wrap">
       <h2>Da inscrição à turma usando em poucos dias.</h2>
-      <p class="sub">Não precisa de TI da faculdade nem de contrato. Quem pede é a própria liderança da turma.</p>
-      <div class="grid g4 steps">
-        <div class="step"><h3>Pedido</h3><p>O representante preenche o pedido com o e-mail institucional e confirma pelo código que chega na caixa de entrada.</p></div>
-        <div class="step"><h3>Aprovação</h3><p>A equipe do MemoryMed confere o pedido e libera o endereço próprio da turma. Quem pediu vira administrador.</p></div>
-        <div class="step"><h3>Montagem</h3><p>A liderança cadastra as disciplinas, importa a lista de alunos (colar ou planilha) e envia o link de convite.</p></div>
-        <div class="step"><h3>Turma no ar</h3><p>Os alunos entram com o e-mail da faculdade, instalam no celular e passam a receber agenda e avisos.</p></div>
-      </div>
-      <div class="cta-row" style="margin-top:44px">
-        <a class="btn btn-gold" href="https://plataforma.memorymed.cloud/criar-turma">Começar o pedido</a>
+      <p class="sub">Quem pede é o representante da turma. Clique em cada passo para ver o que acontece.</p>
+      <div class="flow" data-flow>
+        <ol class="flow-nav" role="tablist" aria-label="Passos">
+          <li><button type="button" role="tab" id="tab-1" aria-controls="passo-1" aria-selected="true"><span class="n">1</span>Pedido</button></li>
+          <li><button type="button" role="tab" id="tab-2" aria-controls="passo-2" aria-selected="false" tabindex="-1"><span class="n">2</span>Aprovação</button></li>
+          <li><button type="button" role="tab" id="tab-3" aria-controls="passo-3" aria-selected="false" tabindex="-1"><span class="n">3</span>Montagem</button></li>
+          <li><button type="button" role="tab" id="tab-4" aria-controls="passo-4" aria-selected="false" tabindex="-1"><span class="n">4</span>Turma no ar</button></li>
+        </ol>
+
+        <article class="flow-panel ativo" id="passo-1" role="tabpanel" aria-labelledby="tab-1">
+          <div class="fp-text">
+            <span class="passo">Passo 1 de 4</span>
+            <h3>O representante faz o pedido</h3>
+            <p>Um formulário curto no site, preenchido por quem representa a turma.</p>
+            <ul><li>Curso, período e nome da turma</li><li>Nome e e-mail do representante</li><li>Confirmação do e-mail por um código</li></ul>
+          </div>
+          <div class="fp-art" aria-hidden="true">
+            <p class="t">Pedido de uso</p>
+            <div class="campo"><small>Turma</small>Medicina · 3º período</div>
+            <div class="campo"><small>Representante</small>Ana Souza</div>
+            <div class="campo"><small>E-mail</small>ana.souza@email.com</div>
+            <small style="color:var(--muted)">Código enviado ao e-mail</small>
+            <div class="codigo"><span>4</span><span>8</span><span>2</span><span>1</span><span>9</span><span>7</span></div>
+            <span class="botao">Enviar pedido</span>
+          </div>
+        </article>
+
+        <article class="flow-panel" id="passo-2" role="tabpanel" aria-labelledby="tab-2">
+          <div class="fp-text">
+            <span class="passo">Passo 2 de 4</span>
+            <h3>Aprovação, acesso e tutoriais</h3>
+            <p>A equipe do MemoryMed confere o pedido. Depois da aprovação, o representante recebe no e-mail cadastrado o acesso de administrador e os tutoriais para começar.</p>
+            <ul><li>Endereço próprio da turma</li><li>Acesso de administrador para o representante</li><li>Tutoriais passo a passo</li></ul>
+          </div>
+          <div class="fp-art" aria-hidden="true">
+            <div class="mail-head"><small>De: MemoryMed</small><b>Sua turma foi aprovada</b></div>
+            <div class="item"><i>✓</i><div>Acesso de administrador liberado<small>medicina-3.plataforma.memorymed.cloud</small></div></div>
+            <div class="item"><i>▸</i><div>Tutorial: montar a turma</div></div>
+            <div class="item"><i>▸</i><div>Tutorial: importar a lista de alunos</div></div>
+            <div class="item"><i>▸</i><div>Tutorial: publicar o primeiro aviso</div></div>
+          </div>
+        </article>
+
+        <article class="flow-panel" id="passo-3" role="tabpanel" aria-labelledby="tab-3">
+          <div class="fp-text">
+            <span class="passo">Passo 3 de 4</span>
+            <h3>Montagem da turma</h3>
+            <p>A liderança cadastra as disciplinas, importa a lista de alunos e envia o link de convite.</p>
+            <ul><li>Disciplinas e professores</li><li>Lista de alunos colada ou por planilha</li><li>Link de convite para a turma</li></ul>
+          </div>
+          <div class="fp-art" aria-hidden="true">
+            <p class="t">Montar a turma</p>
+            <div class="item"><i>✓</i><div>Disciplinas cadastradas<small>8 disciplinas · 2 subturmas</small></div></div>
+            <div class="item"><i>✓</i><div>Lista de alunos importada<small>60 alunos</small></div></div>
+            <div class="item"><i class="pend">●</i><div>Link de convite<small>Pronto para enviar à turma</small></div></div>
+          </div>
+        </article>
+
+        <article class="flow-panel" id="passo-4" role="tabpanel" aria-labelledby="tab-4">
+          <div class="fp-text">
+            <span class="passo">Passo 4 de 4</span>
+            <h3>Turma no ar</h3>
+            <p>Os alunos entram pelo convite, colocam o app na tela inicial do celular e passam a receber agenda e avisos.</p>
+            <ul><li>Agenda da semana na tela inicial</li><li>Avisos com notificação</li><li>Mural de cada grupo de estudo</li></ul>
+          </div>
+          <div class="fp-art" aria-hidden="true">
+            <p class="t">Notificações</p>
+            <div class="item"><i class="pend">●</i><div>Aviso da liderança<small>A prática de quinta vai para o Lab 3</small></div></div>
+            <div class="item"><i class="pend">●</i><div>Prova em 5 dias<small>Fisiologia II · N1</small></div></div>
+            <div class="item"><i class="pend">●</i><div>Novo material<small>Anatomia · Membro superior</small></div></div>
+          </div>
+        </article>
+
+        <div class="flow-ctrl">
+          <button type="button" class="btn" data-prev disabled>Anterior</button>
+          <div class="flow-bar" aria-hidden="true"><i></i></div>
+          <button type="button" class="btn btn-gold" data-next>Próximo passo</button>
+          <a class="btn btn-gold" data-start href="https://plataforma.memorymed.cloud/criar-turma" hidden>Começar o pedido</a>
+        </div>
       </div>
     </div>
   </section>
 
   <section class="who" id="para-quem">
     <div class="wrap">
-      <h2>O que melhora para cada um.</h2>
+      <h2>O que melhora na rotina da turma.</h2>
       <p class="sub">Menos tempo organizando, mais tempo estudando.</p>
       <div class="grid g3">
-        <div class="box"><h3>Para o aluno</h3><ul><li>Sabe o que tem hoje e o que vem na semana em 5 segundos.</li><li>Não perde prova, prazo nem mudança de sala.</li><li>Revisa no tempo certo, com o resumo da aula na mão.</li></ul></div>
-        <div class="box"><h3>Para a liderança</h3><ul><li>Publica uma vez e a turma inteira recebe.</li><li>Para de responder "quando é a prova?" no privado.</li><li>Histórico do que mudou, por quem e quando.</li></ul></div>
-        <div class="box"><h3>Para centros acadêmicos e coordenações</h3><ul><li>Várias turmas e períodos no mesmo lugar.</li><li>Avisos e calendário comum entre turmas.</li><li>Dados de uso para entender o engajamento.</li></ul></div>
+        <div class="box"><h3>Para o aluno</h3><ul><li>Vê o que tem hoje e na semana logo ao abrir o app.</li><li>Fica sabendo de prova, prazo e mudança de sala a tempo.</li><li>Revisa no tempo certo, com o resumo da aula na mão.</li></ul></div>
+        <div class="box"><h3>Para o representante e a liderança</h3><ul><li>Publica uma vez e a turma inteira recebe.</li><li>Menos dúvidas repetidas no privado.</li><li>Histórico do que mudou, por quem e quando.</li></ul></div>
+        <div class="box"><h3>Para os grupos de estudo</h3><ul><li>Um mural para cada grupo de tutoria ou PBL.</li><li>Arquivos e imagens do caso no mesmo lugar.</li><li>Cada grupo vê só o que é dele.</li></ul></div>
       </div>
     </div>
   </section>
 
   <section class="alt" id="planos">
     <div class="wrap">
-      <h2>Comece de graça. Continue só se valer a pena.</h2>
-      <p class="sub">As primeiras turmas usam sem custo durante um semestre. Depois do piloto, a turma decide se continua; nada é cobrado automaticamente.</p>
+      <h2>Comece testando. Continue só se valer a pena.</h2>
+      <p class="sub">Toda turma começa com 30 dias de teste completo. Depois, escolhe o plano que faz sentido.</p>
       <div class="grid plans">
-        <div class="box plan hl"><span class="flag">Vagas abertas</span><h3>Piloto</h3><p class="price">R$ 0</p><p class="per">1 semestre · 5 turmas</p><ul><li>Todos os recursos</li><li>Endereço e marca da turma</li><li>Suporte direto com quem fez o app</li><li>Sua opinião entra no produto</li></ul><a class="btn btn-primary" href="https://plataforma.memorymed.cloud/criar-turma">Inscrever turma</a></div>
-        <div class="box plan"><h3>Turma</h3><p class="price">R$ 149<small>/mês</small></p><p class="per">≈ R$ 2,50 por aluno numa turma de 60</p><ul><li>Uma turma com subturmas</li><li>Todos os recursos</li><li>Passagem de período</li></ul><a class="btn btn-ghost" href="#perguntas">Ver detalhes</a></div>
-        <div class="box plan"><h3>Entidade</h3><p class="price">R$ 399<small>/mês</small></p><p class="per">Centro acadêmico, atlética, liga</p><ul><li>Várias turmas</li><li>Avisos e agenda entre turmas</li><li>Painel de uso</li></ul><a class="btn btn-ghost" href="#perguntas">Ver detalhes</a></div>
-        <div class="box plan"><h3>Institucional</h3><p class="price">R$ 3–5<small>/aluno/mês</small></p><p class="per">Para coordenações de curso</p><ul><li>Todos os períodos do curso</li><li>Contrato e termo de tratamento de dados</li><li>Implantação acompanhada</li></ul><a class="btn btn-ghost" href="#perguntas">Ver detalhes</a></div>
+        <div class="box plan hl"><span class="flag">Comece por aqui</span><h3>Teste completo</h3><p class="price">R$ 0</p><p class="per">30 dias · uma turma</p><ul><li>Todos os recursos liberados</li><li>Endereço e marca da turma</li><li>Ajuda direta para montar a turma</li></ul>
+          <details><summary>Ver detalhes</summary><ul><li>Disciplinas, alunos e subturmas sem limite</li><li>Mural dos grupos com anexos</li><li>Materiais com arquivos</li><li>No fim do teste, a turma escolhe um plano; nada é cobrado sozinho</li><li>Se não continuar, os dados ficam guardados por 30 dias</li></ul></details>
+          <a class="btn btn-primary acao" href="https://plataforma.memorymed.cloud/criar-turma">Pedir acesso</a></div>
+        <div class="box plan"><h3>Semestre livre</h3><p class="price">R$ 0</p><p class="per">1 semestre · com limites</p><ul><li>Agenda, provas, tarefas e avisos</li><li>Até 2 disciplinas</li><li>Uma turma, sem subturmas</li></ul>
+          <details><summary>Ver detalhes</summary><ul><li>Até 60 alunos</li><li>Avisos com notificação no celular</li><li>Calendário sincronizado com o celular</li><li class="nao">Sem mural dos grupos</li><li class="nao">Sem materiais com arquivos</li><li class="nao">Sem marca própria da turma</li><li>Vale por um semestre; depois, a turma passa para o plano Turma</li></ul></details>
+          <a class="btn btn-ghost acao" href="https://plataforma.memorymed.cloud/criar-turma">Pedir acesso</a></div>
+        <div class="box plan"><h3>Turma</h3><p class="price">R$ 99<small>/mês</small></p><p class="per">ou R$ 499 por semestre</p><ul><li>Todos os recursos</li><li>Disciplinas e subturmas sem limite</li><li>Passagem de período</li></ul>
+          <details><summary>Ver detalhes</summary><ul><li>Até 80 alunos por turma</li><li>Mural dos grupos com arquivos e imagens</li><li>Materiais com arquivos de até 10 MB</li><li>Diário de aula e revisão espaçada</li><li>Marca própria: nome, cor e logo</li><li>Numa turma de 60, cerca de R$ 1,40 por aluno ao mês no semestral</li></ul></details>
+          <a class="btn btn-ghost acao" href="https://plataforma.memorymed.cloud/criar-turma">Pedir acesso</a></div>
+        <div class="box plan"><h3>Business</h3><p class="price">Sob medida</p><p class="per">Instituições e entidades</p><ul><li>Várias turmas e períodos</li><li>Contrato e termo de tratamento de dados</li><li>Implantação acompanhada</li></ul>
+          <details><summary>Ver detalhes</summary><ul><li>Para faculdades, coordenações de curso e entidades com várias turmas</li><li>Avisos e calendário comuns entre turmas</li><li>Painel de uso para a gestão</li><li>Suporte prioritário</li><li>Proposta conforme o número de turmas e alunos</li></ul></details>
+          <a class="btn btn-ghost acao" href="https://plataforma.memorymed.cloud/criar-turma">Pedir proposta</a></div>
       </div>
-      <p class="note">Valores de referência para depois do piloto, ainda em validação com as turmas. A cobrança não está ativa.</p>
+      <p class="note">Valores e limites de referência, ainda em validação. A cobrança ainda não está ativa.</p>
     </div>
   </section>
 
@@ -376,7 +507,7 @@
       <h2>Dados de estudante tratados com cuidado.</h2>
       <p class="sub">O MemoryMed foi construído pensando na LGPD desde o início, e não como ajuste de última hora.</p>
       <ul class="priv">
-        <li><strong>Só quem é da turma entra:</strong> e-mail institucional e código enviado na hora, sem senha para vazar.</li>
+        <li><strong>Só quem é da turma entra:</strong> quem a liderança cadastrou ou convidou, com código enviado ao e-mail na hora e sem senha para vazar.</li>
         <li><strong>Cada turma isolada:</strong> uma turma nunca vê os dados de outra, nem por engano.</li>
         <li><strong>Servidor no Brasil</strong>, com conexão cifrada e arquivos privados que só abrem para quem está logado.</li>
         <li><strong>Seus dados são seus:</strong> qualquer aluno baixa uma cópia ou exclui a conta pelo próprio app.</li>
@@ -390,13 +521,13 @@
     <div class="wrap grid g2" style="align-items:center">
       <div>
         <h2>Nasceu dentro de uma turma de Medicina.</h2>
-        <p class="sub" style="margin-bottom:0">O MemoryMed começou como o site de uma turma real, feito por um estudante que cansou de procurar a data da prova no grupo. A turma usa todos os dias desde 2026, e cada recurso aqui veio de um pedido dela. Agora a mesma base está aberta para outras turmas.</p>
+        <p class="sub" style="margin-bottom:0">O MemoryMed começou como o site de uma turma real, feito por um estudante para organizar a própria turma. A turma usa todos os dias desde 2026, e cada recurso aqui veio de um pedido dela. Agora a mesma base está aberta para outras turmas.</p>
       </div>
       <div>
       <img class="origin-img" src="fotos/estudo-no-app.jpg" width="900" height="675" loading="lazy" alt="Duas estudantes olhando juntas para a tela de um notebook">
       <div class="box">
-        <h3 style="margin-top:0">O que o piloto pede em troca</h3>
-        <p>Usar de verdade durante o semestre, responder a uma pesquisa curta no meio e no fim, e contar o que falta. As turmas do piloto ajudam a decidir o que vem a seguir.</p>
+        <h3 style="margin-top:0">Construído junto com as turmas</h3>
+        <p>Cada recurso veio de um pedido de uma turma real. As turmas que entram agora também ajudam a decidir o que vem a seguir, com uma pesquisa curta no fim do teste.</p>
       </div>
       </div>
     </div>
@@ -406,23 +537,22 @@
     <div class="wrap" style="max-width:820px">
       <h2>Perguntas frequentes</h2>
       <p class="sub">Não achou sua dúvida? Mande junto com o pedido da turma.</p>
-      <details><summary>Precisa baixar alguma coisa da loja de aplicativos?</summary><p>Não. O MemoryMed abre no navegador e pode ser instalado na tela inicial do Android ou do iPhone, sem loja. Ele se atualiza sozinho.</p></details>
-      <details><summary>Quanto custa?</summary><p>As primeiras turmas usam de graça durante um semestre de piloto. Depois, a turma escolhe se continua num plano pago; ninguém é cobrado automaticamente. Numa turma de 60 alunos, o plano Turma sai por cerca de R$ 2,50 por aluno ao mês, e pode ser pago pela comissão ou pelo centro acadêmico.</p></details>
-      <details><summary>A faculdade precisa autorizar?</summary><p>Não. O MemoryMed é da turma: quem administra é a liderança que fez o pedido. Coordenações que quiserem adotar para vários períodos têm o plano Institucional.</p></details>
-      <details><summary>Quem pode entrar na turma?</summary><p>Só quem tem o e-mail institucional da faculdade e está na lista da turma ou recebeu o convite. A entrada é por um código enviado ao e-mail, sem senha.</p></details>
-      <details><summary>Substitui o grupo do WhatsApp?</summary><p>Substitui o que o WhatsApp faz mal: datas, avisos oficiais, materiais e o registro de cada grupo. A conversa do dia a dia pode continuar onde a turma preferir.</p></details>
+      <details><summary>Precisa instalar alguma coisa?</summary><p>Não é obrigatório. O MemoryMed abre no navegador e pode ser adicionado à tela inicial do celular, como um app. Ele se atualiza sozinho.</p></details>
+      <details><summary>A faculdade precisa autorizar?</summary><p>Não. Quem pede e administra é o representante da turma. Para instituições existe o plano Business, sob medida.</p></details>
+      <details><summary>Quem pode entrar na turma?</summary><p>Só quem a liderança cadastrou ou convidou. A entrada é por um código enviado ao e-mail na hora, sem senha.</p></details>
+      <details><summary>O MemoryMed substitui as conversas da turma?</summary><p>Não é essa a ideia. Ele guarda o que é oficial: datas, avisos, materiais e o registro de cada grupo. A conversa do dia a dia continua onde a turma preferir.</p></details>
       <details><summary>Funciona para turmas divididas em subturmas e rodízios?</summary><p>Sim. Aulas, provas e avisos podem ser da turma toda ou só de uma subturma, e cada aluno vê o que é dele.</p></details>
       <details><summary>E no fim do semestre?</summary><p>A liderança passa a turma para o próximo período pelo painel. A agenda nova começa limpa e o histórico continua guardado.</p></details>
       <details><summary>O que acontece com os dados se a turma sair?</summary><p>Cada aluno pode baixar os próprios dados a qualquer momento. Se a turma encerrar o uso, a administração pode pedir a exclusão de todos os dados da turma.</p></details>
-      <details><summary>É só para Medicina?</summary><p>Foi pensado para a rotina de Medicina (tutorias, PBL, práticas, rodízios), mas cursos da saúde com rotina parecida também podem pedir o piloto.</p></details>
+      <details><summary>É só para Medicina?</summary><p>Foi pensado para a rotina de Medicina (tutorias, PBL, práticas, rodízios), mas cursos da saúde com rotina parecida também podem pedir acesso.</p></details>
     </div>
   </section>
 
   <section class="final">
     <div class="wrap">
-      <h2>Sua turma pode ser uma das primeiras.</h2>
-      <p class="sub">O piloto gratuito tem vagas para 5 turmas neste semestre. O pedido leva dois minutos.</p>
-      <a class="btn btn-gold" href="https://plataforma.memorymed.cloud/criar-turma">Inscrever minha turma no piloto</a>
+      <h2>Teste com a sua turma por 30 dias.</h2>
+      <p class="sub">O pedido leva poucos minutos e cada turma é aprovada pela equipe do MemoryMed.</p>
+      <a class="btn btn-gold" href="https://plataforma.memorymed.cloud/criar-turma">Pedir acesso para minha turma</a>
     </div>
   </section>
 </main>
@@ -434,5 +564,6 @@
     <span><a href="https://plataforma.memorymed.cloud/privacidade">Privacidade</a> · <a href="https://plataforma.memorymed.cloud/criar-turma">Pedir para minha turma</a></span>
   </div>
 </footer>
+<script src="site.js" defer></script>
 </body>
 </html>

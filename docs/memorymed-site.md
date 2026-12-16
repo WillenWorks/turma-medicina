@@ -2,12 +2,17 @@
 
 Página única em `deploy/site/index.html`, publicada em https://memorymed.cloud pela ação `publicar-site`
 (ver `docs/vps.md`). Público: representantes de turma, centros acadêmicos e coordenações de Medicina.
-Chamada principal: pedido do piloto em `https://plataforma.memorymed.cloud/criar-turma`.
+Chamada principal: pedido de acesso em `https://plataforma.memorymed.cloud/criar-turma`.
 
 ## Regras de conteúdo
 - Nunca citar o nome nem a marca da instituição da turma t1; a origem aparece só como "uma turma real".
 - Não inventar depoimentos nem números. Depoimento só com autorização escrita do aluno (nome e período).
-- Preços da seção Planos são hipóteses do plano de produto; a página diz que a cobrança não está ativa.
+- Planos (16/12, pedido do Willen): Teste completo 30 dias · Semestre livre R$ 0 com limites (2 disciplinas, sem
+  subturmas, sem mural/arquivos/marca) · Turma R$ 99/mês ou R$ 499/semestre · Business sob medida (tudo que envolve
+  instituição). Detalhes ficam nos accordions dos cards, não no FAQ. Valores e limites são referência; a cobrança não está ativa.
+- Tom: sem frases de comercial ("chega de..."), sem citar outros produtos (WhatsApp, Google, Drive, iPhone) e sem
+  prometer entrada por e-mail institucional (o acesso é por cadastro ou convite da liderança).
+- O t1 é a turma de referência e não aparece como produto à venda.
 - Tudo o que a página promete precisa existir na plataforma (conferir na Central de ajuda).
 
 ## Posicionamento (pesquisa de 15/12/2026)
