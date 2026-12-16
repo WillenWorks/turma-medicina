@@ -12,6 +12,7 @@ await build({
     'src/db/seed.ts',
     // Ferramentas usadas na VPS (deploy/scripts): alunos fictícios no dev e cópia dos arquivos do Supabase.
     'src/scripts/import-students.ts',
+    'src/scripts/grant-access.ts',
     'src/scripts/copy-storage-to-disk.ts',
   ],
   outdir: 'dist',
