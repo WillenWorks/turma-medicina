@@ -35,6 +35,13 @@ Chamada principal: pedido de acesso em `https://plataforma.memorymed.cloud/criar
 7. Medir: Plausible ou Umami próprio na VPS (sem cookies, dispensa banner) e o funil do Painel da plataforma.
 8. Remetente e contato próprios (`contato@memorymed.cloud`) antes de divulgar em escala.
 
+## Modo claro e escuro
+
+- Sem escolha salva, a página segue o modo do sistema (`prefers-color-scheme`). O botão de lua/sol no topo grava a escolha em `localStorage` (`tema`) e aplica `data-theme="light|dark"` no `<html>`.
+- `tema.js` fica no `<head>` (a CSP só aceita script externo) para aplicar o tema antes de desenhar e não piscar.
+- Cores por variáveis semânticas no `:root` (`--bg`, `--surface`, `--title`, `--link`, `--chip-*`...), mesma paleta escura do app. Bloco escuro duplicado em `[data-theme="dark"]` e no `@media (prefers-color-scheme: dark)`; ao mudar uma cor, mudar nos dois.
+- Selo E1 (claro) / E2 (escuro): logo do topo e favicon trocam junto com o tema.
+
 ## Fotos
 Em `deploy/site/fotos/`, todas com a Unsplash License (uso comercial livre, sem custo; crédito opcional, mantido no
 rodapé). Nenhuma mostra marca de instituição; da foto da simulação foi cortada uma placa em inglês.
