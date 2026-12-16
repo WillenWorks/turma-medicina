@@ -70,7 +70,7 @@ export function PrivacyPage() {
             turma entram e para mostrar a agenda certa.
           </li>
           <li>
-            <strong>Da conta</strong>: e-mail institucional{platform ? ' (ou o e-mail usado num convite da turma)' : ''}, senha (guardada embaralhada, irreversível), aparelhos conectados e preferências — para
+            <strong>Da conta</strong>: e-mail de acesso{platform ? ' (o cadastrado pela turma ou o usado num convite da turma)' : ''}, senha (guardada embaralhada, irreversível), aparelhos conectados e preferências — para
             entrar com segurança e lembrar suas escolhas.
           </li>
           <li>
@@ -80,7 +80,7 @@ export function PrivacyPage() {
           </li>
           <li>
             <strong>Dos professores</strong>: nome, disciplinas, e-mail e WhatsApp de contato — só os que a liderança cadastra a partir de
-            canais divulgados à turma (de preferência o e-mail institucional), para facilitar o contato dos alunos. Ficam visíveis apenas para
+            canais divulgados à turma, para facilitar o contato dos alunos. Ficam visíveis apenas para
             quem entrou no site; o professor pode pedir correção ou remoção a qualquer momento.
           </li>
           <li>
