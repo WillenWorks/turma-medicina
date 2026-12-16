@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { apiUrl } from './api'
 import { useAuthOptions } from './cohort'
 
@@ -92,7 +92,9 @@ export function useBrandTheme() {
   const { cohort } = useAuthOptions()
   const color = cohort.color
   const { name, isDefault, crest, logoUrl } = cohort
-  // Título da aba e ícone da turma (spec 0027). A turma padrão mantém os originais.
+  const dark = useDarkMode()
+  // Título da aba e ícone da turma (spec 0027). A turma padrão mantém os originais; turma sem logo usa o selo
+  // MemoryMed do modo do site (claro ou escuro).
   useEffect(() => {
     document.title = isDefault === false ? `${name} · MemoryMed` : 'Medicina Unifacvest 2026–2032'
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
@@ -103,7 +105,8 @@ export function useBrandTheme() {
       } else if (isDefault !== false) {
         icon.href = '/brasao-64.png'
       } else {
-        icon.href = initialsIcon(cohort.initials ?? '?', palette(color).e800)
+        icon.href = memorymedSeal(dark, 64)
+        icon.type = 'image/png'
       }
     }
     // App instalado: manifesto da turma (nome e ícone) e ícone/nome no iPhone.
@@ -112,7 +115,7 @@ export function useBrandTheme() {
     const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')
     if (apple) apple.href = isDefault === false ? '/memorymed-apple-touch.png' : '/apple-touch-icon.png'
     document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', isDefault === false ? name : 'Medicina')
-  }, [name, isDefault, crest, logoUrl, color, cohort.initials])
+  }, [name, isDefault, crest, logoUrl, dark])
   useEffect(() => {
     const palette = color ? brandPalette(color) : null
     let style = document.getElementById(STYLE_ID) as HTMLStyleElement | null
@@ -132,12 +135,22 @@ export function useBrandTheme() {
   }, [color])
 }
 
-const palette = (color: string | null | undefined) => (color && brandPalette(color)) || { e800: '#0d4a3c' }
+/** Selo MemoryMed (claro ou escuro): ícone das turmas que ainda não enviaram logo. */
+export function memorymedSeal(dark: boolean, size: 64 | 192 = 192): string {
+  return `/memorymed-selo-${dark ? 'escuro' : 'claro'}-${size}.png`
+}
 
-/** Ícone da aba com as iniciais da turma (SVG gerado aqui mesmo, sem conteúdo de terceiros). */
-function initialsIcon(text: string, bg: string): string {
-  const safe = text.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 3) || '?'
-  const size = safe.length > 2 ? 24 : 30
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="${bg}" stroke="#c9a227" stroke-width="4"/><text x="32" y="33" font-family="system-ui,sans-serif" font-size="${size}" font-weight="700" fill="#e8cf7a" text-anchor="middle" dominant-baseline="middle">${safe}</text></svg>`
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+function subscribeDark(onChange: () => void) {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  return () => observer.disconnect()
+}
+
+/** Modo escuro do site (classe `dark` no <html>, aplicada pelas preferências de aparência). */
+export function useDarkMode(): boolean {
+  return useSyncExternalStore(
+    subscribeDark,
+    () => document.documentElement.classList.contains('dark'),
+    () => false,
+  )
 }

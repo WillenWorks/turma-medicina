@@ -13,7 +13,7 @@ Toda turma nova aparecia com o verde e o brasão da Medicina Unifacvest 2026–2
   - `logo` data URL `image/png|jpeg|webp` em base64, até 200 KB, com assinatura conferida (SVG recusado: pode carregar script); `null` tira o logo.
 - Guardado em `cohorts.settings` (`display_name`, `tagline`, `brand_color`, `logo`); chave `null` é removida.
 - `GET /auth/options` devolve `cohort.color`, `cohort.crest` (`logo` | `default` | `initials`), `cohort.initials` e `cohort.logo_url` (`/cohort/logo?v=<sha256 12>`).
-  - `default` (brasão PNG atual) só na turma padrão sem logo; outras turmas sem logo mostram as **iniciais** (duas primeiras palavras significativas; só números → os números).
+  - `default` (brasão PNG atual) só na turma padrão sem logo; outras turmas sem logo mostram as **iniciais** (duas primeiras palavras significativas; só números → os números). Desde a spec 0032, o app mostra o selo MemoryMed (claro/escuro) no lugar das iniciais.
 - `GET /cohort/logo` serve os bytes do logo da turma do endereço, `Cache-Control: immutable` (a versão vai no link), `nosniff`.
 - Web: a cor vira a paleta (`emerald-950…600`, `teal-500/100`, `brand`), via `<style id="cohort-brand">`. Cor clara demais é escurecida até o branco sobre o tom 600 ter contraste ≥ 4,5:1; no modo escuro o destaque é clareado até ≥ 4,5:1 sobre a superfície.
 - O cabeçalho mostra o nome e a frase da turma; a turma padrão mantém "Medicina · Unifacvest · 2026–2032".

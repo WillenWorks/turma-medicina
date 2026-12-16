@@ -7,7 +7,9 @@
   <meta name="description" content="Agenda de aulas e provas, tarefas, avisos, mural dos grupos de tutoria e materiais da turma de Medicina num só app, organizado pela própria turma. Teste grátis por 30 dias.">
   <link rel="canonical" href="https://memorymed.cloud/">
   <meta name="theme-color" content="#0b3b30">
-  <link rel="icon" type="image/png" sizes="192x192" href="memorymed-192.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="memorymed-selo-claro-64.png" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/png" sizes="64x64" href="memorymed-selo-escuro-64.png" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" sizes="192x192" href="memorymed-selo-claro-192.png">
   <link rel="apple-touch-icon" href="memorymed-apple-touch.png">
 
   <meta property="og:type" content="website">
@@ -70,7 +72,7 @@
     header.top { position: sticky; top: 0; z-index: 5; background: rgb(251 248 239 / .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
     header.top .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 1.15rem; color: var(--emerald-900); text-decoration: none; letter-spacing: -.01em; }
-    .brand img { width: 34px; height: 34px; border-radius: 9px; }
+    .brand img { width: 38px; height: 38px; display: block; }
     nav.links { display: flex; gap: 22px; margin-left: auto; }
     nav.links a { color: var(--muted); text-decoration: none; font-size: .95rem; }
     nav.links a:hover { color: var(--emerald-900); }
@@ -278,7 +280,7 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/"><img src="memorymed-192.png" alt="" width="34" height="34">MemoryMed</a>
+    <a class="brand" href="/"><picture><source srcset="memorymed-selo-escuro-192.png" media="(prefers-color-scheme: dark)"><img src="memorymed-selo-claro-192.png" alt="" width="34" height="34"></picture>MemoryMed</a>
     <nav class="links" aria-label="Seções">
       <a href="#recursos">Recursos</a>
       <a href="#como-funciona">Como funciona</a>
