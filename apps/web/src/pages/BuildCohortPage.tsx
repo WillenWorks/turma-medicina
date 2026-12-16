@@ -506,7 +506,7 @@ function BrandingSection() {
           <Brasao size={56} />
         </div>
         <div className="space-y-2">
-          <p className="text-sm text-ink-muted">Brasão: imagem PNG, JPG ou WebP (é reduzida para 320 px). Sem imagem, aparecem as iniciais.</p>
+          <p className="text-sm text-ink-muted">Brasão: imagem PNG, JPG ou WebP (é reduzida para 320 px). Sem imagem, aparece o selo do MemoryMed (claro ou escuro, conforme o modo do site).</p>
           <div className="flex flex-wrap gap-2">
             <label className="btn-ghost cursor-pointer">
               <Upload size={18} aria-hidden /> Enviar imagem

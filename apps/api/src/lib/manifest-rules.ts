@@ -1,8 +1,8 @@
 import type { CohortPolicy } from './cohort-policy'
 
 /**
- * Manifesto do app instalado por turma (spec 0027): nome da turma e ícone MemoryMed (monograma "M" em linha de
- * batimento). A turma padrão mantém o nome e o brasão originais.
+ * Manifesto do app instalado por turma (spec 0027): nome da turma e ícone MemoryMed (selo escuro: asas em M, bastão de
+ * Asclépio e livro; spec 0032). A turma padrão mantém o nome e o brasão originais.
  */
 export function buildManifest(policy: Pick<CohortPolicy, 'isDefault' | 'displayName' | 'color'> | null) {
   const original = !policy || policy.isDefault

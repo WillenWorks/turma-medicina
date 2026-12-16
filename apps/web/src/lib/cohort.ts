@@ -7,7 +7,7 @@ export interface AuthOptions {
   cohort: CohortInfo | null
 }
 
-/** Marca da turma (spec 0026): brasão padrão (só a turma 1), logo enviado ou iniciais na cor da turma. */
+/** Marca da turma (spec 0026): brasão padrão (só a turma 1), logo enviado ou, sem logo, o selo MemoryMed. */
 export interface CohortInfo {
   name: string
   tagline: string
