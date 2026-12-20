@@ -4,6 +4,7 @@ import { MATERIAL_CATEGORIES, MAX_UPLOAD_BYTES } from './materials'
 import { AGENDA_VIEWS, EMAIL_MODES, EXAM_REMINDERS, NOTIFICATION_CATEGORIES, REVIEW_STEPS, TASK_REMINDERS, TEXT_SIZES, THEMES, TIME_PATTERN } from './preferences'
 import { PASSWORD_MAX_LENGTH } from './password'
 import { ROLES } from './roles'
+import { SEASONAL_BODY_MAX, SEASONAL_THEMES, SEASONAL_TITLE_MAX } from './seasonal'
 import { MAX_PROFESSOR_EMAILS, normalizeWhatsapp, PROFESSOR_TITLES } from './professors'
 
 export const googleLoginRequest = z.object({
@@ -403,3 +404,19 @@ export const setProfessorDisciplinesRequest = z.object({
 
 export type SaveProfessorRequest = z.infer<typeof saveProfessorRequest>
 export type SetProfessorDisciplinesRequest = z.infer<typeof setProfessorDisciplinesRequest>
+
+// ---- Datas especiais (spec 0032) ----
+export const siteSettingsRequest = z.object({
+  seasonalTheme: z.enum(SEASONAL_THEMES),
+})
+
+export const saveSeasonalMessageRequest = z.object({
+  title: z.string().trim().min(1, 'Informe o título').max(SEASONAL_TITLE_MAX),
+  body: z.string().trim().min(1, 'Escreva a mensagem').max(SEASONAL_BODY_MAX),
+  publishAt: z.iso.datetime({ offset: true, message: 'Data e hora inválidas' }),
+  showModal: z.boolean().default(true),
+  sendEmail: z.boolean().default(false),
+})
+
+export type SiteSettingsRequest = z.infer<typeof siteSettingsRequest>
+export type SaveSeasonalMessageRequest = z.infer<typeof saveSeasonalMessageRequest>

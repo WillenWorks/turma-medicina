@@ -17,6 +17,7 @@ import { professorRoutes } from './routes/professors'
 import { socialRoutes } from './routes/social'
 import { notificationRoutes } from './routes/notifications'
 import { wallRoutes } from './routes/wall'
+import { seasonalRoutes } from './routes/seasonal'
 
 const GLOBAL_RATE_LIMIT = { max: 300, timeWindow: '1 minute' }
 
@@ -78,6 +79,7 @@ export async function buildApp(c: Container) {
   socialRoutes(app, c)
   notificationRoutes(app, c)
   wallRoutes(app, c)
+  seasonalRoutes(app, c)
 
   return app
 }

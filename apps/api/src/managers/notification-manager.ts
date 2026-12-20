@@ -173,7 +173,12 @@ export class NotificationManager {
     if (input.groupId && !(await this.catalogRepo.groupExists(input.groupId))) {
       throw new AppError('VALIDATION', 'Turma não encontrada.', [{ field: 'group_id', message: 'não existe' }])
     }
-    const id = await this.repo.insertAnnouncement({ title: input.title, body: input.body, groupId: input.groupId ?? null, sendEmail: input.sendEmail, createdBy: author.id })
+    return this.publishAnnouncement(author.id, input)
+  }
+
+  /** Grava o aviso e entrega ao público. Também usado pelas mensagens programadas (spec 0032). */
+  async publishAnnouncement(authorId: string, input: CreateAnnouncementRequest): Promise<{ id: string }> {
+    const id = await this.repo.insertAnnouncement({ title: input.title, body: input.body, groupId: input.groupId ?? null, sendEmail: input.sendEmail, createdBy: authorId })
     // Quem escreve também recebe: confirma que saiu e guarda o histórico.
     await this.notifyGroup(input.groupId ?? null, null, { kind: 'announcement', title: input.title, body: input.body, link: '/avisos', email: input.sendEmail })
     return { id }
