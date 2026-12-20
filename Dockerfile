@@ -46,7 +46,9 @@ COPY --from=build --chown=root:root /src/apps/api/migrations ./apps/api/migratio
 COPY --from=build --chown=root:root /src/apps/web/dist ./web
 # Em execução só o node é usado: sai o npm/corepack da imagem base (menos superfície e menos CVEs,
 # ex.: o tar embutido no npm reprovado pelo Trivy). Arquivos de Materiais vão num volume em /data/uploads.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+# apk upgrade: correções de segurança do Alpine que saem antes da nova imagem do node (ex.: busybox CVE-2026-124747).
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
  && mkdir -p /data/uploads && chown node:node /data/uploads
 USER node
