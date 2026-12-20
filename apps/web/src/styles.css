@@ -101,3 +101,83 @@ html.dark {
 @utility label {
   @apply mb-1 block text-sm font-semibold text-ink;
 }
+
+/*
+ * Datas especiais (spec 0032): neve do tema de Natal. Só enfeite: não recebe toque, fica abaixo do cabeçalho
+ * (z-10), da barra de baixo e das janelas (<dialog> fica sempre por cima) e some com "reduzir movimento".
+ */
+:root {
+  --snow-color: #d2e4ee;
+  --snow-glow: drop-shadow(0 0 1.5px rgb(30 80 100 / 0.6));
+  --snow-cap: #ffffff;
+  --snow-cap-shade: #d5e6ee;
+}
+html.dark {
+  --snow-color: #f3f8fb;
+  --snow-glow: drop-shadow(0 0 2px rgb(255 255 255 / 0.35));
+  --snow-cap-shade: #b9d2de;
+}
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.snowflake {
+  position: absolute;
+  top: 0;
+  color: var(--snow-color);
+  filter: var(--snow-glow);
+  will-change: transform;
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.snowflake > span {
+  display: block;
+  animation: snow-sway ease-in-out infinite alternate;
+}
+.snow-dot {
+  display: block;
+  border-radius: 9999px;
+  background: currentColor;
+}
+@keyframes snow-fall {
+  from {
+    transform: translate3d(0, -4vh, 0);
+  }
+  to {
+    transform: translate3d(0, 104vh, 0);
+  }
+}
+@keyframes snow-sway {
+  from {
+    transform: translateX(-14px);
+  }
+  to {
+    transform: translateX(14px);
+  }
+}
+/* Celular: metade dos flocos. */
+@media (max-width: 767px) {
+  .snowflake:nth-child(2n) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowfall {
+    display: none;
+  }
+}
+.snow-cap {
+  position: absolute;
+  left: -14%;
+  top: -7%;
+  width: 128%;
+  height: auto;
+  aspect-ratio: 100 / 26;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25));
+}

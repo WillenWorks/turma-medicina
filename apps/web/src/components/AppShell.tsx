@@ -7,6 +7,7 @@ import { useMe } from '../auth/useMe'
 import { Brasao } from './Brasao'
 import { OfflineBanner, UpdatePrompt, useAppBadge } from './AppStatus'
 import { SupportButton, SupportNoticeOnce } from './SupportNotice'
+import { SeasonalMessageOnce, Snowfall, SnowCap, useSeasonalTheme } from './Seasonal'
 
 const NAV = [
   { to: '/', label: 'Hoje', icon: Home, end: true },
@@ -21,6 +22,7 @@ export function AppShell() {
   const subgroup = me?.student?.groups.find((g) => g.kind === 'subturma')?.code
   const unread = useNotificationFeed()
   useAppBadge(unread)
+  const natal = useSeasonalTheme() === 'natal'
   const badge = unread > 99 ? '99+' : String(unread)
   // No desktop há espaço: a barra lateral mostra também as telas que no celular ficam em Mais.
   const sideNav = [
@@ -39,7 +41,9 @@ export function AppShell() {
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col bg-emerald-900 text-ivory md:flex">
         <div className="flex items-center gap-3 border-b border-gold-500/30 px-5 py-5">
-          <Brasao size={44} />
+          <SnowCap on={natal}>
+            <Brasao size={44} />
+          </SnowCap>
           <div>
             <p className="font-display text-xl leading-tight font-bold text-gold-300">Medicina</p>
             <p className="text-xs tracking-wide text-ivory/70">Unifacvest · 2026–2032</p>
@@ -82,7 +86,9 @@ export function AppShell() {
 
       <div className="flex min-h-dvh flex-col">
         <header className="sticky top-0 z-10 flex items-center gap-3 bg-emerald-900 px-4 py-3 text-ivory shadow md:hidden">
-          <Brasao size={32} />
+          <SnowCap on={natal}>
+            <Brasao size={32} />
+          </SnowCap>
           <p className="min-w-0 truncate font-display text-lg font-bold whitespace-nowrap text-gold-300">
             Medicina<span className="hidden min-[400px]:inline"> 2026–2032</span>
           </p>
@@ -99,6 +105,8 @@ export function AppShell() {
         </header>
 
         <SupportNoticeOnce />
+        <SeasonalMessageOnce />
+        {natal && <Snowfall />}
         <OfflineBanner />
         <UpdatePrompt />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-28 md:px-8 md:pt-8 md:pb-10">

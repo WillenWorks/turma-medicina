@@ -245,6 +245,15 @@ export const HELP_TOPICS: HelpTopic[] = [
         a: ['Não, se o silêncio noturno estiver ligado (padrão: 22:00 às 07:00). Notificações desse horário saem quando ele termina.'],
         keywords: 'silencio noite madrugada horario',
       },
+      {
+        id: 'mensagens-datas',
+        q: 'Apareceu uma mensagem de Natal (ou Ano Novo). O que é?',
+        a: [
+          'Em datas especiais o administrador pode programar uma mensagem para a turma toda. No horário marcado ela entra em Avisos (e no sino), vai como notificação para quem ativou no celular e abre uma vez como janela.',
+          'Depois de fechar a janela ela não abre de novo naquele aparelho (o site guarda só um cookie "já vi", sem dado pessoal). A mensagem continua em Avisos.',
+        ],
+        keywords: 'natal ano novo mensagem janela datas especiais',
+      },
     ],
   },
   {
@@ -361,7 +370,10 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         id: 'aparencia',
         q: 'Posso mudar o tema e o tamanho do texto?',
-        a: ['Sim, em Configurações: modo claro, escuro ou automático (segue o celular) e tamanho do texto.'],
+        a: [
+          'Sim, em Configurações: modo claro, escuro ou automático (segue o celular) e tamanho do texto.',
+          'Em datas especiais o site pode ganhar um enfeite (por exemplo, neve no Natal), ligado pelo administrador. Ele não atrapalha os toques e some se o celular estiver com "reduzir movimento" ligado.',
+        ],
         keywords: 'tema escuro claro fonte texto tamanho',
       },
       {

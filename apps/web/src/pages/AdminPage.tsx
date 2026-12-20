@@ -9,12 +9,14 @@ import { RoleBadge } from '../components/RoleBadge'
 import { EmptyState, ErrorState, Skeleton } from '../components/States'
 import { api, ApiError } from '../lib/api'
 import { titleCase } from '../lib/format'
+import { SeasonalTab } from './AdminSeasonalTab'
 
 const TABS = [
   { id: 'pedidos', label: 'Pedidos de acesso' },
   { id: 'usuarios', label: 'Usuários' },
   { id: 'alunos', label: 'Alunos' },
   { id: 'arquivos', label: 'Arquivos' },
+  { id: 'datas', label: 'Datas especiais' },
 ] as const
 
 export function AdminPage() {
@@ -44,6 +46,7 @@ export function AdminPage() {
       {tab === 'usuarios' && <UsersTab myId={me?.user.id ?? ''} />}
       {tab === 'alunos' && <RosterTab />}
       {tab === 'arquivos' && <StorageTab />}
+      {tab === 'datas' && <SeasonalTab />}
     </div>
   )
 }
