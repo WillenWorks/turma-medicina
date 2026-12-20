@@ -386,3 +386,25 @@ export const termsAcceptances = pgTable('terms_acceptances', {
   userId: uuid('user_id').notNull(),
   version: text('version').notNull(),
 })
+
+// ---- Datas especiais (spec 0032) ----
+/** Configurações do site inteiro (chave única entre as não apagadas), editadas pelo admin. */
+export const siteSettings = pgTable('site_settings', {
+  ...base,
+  key: text('key').notNull(),
+  value: jsonb('value').$type<unknown>().notNull(),
+  updatedBy: uuid('updated_by'),
+})
+
+/** Mensagem programada: vira aviso para a turma toda em `publishAt` e aparece uma vez como janela. */
+export const seasonalMessages = pgTable('seasonal_messages', {
+  ...base,
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  publishAt: tz('publish_at').notNull(),
+  showModal: boolean('show_modal').notNull().default(true),
+  sendEmail: boolean('send_email').notNull().default(false),
+  publishedAt: tz('published_at'),
+  announcementId: uuid('announcement_id'),
+  createdBy: uuid('created_by').notNull(),
+})

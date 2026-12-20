@@ -55,6 +55,8 @@ import { DefaultDivisionRepository } from './repositories/division-repository'
 import { DefaultWallRepository } from './repositories/wall-repository'
 import { WallManager } from './managers/wall-manager'
 import { ProfessorManager } from './managers/professor-manager'
+import { SeasonalManager } from './managers/seasonal-manager'
+import { DefaultSeasonalRepository } from './repositories/seasonal-repository'
 import { DefaultProfessorRepository } from './repositories/professor-repository'
 
 export function createContainer(config: AppConfig) {
@@ -151,6 +153,7 @@ export function createContainer(config: AppConfig) {
     eventManager: new EventManager(eventRepo, catalogRepo, notificationManager, historyManager),
     notificationManager,
     pushManager,
+    seasonalManager: new SeasonalManager(new DefaultSeasonalRepository(db), notificationManager, pushManager),
     wallManager: new WallManager(new DefaultWallRepository(db), new DefaultDivisionRepository(db), catalogRepo, notificationManager, realtime, fileStorage),
     digestManager: new DigestManager(notificationRepo, users, agendaManager, taskManager, mailer, pushManager, config.WEB_ORIGIN),
     preferencesManager: new PreferencesManager(users),
