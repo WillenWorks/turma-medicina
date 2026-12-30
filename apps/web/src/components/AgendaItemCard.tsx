@@ -1,9 +1,10 @@
 import { Ban, BookOpen, CalendarClock, ChevronRight, GraduationCap, Leaf, MapPin, User } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { EVENT_TYPE_LABELS, SLOT_KIND_LABELS, type AgendaItem, type EventType, type SlotKind } from '@turma/shared'
+import { EVENT_TYPE_LABELS, SLOT_KIND_LABELS, wearItemsText, type AgendaItem, type EventType, type SlotKind } from '@turma/shared'
 import { formatTime } from '../lib/dates'
 import { EventDetailDialog } from './EventDetailDialog'
+import { WearItemsBadge } from './WearItems'
 
 const DEFAULT_COLOR = '#1F8A74'
 
@@ -30,9 +31,10 @@ export function AgendaItemCard({ item, compact = false, fill = false }: { item: 
 
   const [open, setOpen] = useState(false)
   const cancelled = item.status === 'cancelada'
+  const wear = wearItemsText(item.wearItems)
   const card = (
     <article
-      className={`card relative overflow-hidden pl-4 ${fill ? 'h-full' : ''} ${isExam ? 'ring-2 ring-gold-500' : ''} ${cancelled ? 'opacity-70' : ''} ${compact ? 'py-2 pr-2' : 'py-3 pr-28'} ${!compact && item.slotId ? 'min-h-[4.5rem]' : ''}`}
+      className={`card relative overflow-hidden pl-4 ${fill ? 'h-full' : ''} ${isExam ? 'ring-2 ring-gold-500' : ''} ${cancelled ? 'opacity-70' : ''} ${compact ? (fill ? 'py-1 pr-2' : 'py-2 pr-2') : 'py-3 pr-28'} ${!compact && item.slotId ? 'min-h-[4.5rem]' : ''}`}
       aria-label={`${label}: ${item.title}, ${time}`}
     >
       <span className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: color }} aria-hidden />
@@ -58,6 +60,7 @@ export function AgendaItemCard({ item, compact = false, fill = false }: { item: 
             <Ban size={10} aria-hidden /> cancelada
           </span>
         )}
+        {!cancelled && <WearItemsBadge items={item.wearItems} small={compact} />}
         {!compact && (
           <time className="absolute top-3 right-3 text-sm font-semibold tabular-nums text-brand" dateTime={item.startsAt}>
             {time}
@@ -93,7 +96,7 @@ export function AgendaItemCard({ item, compact = false, fill = false }: { item: 
           type="button"
           onClick={() => setOpen(true)}
           className={`block w-full rounded-[var(--radius-card)] text-left transition-transform hover:-translate-y-0.5 ${fill ? 'h-full' : ''}`}
-          aria-label={`Abrir: ${item.title}, ${time}`}
+          aria-label={`Abrir: ${item.title}, ${time}${wear ? `, vestir ou levar: ${wear}` : ''}`}
         >
           {card}
         </button>
@@ -106,7 +109,7 @@ export function AgendaItemCard({ item, compact = false, fill = false }: { item: 
     <Link
       to={`/aula?slot=${item.slotId}&data=${item.sessionDate}`}
       className={`block rounded-[var(--radius-card)] transition-transform hover:-translate-y-0.5 ${fill ? 'h-full' : ''}`}
-      aria-label={`Abrir aula: ${item.title}, ${time}${cancelled ? ', cancelada' : ''}`}
+      aria-label={`Abrir aula: ${item.title}, ${time}${cancelled ? ', cancelada' : wear ? `, vestir ou levar: ${wear}` : ''}`}
     >
       {card}
     </Link>

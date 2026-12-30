@@ -5,12 +5,13 @@ import {
   isoWeekday,
   localToUtc,
   SLOT_KIND_LABELS,
+  wearItemsOverride,
   type SessionDetailResponse,
   type SessionStatus,
   type SlotKind,
   type StudentOption,
 } from '@turma/shared'
-import type { CreateWorkGroupRequest, UpdateSessionRequest } from '@turma/shared/schemas'
+import type { CreateWorkGroupRequest, SessionWearItemsRequest, UpdateSessionRequest } from '@turma/shared/schemas'
 import { AppError } from '../lib/errors'
 import { formatWhen, type NotificationManager } from './notification-manager'
 import type { SessionEvents } from '../lib/realtime'
@@ -131,6 +132,8 @@ export class SessionManager {
       professorName: ctx.slot.professorName,
       roomName: ctx.roomName,
       notes: ctx.session?.notes ?? ctx.slot.notes,
+      wearItems: ctx.session?.wearItems ?? ctx.slot.wearItems,
+      wearItemsOverridden: Boolean(ctx.session?.wearItems),
       audience: ctx.audience,
       audienceOverridden: Boolean(ctx.session?.audienceGroupId),
       maxGroupSize: ctx.maxSize,
@@ -175,6 +178,19 @@ export class SessionManager {
     } else if (input.startTime !== undefined || input.endTime !== undefined || input.roomName !== undefined || input.audienceGroupId !== undefined) {
       await this.notifier?.notifyGroup(audience, user.id, { kind: 'session_changed', title: `Aula alterada: ${label.title}`, body: `${label.when} — confira horário, sala e turma.`, link: label.link })
     }
+    return { sessionId }
+  }
+
+  /** Roupa branca, touca e máscara (spec 0033). Vale também para aula passada e não gera aviso. */
+  async setWearItems(user: UserRow, input: SessionWearItemsRequest) {
+    const slot = await this.requireOccurrence(input.slotId, input.date)
+    const sessionId = await this.scheduleRepo.ensureSession(input.slotId, input.date)
+    if (input.scope === 'slot') {
+      await this.scheduleRepo.setSlotWearItems(input.slotId, input.wearItems, input.date)
+    } else {
+      await this.scheduleRepo.updateSession(sessionId, { wearItems: wearItemsOverride(input.wearItems, slot.wearItems), updatedBy: user.id })
+    }
+    this.events.notify(sessionId)
     return { sessionId }
   }
 

@@ -1,3 +1,5 @@
+import { sameWearItems, type WearItem } from '@turma/shared'
+
 /** O que interessa comparar numa edição de evento ou tarefa (tarefa não tem tipo nem "dia todo"). */
 export interface ChangeSnapshot {
   type?: string
@@ -10,9 +12,11 @@ export interface ChangeSnapshot {
   allDay?: boolean
   disciplineId: string | null
   groupId: string | null
+  /** Só eventos (spec 0033). */
+  wearItems?: WearItem[] | null
 }
 
-export type ChangeField = 'data' | 'fim' | 'titulo' | 'tipo' | 'detalhes' | 'disciplina' | 'turma'
+export type ChangeField = 'data' | 'fim' | 'titulo' | 'tipo' | 'detalhes' | 'disciplina' | 'turma' | 'roupa'
 
 const FIELD_LABELS: Record<Exclude<ChangeField, 'data'>, string> = {
   fim: 'horário de término',
@@ -21,6 +25,7 @@ const FIELD_LABELS: Record<Exclude<ChangeField, 'data'>, string> = {
   detalhes: 'detalhes',
   disciplina: 'disciplina',
   turma: 'turma',
+  roupa: 'roupa e itens para levar',
 }
 
 export function changedFields(before: ChangeSnapshot, after: ChangeSnapshot): ChangeField[] {
@@ -32,6 +37,7 @@ export function changedFields(before: ChangeSnapshot, after: ChangeSnapshot): Ch
   if ((before.description || null) !== (after.description || null)) out.push('detalhes')
   if (before.disciplineId !== after.disciplineId) out.push('disciplina')
   if (before.groupId !== after.groupId) out.push('turma')
+  if (!sameWearItems(before.wearItems ?? null, after.wearItems ?? null)) out.push('roupa')
   return out
 }
 

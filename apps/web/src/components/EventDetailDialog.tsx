@@ -1,6 +1,6 @@
 import { Clock, Copy, MapPin, Pencil, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
-import { canPublish, EVENT_TYPE_LABELS, type AgendaItem, type EventType } from '@turma/shared'
+import { canPublish, EVENT_TYPE_LABELS, wearItemsText, type AgendaItem, type EventType } from '@turma/shared'
 import { useMe } from '../auth/useMe'
 import { useUndoableDelete } from '../lib/useUndoableDelete'
 import { formatDayLong, formatTime, localDateOf } from '../lib/dates'
@@ -9,6 +9,7 @@ import { CommentThread } from './CommentThread'
 import { WhatsAppButton } from './WhatsAppButton'
 import { Dialog, FormError } from './Dialog'
 import { EventFormDialog } from './EventFormDialog'
+import { WearItemsBadge } from './WearItems'
 
 export function EventDetailDialog({ item, onClose }: { item: AgendaItem; onClose: () => void }) {
   const { data: me } = useMe()
@@ -60,6 +61,11 @@ export function EventDetailDialog({ item, onClose }: { item: AgendaItem; onClose
           </li>
         )}
       </ul>
+      {wearItemsText(item.wearItems) && (
+        <p className="mt-2">
+          <WearItemsBadge items={item.wearItems} />
+        </p>
+      )}
       {item.description && <p className="mt-3 whitespace-pre-line">{item.description}</p>}
       {!personal && (
         <div className="mt-3">

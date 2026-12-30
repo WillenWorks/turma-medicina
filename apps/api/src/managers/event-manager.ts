@@ -58,7 +58,8 @@ export class EventManager {
     this.checkPersonalType(user, personal, input.type)
     await this.checkReferences(input)
 
-    const after = this.values(input, personal)
+    const values = this.values(input, personal)
+    const after = { ...values, wearItems: values.wearItems === undefined ? before.wearItems : values.wearItems }
     await this.eventRepo.update(id, after)
     if (this.history) {
       await this.history.recordUpdate(user, 'event', id, await this.history.describeEvent(before), await this.history.describeEvent(after))
@@ -144,11 +145,13 @@ export class EventManager {
       disciplineId: input.disciplineId ?? null,
       groupId: personal ? null : (input.groupId ?? null),
       roomId: input.roomId ?? null,
+      // undefined = não mexe (site antigo em cache não manda o campo).
+      wearItems: input.wearItems,
     }
   }
 }
 
-function snapshot(e: Pick<EventRow, 'type' | 'title' | 'description' | 'startsAt' | 'endsAt' | 'allDay' | 'disciplineId' | 'groupId'>) {
+function snapshot(e: Pick<EventRow, 'type' | 'title' | 'description' | 'startsAt' | 'endsAt' | 'allDay' | 'disciplineId' | 'groupId' | 'wearItems'>) {
   return {
     type: e.type,
     title: e.title,
@@ -158,5 +161,6 @@ function snapshot(e: Pick<EventRow, 'type' | 'title' | 'description' | 'startsAt
     allDay: e.allDay,
     disciplineId: e.disciplineId,
     groupId: e.groupId,
+    wearItems: e.wearItems,
   }
 }

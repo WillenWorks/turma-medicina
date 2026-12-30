@@ -1,4 +1,4 @@
-import type { SessionStatus } from '@turma/shared'
+import type { SessionStatus, WearItem } from '@turma/shared'
 
 /** Exceção registrada para uma ocorrência (aula X na data D). Campos null = vale a grade. */
 export interface SlotOverride {
@@ -9,6 +9,7 @@ export interface SlotOverride {
   audienceGroupCode: string | null
   roomName: string | null
   notes: string | null
+  wearItems: WearItem[] | null
 }
 
 export const occurrenceKey = (slotId: string, date: string) => `${slotId}:${date}`

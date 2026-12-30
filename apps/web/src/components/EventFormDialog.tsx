@@ -14,11 +14,13 @@ import {
   type GroupResponse,
   type Role,
   type Visibility,
+  type WearItem,
 } from '@turma/shared'
 import { api, ApiError } from '../lib/api'
 import { formatTime, localDateOf } from '../lib/dates'
 import { Dialog } from './Dialog'
 import { NotifyOptions, useNotifyChoice } from './NotifyOptions'
+import { WearItemsFieldset } from './WearItems'
 
 interface Props {
   onClose: () => void
@@ -52,6 +54,8 @@ export function EventFormDialog({ onClose, role, defaultDate, event, template, o
   const [date, setDate] = useState(original.date)
   const [start, setStart] = useState(original.start)
   const [allDay, setAllDay] = useState(original.allDay)
+
+  const [wearItems, setWearItems] = useState<WearItem[]>(source?.wearItems ?? [])
 
   const dateChanged = date !== original.date || allDay !== original.allDay || (!allDay && start !== original.start)
   const choice = useNotifyChoice(!editing || dateChanged, emailByDefault(type))
@@ -89,6 +93,7 @@ export function EventFormDialog({ onClose, role, defaultDate, event, template, o
       allDay,
       disciplineId: f.get('disciplineId') || null,
       groupId: forTurma ? f.get('groupId') || null : null,
+      wearItems: forTurma && wearItems.length ? wearItems : null,
       ...(editing ? {} : { visibility }),
       notify: forTurma && choice.notify,
       sendEmail: forTurma && choice.email,
@@ -183,6 +188,7 @@ export function EventFormDialog({ onClose, role, defaultDate, event, template, o
               </select>
             </div>
           )}
+          {visibility === 'turma' && <WearItemsFieldset value={wearItems} onChange={setWearItems} />}
           <div>
             <label className="label" htmlFor="ev-desc">Detalhes</label>
             <textarea id="ev-desc" name="description" rows={3} maxLength={5000} defaultValue={source?.description ?? ''} className="field py-2" placeholder="Conteúdo, capítulos, links…" />

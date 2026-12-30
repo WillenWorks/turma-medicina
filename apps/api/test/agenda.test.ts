@@ -18,6 +18,7 @@ const slot: SlotRow = {
   groupCode: null,
   roomName: null,
   professorName: 'Susan',
+  wearItems: null,
 }
 
 describe('expandSlots', () => {
