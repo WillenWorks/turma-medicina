@@ -1,11 +1,12 @@
 import { and, asc, eq, gte, isNull, or, sql } from 'drizzle-orm'
+import type { WearItem } from '@turma/shared'
 import type { Db } from '../db/client'
 import { classGroups, classSessions, disciplines, professors, rooms, scheduleSlots } from '../db/schema'
 import { slotColumns } from './agenda-repository'
 
 export type NewSlot = typeof scheduleSlots.$inferInsert
 export type SessionPatch = Partial<
-  Pick<typeof classSessions.$inferInsert, 'status' | 'startTime' | 'endTime' | 'audienceGroupId' | 'roomId' | 'notes' | 'maxGroupSize' | 'updatedBy'>
+  Pick<typeof classSessions.$inferInsert, 'status' | 'startTime' | 'endTime' | 'audienceGroupId' | 'roomId' | 'notes' | 'maxGroupSize' | 'wearItems' | 'updatedBy'>
 >
 
 export class DefaultScheduleRepository {
@@ -50,6 +51,19 @@ export class DefaultScheduleRepository {
         throw new Error('insert schedule_slots não retornou linha')
       }
       return row.id
+    })
+  }
+
+  /** Muda a própria linha (vale para as aulas passadas e futuras dela); `resetDate` desfaz o ajuste desse dia. */
+  async setSlotWearItems(id: string, wearItems: WearItem[], resetDate?: string): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.update(scheduleSlots).set({ wearItems }).where(eq(scheduleSlots.id, id))
+      if (resetDate) {
+        await tx
+          .update(classSessions)
+          .set({ wearItems: null })
+          .where(and(eq(classSessions.slotId, id), eq(classSessions.sessionDate, resetDate), isNull(classSessions.deletedAt)))
+      }
     })
   }
 

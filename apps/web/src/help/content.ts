@@ -110,6 +110,16 @@ export const HELP_TOPICS: HelpTopic[] = [
         keywords: 'cancelada mudanca sala horario',
       },
       {
+        id: 'roupa-touca-mascara',
+        q: 'Como sei se preciso ir de roupa branca ou levar touca e máscara?',
+        a: [
+          'Quando a liderança informa, aparece uma etiqueta na aula, em Hoje e na Agenda (por exemplo, "Roupa branca, touca e máscara"). Vale para aquele dia: a mesma disciplina pode pedir no laboratório e não pedir na aula teórica.',
+          'Sem etiqueta, abra a aula: se estiver escrito que não precisa, é isso mesmo; se não houver nada escrito, ainda não foi informado e vale perguntar à liderança.',
+          'Para a liderança: em Mais → Grade semanal, a camiseta de cada aula marca o que vale toda semana; abrindo a aula na Agenda, "Roupa e touca" ajusta só aquele dia ou todas as semanas, inclusive de aulas que já passaram. A turma não recebe aviso dessas mudanças.',
+        ],
+        keywords: 'roupa branca touca mascara jaleco laboratorio anatomia levar vestir',
+      },
+      {
         id: 'grupos-aula',
         q: 'Como funcionam os grupos de trabalho da aula?',
         a: [

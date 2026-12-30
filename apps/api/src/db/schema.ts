@@ -1,6 +1,7 @@
 // Espelha migrations/*.sql — a migração SQL é a fonte de verdade.
 import { bigint, boolean, date, integer, jsonb, pgTable, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
+import type { WearItem } from '@turma/shared'
 
 const tz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 
@@ -134,6 +135,7 @@ export const scheduleSlots = pgTable('schedule_slots', {
   validUntil: date('valid_until'),
   notes: text('notes'),
   source: text('source'),
+  wearItems: text('wear_items').array().$type<WearItem[]>(),
 })
 
 export const events = pgTable('events', {
@@ -147,6 +149,7 @@ export const events = pgTable('events', {
   disciplineId: uuid('discipline_id'),
   groupId: uuid('group_id'),
   roomId: uuid('room_id'),
+  wearItems: text('wear_items').array().$type<WearItem[]>(),
   visibility: text('visibility').notNull().default('turma'),
   ownerUserId: uuid('owner_user_id'),
   createdBy: uuid('created_by').notNull(),
@@ -193,6 +196,7 @@ export const classSessions = pgTable('class_sessions', {
   roomId: uuid('room_id'),
   notes: text('notes'),
   maxGroupSize: integer('max_group_size'),
+  wearItems: text('wear_items').array().$type<WearItem[]>(),
   updatedBy: uuid('updated_by'),
 })
 

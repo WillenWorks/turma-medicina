@@ -1,5 +1,5 @@
 import type { CreateSlotRequest, UpdateSlotRequest } from '@turma/shared/schemas'
-import type { ScheduleSlotResponse, SlotKind } from '@turma/shared'
+import type { ScheduleSlotResponse, SlotKind, WearItem } from '@turma/shared'
 import { todayLocal } from '../lib/today'
 import { AppError } from '../lib/errors'
 import { planSlotChange } from '../lib/schedule-rules'
@@ -30,7 +30,7 @@ export class ScheduleManager {
   async createSlot(input: CreateSlotRequest) {
     const term = await this.requireTerm()
     const values = await this.slotValues(input)
-    const id = await this.scheduleRepo.insert({ ...values, termId: term.id, validFrom: input.validFrom, source: MANUAL_SOURCE })
+    const id = await this.scheduleRepo.insert({ ...values, wearItems: input.wearItems ?? null, termId: term.id, validFrom: input.validFrom, source: MANUAL_SOURCE })
     return { id }
   }
 
@@ -48,9 +48,19 @@ export class ScheduleManager {
       termId: slot.termId,
       validFrom: input.effectiveFrom,
       validUntil: slot.validUntil,
+      wearItems: slot.wearItems,
       source: MANUAL_SOURCE,
     })
     return { id: newId }
+  }
+
+  /** Roupa branca, touca e máscara (spec 0033): não divide a linha e aceita linha já encerrada. Sem aviso à turma. */
+  async setWearItems(id: string, wearItems: WearItem[]) {
+    if (!(await this.scheduleRepo.raw(id))) {
+      throw new AppError('NOT_FOUND', 'Aula da grade não encontrada.')
+    }
+    await this.scheduleRepo.setSlotWearItems(id, wearItems)
+    return { id }
   }
 
   async removeSlot(id: string, effectiveFrom: string) {

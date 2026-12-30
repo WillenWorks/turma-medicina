@@ -5,6 +5,7 @@ import { AGENDA_VIEWS, EMAIL_MODES, EXAM_REMINDERS, NOTIFICATION_CATEGORIES, REV
 import { PASSWORD_MAX_LENGTH } from './password'
 import { ROLES } from './roles'
 import { SEASONAL_BODY_MAX, SEASONAL_THEMES, SEASONAL_TITLE_MAX } from './seasonal'
+import { normalizeWearItems, WEAR_ITEMS } from './wear-items'
 import { MAX_PROFESSOR_EMAILS, normalizeWhatsapp, PROFESSOR_TITLES } from './professors'
 
 export const googleLoginRequest = z.object({
@@ -34,6 +35,8 @@ const notifyOptions = {
   sendEmail: z.boolean().optional(),
 }
 
+const wearItems = z.array(z.enum(WEAR_ITEMS)).transform(normalizeWearItems)
+
 const eventFields = z.object({
   type: z.enum(EVENT_TYPES),
   title: z.string().trim().min(1, 'Informe o título').max(200, 'Título muito longo'),
@@ -44,6 +47,8 @@ const eventFields = z.object({
   disciplineId: z.uuid().nullish(),
   groupId: z.uuid().nullish(),
   roomId: z.uuid().nullish(),
+  /** Omitido = não mexe. */
+  wearItems: wearItems.nullish(),
   ...notifyOptions,
 })
 
@@ -119,7 +124,7 @@ const slotFields = {
 }
 
 export const createSlotRequest = z
-  .object({ ...slotFields, validFrom: localDate })
+  .object({ ...slotFields, validFrom: localDate, wearItems: wearItems.nullish() })
   .refine((s) => s.endTime > s.startTime, { message: 'O fim deve ser depois do início', path: ['endTime'] })
 
 export const updateSlotRequest = z
@@ -128,6 +133,12 @@ export const updateSlotRequest = z
 
 export const removeSlotRequest = z.object({ effectiveFrom: localDate })
 
+export const slotWearItemsRequest = z.object({ wearItems })
+
+/** `session` = só este dia; `slot` = todas as semanas desta linha da grade, inclusive as passadas. */
+export const sessionWearItemsRequest = sessionKey.extend({ wearItems, scope: z.enum(['session', 'slot']) })
+
+export type SessionWearItemsRequest = z.infer<typeof sessionWearItemsRequest>
 export type SessionKey = z.infer<typeof sessionKey>
 export type UpdateSessionRequest = z.infer<typeof updateSessionRequest>
 export type CreateWorkGroupRequest = z.infer<typeof createWorkGroupRequest>
