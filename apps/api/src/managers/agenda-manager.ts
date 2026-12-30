@@ -1,4 +1,4 @@
-import type { AgendaItem, EventType, SlotKind, Visibility } from '@turma/shared'
+import type { AgendaItem, EventType, SlotKind, Visibility, WearItem } from '@turma/shared'
 import { addDays, isoWeekday, localDateInZone, localToUtc, SLOT_KIND_LABELS } from '@turma/shared'
 import { AppError } from '../lib/errors'
 import { effectiveScope, type ScopeChoice } from '../lib/scope-rules'
@@ -24,6 +24,7 @@ export interface SlotRow {
   groupCode: string | null
   roomName: string | null
   professorName: string | null
+  wearItems: WearItem[] | null
 }
 
 export type ExpandedItem = AgendaItem & { groupId: string | null }
@@ -84,6 +85,7 @@ export function expandSlots(
         slotId: s.id,
         sessionDate: day,
         status: o?.status ?? 'normal',
+        wearItems: o?.wearItems ?? s.wearItems,
       })
     }
   }
@@ -141,6 +143,7 @@ export class AgendaManager {
       slotId: null,
       sessionDate: null,
       status: 'normal',
+      wearItems: e.wearItems,
     }))
 
     return [...slotItems, ...eventItems].sort((a, b) => a.startsAt.localeCompare(b.startsAt))

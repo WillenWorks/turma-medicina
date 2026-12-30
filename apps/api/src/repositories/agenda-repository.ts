@@ -24,6 +24,7 @@ export const slotColumns = {
   roomName: rooms.name,
   professorId: scheduleSlots.professorId,
   professorName: professors.name,
+  wearItems: scheduleSlots.wearItems,
 }
 
 export class DefaultAgendaRepository {
@@ -73,6 +74,7 @@ export class DefaultAgendaRepository {
         audienceGroupCode: classGroups.code,
         roomName: rooms.name,
         notes: classSessions.notes,
+        wearItems: classSessions.wearItems,
       })
       .from(classSessions)
       .leftJoin(classGroups, eq(classGroups.id, classSessions.audienceGroupId))
@@ -102,6 +104,7 @@ export class DefaultAgendaRepository {
         groupId: events.groupId,
         groupCode: classGroups.code,
         roomName: rooms.name,
+        wearItems: events.wearItems,
       })
       .from(events)
       .leftJoin(disciplines, eq(disciplines.id, events.disciplineId))

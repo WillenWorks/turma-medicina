@@ -2,6 +2,7 @@ import type { EventType, GroupKind, SessionStatus, SlotKind, Visibility } from '
 import type { MaterialCategory } from './materials'
 import type { Preferences } from './preferences'
 import type { Role } from './roles'
+import type { WearItem } from './wear-items'
 import type { ProfessorTitle } from './professors'
 
 /** `needs_password` (spec 0017) vem antes de tudo: sem senha criada, nada além de criá-la. */
@@ -65,6 +66,8 @@ export interface AgendaItem {
   slotId: string | null
   sessionDate: string | null
   status: SessionStatus
+  /** null = não informado; [] = não precisa de nada. */
+  wearItems: WearItem[] | null
 }
 
 export interface StudentOption {
@@ -98,6 +101,9 @@ export interface SessionDetailResponse {
   professorName: string | null
   roomName: string | null
   notes: string | null
+  /** O que vale neste dia (grade ou ajuste do dia). */
+  wearItems: WearItem[] | null
+  wearItemsOverridden: boolean
   /** Público efetivo (grade ou exceção). */
   audience: { id: string; code: string; name: string }
   audienceOverridden: boolean
@@ -129,6 +135,7 @@ export interface ScheduleSlotResponse {
   professorId: string | null
   professorName: string | null
   roomName: string | null
+  wearItems: WearItem[] | null
 }
 
 export interface ProfessorResponse {

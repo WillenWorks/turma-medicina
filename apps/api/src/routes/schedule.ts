@@ -8,6 +8,8 @@ import {
   removeSlotRequest,
   removeWorkGroupMemberRequest,
   sessionKey,
+  sessionWearItemsRequest,
+  slotWearItemsRequest,
   updateSessionRequest,
   updateSlotRequest,
 } from '@turma/shared/schemas'
@@ -36,6 +38,12 @@ export function scheduleRoutes(app: FastifyInstance, c: Container) {
     return c.scheduleManager.updateSlot(id, parse(updateSlotRequest, request.body))
   })
 
+  app.post('/schedule/slots/wear-items', async (request) => {
+    requirePublisher(request)
+    const { id } = parse(idQuery, request.query)
+    return c.scheduleManager.setWearItems(id, parse(slotWearItemsRequest, request.body).wearItems)
+  })
+
   app.post('/schedule/slots/delete', async (request) => {
     requirePublisher(request)
     const { id } = parse(idQuery, request.query)
@@ -52,6 +60,11 @@ export function scheduleRoutes(app: FastifyInstance, c: Container) {
   app.post('/sessions/update', async (request) => {
     const user = requirePublisher(request)
     return c.sessionManager.updateSession(user, parse(updateSessionRequest, request.body))
+  })
+
+  app.post('/sessions/wear-items', async (request) => {
+    const user = requirePublisher(request)
+    return c.sessionManager.setWearItems(user, parse(sessionWearItemsRequest, request.body))
   })
 
   /** Server-Sent Events: avisa a tela da aula quando grupos ou exceções mudam. */

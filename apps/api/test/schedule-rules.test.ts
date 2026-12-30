@@ -29,6 +29,7 @@ const slot: SlotRow = {
   groupCode: 'A',
   roomName: null,
   professorName: 'Alexandre',
+  wearItems: null,
 }
 const FROM = new Date('2026-12-07T03:00:00Z')
 const TO = new Date('2026-12-08T03:00:00Z')
@@ -44,7 +45,7 @@ describe('expandSlots com exceções da aula', () => {
     const overrides = new Map([
       [
         's1:2026-12-07',
-        { status: 'cancelada' as const, startTime: '15:00:00', endTime: '16:30:00', audienceGroupId: 'gP1', audienceGroupCode: 'P1', roomName: 'Lab 2', notes: 'Juntas' },
+        { status: 'cancelada' as const, startTime: '15:00:00', endTime: '16:30:00', audienceGroupId: 'gP1', audienceGroupCode: 'P1', roomName: 'Lab 2', notes: 'Juntas', wearItems: null },
       ],
     ])
     const [item] = expandSlots([slot], FROM, TO, TZ, overrides)

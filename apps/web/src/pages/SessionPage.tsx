@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Ban, Clock, History, LogOut, MapPin, MessagesSquare, Pencil, User, UserPlus, Users, X } from 'lucide-react'
+import { ArrowLeft, Ban, Clock, History, LogOut, MapPin, MessagesSquare, Pencil, Shirt, User, UserPlus, Users, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { SLOT_KIND_LABELS, type GroupResponse, type SessionDetailResponse, type WorkGroupResponse } from '@turma/shared'
+import { SLOT_KIND_LABELS, wearItemsText, type GroupResponse, type SessionDetailResponse, type WorkGroupResponse } from '@turma/shared'
 import { Dialog, FormError } from '../components/Dialog'
 import { CommentThread } from '../components/CommentThread'
 import { ProfessorContactById } from '../components/ProfessorContact'
 import { SessionNotes } from '../components/SessionNotes'
 import { EmptyState, ErrorState, Skeleton } from '../components/States'
 import { StudentPicker } from '../components/StudentPicker'
+import { WearItemsBadge, WearItemsDialog } from '../components/WearItems'
 import { api } from '../lib/api'
 import { formatDayLong } from '../lib/dates'
 import { firstAndLast, titleCase } from '../lib/format'
@@ -31,6 +32,7 @@ export function SessionPage() {
 
   const [picker, setPicker] = useState<{ groupId: string | null } | null>(null)
   const [editing, setEditing] = useState(false)
+  const [wearing, setWearing] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
 
   if (!slotId || !date) return <ErrorState error={new Error('Aula não informada.')} />
@@ -77,11 +79,29 @@ export function SessionPage() {
             {s.audienceOverridden && ' · alterado'}
           </span>
           {s.canManageSession && (
-            <button type="button" onClick={() => setEditing(true)} className="btn-ghost ml-auto border border-line text-sm">
-              <Pencil size={16} aria-hidden /> Editar esta aula
-            </button>
+            <div className="ml-auto flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => setWearing(true)} className="btn-ghost border border-line text-sm">
+                <Shirt size={16} aria-hidden /> Roupa e touca
+              </button>
+              <button type="button" onClick={() => setEditing(true)} className="btn-ghost border border-line text-sm">
+                <Pencil size={16} aria-hidden /> Editar esta aula
+              </button>
+            </div>
           )}
         </div>
+        {s.wearItems && !cancelled && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3 text-sm">
+            {wearItemsText(s.wearItems) ? (
+              <>
+                <span className="font-semibold">Vestir ou levar:</span>
+                <WearItemsBadge items={s.wearItems} />
+              </>
+            ) : (
+              <span className="text-ink-muted">Não precisa de roupa branca, touca nem máscara.</span>
+            )}
+            {s.wearItemsOverridden && <span className="text-ink-muted">(só neste dia)</span>}
+          </div>
+        )}
         {(cancelled || s.notes) && (
           <div className={`border-t border-line px-5 py-3 text-sm ${cancelled ? 'bg-danger/5 font-semibold text-danger' : 'text-ink'}`}>
             {cancelled && (
@@ -148,6 +168,15 @@ export function SessionPage() {
       </section>
 
       {picker && <PickerDialog session={s} groupId={picker.groupId} onClose={() => setPicker(null)} onResult={setNotice} />}
+      {wearing && (
+        <WearItemsDialog
+          initial={s.wearItems}
+          dayLabel={formatDayLong(s.sessionDate)}
+          intro={`${s.title} · ${s.startTime}–${s.endTime} · ${s.audience.name}`}
+          save={(wearItems, scope) => api.post('/sessions/wear-items', { slotId: s.slotId, date: s.sessionDate, wearItems, scope })}
+          onClose={() => setWearing(false)}
+        />
+      )}
       {editing && <SessionEditDialog session={s} onClose={() => setEditing(false)} />}
     </div>
   )

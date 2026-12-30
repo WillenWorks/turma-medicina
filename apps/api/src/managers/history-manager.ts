@@ -1,4 +1,4 @@
-import { EVENT_TYPE_LABELS, MATERIAL_CATEGORY_LABELS, type EventType, type HistoryAction, type HistoryEntityType, type HistoryEntry, type MaterialCategory } from '@turma/shared'
+import { EVENT_TYPE_LABELS, MATERIAL_CATEGORY_LABELS, wearItemsText, type EventType, type HistoryAction, type HistoryEntityType, type HistoryEntry, type MaterialCategory, type WearItem } from '@turma/shared'
 import { AppError } from '../lib/errors'
 import { readableDiff, restoreCheck, shortText, type HistoryChange, type Readable } from '../lib/history-rules'
 import type { DefaultCatalogRepository } from '../repositories/catalog-repository'
@@ -16,6 +16,7 @@ interface EventLike {
   allDay: boolean
   disciplineId: string | null
   groupId: string | null
+  wearItems: WearItem[] | null
 }
 
 interface TaskLike {
@@ -95,6 +96,7 @@ export class HistoryManager {
       disciplina: names.discipline,
       turma: names.group ?? 'Todos',
       detalhes: shortText(e.description),
+      'vestir/levar': wearItemsText(e.wearItems),
     }
   }
 

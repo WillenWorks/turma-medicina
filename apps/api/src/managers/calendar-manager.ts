@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { EVENT_TYPE_LABELS, type AgendaItem, type EventType } from '@turma/shared'
+import { EVENT_TYPE_LABELS, wearItemsText, type AgendaItem, type EventType } from '@turma/shared'
 import { AppError } from '../lib/errors'
 import { buildIcs, type IcsEvent } from '../lib/ics'
 import type { DefaultUserRepository } from '../repositories/user-repository'
@@ -83,6 +83,7 @@ export class CalendarManager {
 }
 
 function toIcsEvent(item: AgendaItem): IcsEvent {
+  const wear = wearItemsText(item.wearItems)
   const prefix = item.source === 'event' && EXAM_TYPES.has(item.type) ? `${EVENT_TYPE_LABELS[item.type as EventType]}: ` : ''
   const group = item.groupCode && item.groupCode !== 'P1' ? ` (${item.groupCode})` : ''
   return {
@@ -92,7 +93,7 @@ function toIcsEvent(item: AgendaItem): IcsEvent {
     end: item.endsAt ? new Date(item.endsAt) : null,
     allDay: item.allDay,
     location: item.roomName,
-    description: [item.professorName && `Prof.: ${item.professorName}`, item.description].filter(Boolean).join('\n') || null,
+    description: [item.professorName && `Prof.: ${item.professorName}`, wear && `Vestir/levar: ${wear}`, item.description].filter(Boolean).join('\n') || null,
     cancelled: item.status === 'cancelada',
   }
 }

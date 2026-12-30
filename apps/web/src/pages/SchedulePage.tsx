@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Leaf, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Leaf, Pencil, Plus, Shirt, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router'
 import {
@@ -12,16 +12,18 @@ import {
   type ProfessorResponse,
   type ScheduleSlotResponse,
   type SlotKind,
+  type WearItem,
 } from '@turma/shared'
 import { useMe } from '../auth/useMe'
 import { Dialog, FormError } from '../components/Dialog'
 import { ErrorState, Skeleton } from '../components/States'
+import { WearItemsBadge, WearItemsDialog, WearItemsFieldset } from '../components/WearItems'
 import { api } from '../lib/api'
 import { todayLocal } from '../lib/dates'
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6]
 
-type Editing = { mode: 'create'; weekday: number } | { mode: 'edit'; slot: ScheduleSlotResponse } | { mode: 'delete'; slot: ScheduleSlotResponse }
+type Editing = { mode: 'create'; weekday: number } | { mode: 'edit'; slot: ScheduleSlotResponse } | { mode: 'delete' | 'wear'; slot: ScheduleSlotResponse }
 
 export function SchedulePage() {
   const { data: me } = useMe()
@@ -38,7 +40,7 @@ export function SchedulePage() {
           <h1 className="text-3xl md:text-4xl">Grade semanal</h1>
           <p className="max-w-2xl text-ink-muted">
             Mudanças aqui valem <strong>a partir da data escolhida</strong>; as semanas anteriores ficam como estavam. Para mexer em uma aula só
-            (cancelar, juntar A e B, trocar sala), abra a aula na Agenda.
+            (cancelar, juntar A e B, trocar sala), abra a aula na Agenda. A camiseta marca <strong>roupa branca, touca e máscara</strong>.
           </p>
         </div>
       </header>
@@ -52,7 +54,7 @@ export function SchedulePage() {
             const items = slots.data.filter((s) => s.weekday === wd)
             if (wd === 6 && items.length === 0) return null
             return (
-              <section key={wd} aria-labelledby={`wd-${wd}`} className="card p-4">
+              <section key={wd} aria-labelledby={`wd-${wd}`} className="card min-w-0 p-4">
                 <div className="mb-2 flex items-center justify-between">
                   <h2 id={`wd-${wd}`} className="text-2xl">{WEEKDAY_LABELS[wd]}</h2>
                   <button type="button" onClick={() => setEditing({ mode: 'create', weekday: wd })} className="btn-ghost text-sm" aria-label={`Nova aula na ${WEEKDAY_LABELS[wd]}`}>
@@ -61,7 +63,7 @@ export function SchedulePage() {
                 </div>
                 <ul className="divide-y divide-line">
                   {items.map((s) => (
-                    <li key={s.id} className="flex items-center gap-3 py-2">
+                    <li key={s.id} className="flex flex-wrap items-center gap-x-3 py-2 sm:flex-nowrap">
                       <span className="w-24 shrink-0 text-sm font-semibold tabular-nums text-brand">
                         {s.startTime}–{s.endTime}
                       </span>
@@ -77,13 +79,20 @@ export function SchedulePage() {
                           {s.validFrom > today ? ` · a partir de ${s.validFrom.split('-').reverse().join('/')}` : ''}
                           {s.validUntil ? ` · até ${s.validUntil.split('-').reverse().join('/')}` : ''}
                         </p>
+                        <WearItemsBadge items={s.wearItems} small />
                       </div>
-                      <button type="button" onClick={() => setEditing({ mode: 'edit', slot: s })} className="btn-ghost min-h-10 px-2" aria-label="Editar">
-                        <Pencil size={16} />
-                      </button>
-                      <button type="button" onClick={() => setEditing({ mode: 'delete', slot: s })} className="btn-ghost min-h-10 px-2 text-danger" aria-label="Remover">
-                        <Trash2 size={16} />
-                      </button>
+                      {/* No celular os botões vão para a linha de baixo: o nome da aula precisa do espaço. */}
+                      <div className="flex w-full shrink-0 justify-end sm:w-auto">
+                        <button type="button" onClick={() => setEditing({ mode: 'wear', slot: s })} className="btn-ghost min-h-10 px-2" aria-label="Roupa branca, touca e máscara" title="Roupa branca, touca e máscara">
+                          <Shirt size={16} />
+                        </button>
+                        <button type="button" onClick={() => setEditing({ mode: 'edit', slot: s })} className="btn-ghost min-h-10 px-2" aria-label="Editar">
+                          <Pencil size={16} />
+                        </button>
+                        <button type="button" onClick={() => setEditing({ mode: 'delete', slot: s })} className="btn-ghost min-h-10 px-2 text-danger" aria-label="Remover">
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     </li>
                   ))}
                   {items.length === 0 && <li className="py-3 text-sm text-ink-muted">Sem aulas.</li>}
@@ -95,7 +104,8 @@ export function SchedulePage() {
       )}
 
       {editing?.mode === 'delete' && <DeleteSlotDialog slot={editing.slot} onClose={() => setEditing(null)} />}
-      {editing && editing.mode !== 'delete' && (
+      {editing?.mode === 'wear' && <SlotWearDialog slot={editing.slot} onClose={() => setEditing(null)} />}
+      {editing && editing.mode !== 'delete' && editing.mode !== 'wear' && (
         <SlotFormDialog slot={editing.mode === 'edit' ? editing.slot : null} weekday={editing.mode === 'create' ? editing.weekday : editing.slot.weekday} onClose={() => setEditing(null)} />
       )}
     </div>
@@ -115,6 +125,7 @@ function SlotFormDialog({ slot, weekday, onClose }: { slot: ScheduleSlotResponse
   const disciplines = useQuery({ queryKey: ['disciplines'], queryFn: () => api.get<DisciplineResponse[]>('/disciplines') })
   const groups = useQuery({ queryKey: ['groups'], queryFn: () => api.get<GroupResponse[]>('/groups') })
   const professors = useQuery({ queryKey: ['professors'], queryFn: () => api.get<ProfessorResponse[]>('/professors') })
+  const [wearItems, setWearItems] = useState<WearItem[]>([])
   const [kind, setKind] = useState<SlotKind>(slot?.kind ?? 'teorica')
 
   const save = useMutation({
@@ -141,7 +152,7 @@ function SlotFormDialog({ slot, weekday, onClose }: { slot: ScheduleSlotResponse
       startTime: f.get('startTime'),
       endTime: f.get('endTime'),
       notes: opt('notes'),
-      ...(slot ? { effectiveFrom: when } : { validFrom: when }),
+      ...(slot ? { effectiveFrom: when } : { validFrom: when, wearItems: wearItems.length ? wearItems : null }),
     })
   }
 
@@ -217,6 +228,7 @@ function SlotFormDialog({ slot, weekday, onClose }: { slot: ScheduleSlotResponse
           <label className="label" htmlFor="sf-notes">Observação</label>
           <input id="sf-notes" name="notes" maxLength={2000} defaultValue={slot?.notes ?? ''} className="field" />
         </div>
+        {!slot && <WearItemsFieldset value={wearItems} onChange={setWearItems} />}
         <div className="rounded-lg bg-gold-100/60 p-3">
           <label className="label" htmlFor="sf-when">{slot ? 'Vale a partir de' : 'Começa em'}</label>
           <input id="sf-when" name="when" type="date" required defaultValue={todayLocal()} className="field" />
@@ -228,6 +240,23 @@ function SlotFormDialog({ slot, weekday, onClose }: { slot: ScheduleSlotResponse
         </div>
       </form>
     </Dialog>
+  )
+}
+
+function SlotWearDialog({ slot, onClose }: { slot: ScheduleSlotResponse; onClose: () => void }) {
+  return (
+    <WearItemsDialog
+      initial={slot.wearItems}
+      intro={
+        <>
+          <strong>{slot.disciplineName ?? SLOT_KIND_LABELS[slot.kind]}</strong> · {WEEKDAY_LABELS[slot.weekday]} {slot.startTime}–{slot.endTime} ·{' '}
+          {slot.groupCode ? `Turma ${slot.groupCode}` : 'Todos'}. Vale para todas as semanas desta aula. Se um dia for diferente (ex.: teórica em sala),
+          abra a aula desse dia na Agenda.
+        </>
+      }
+      save={(wearItems) => api.post('/schedule/slots/wear-items', { wearItems }, { id: slot.id })}
+      onClose={onClose}
+    />
   )
 }
 
